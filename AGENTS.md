@@ -13,9 +13,9 @@ This workspace uses a modular suite of game-jam skills located in `.agents/skill
 
 ## Linear Micro-Task Gantt Protocol (Mandatory)
 
-All feature planning and implementation MUST follow the sequential micro-task template in `docs/TASK_TEMPLATE.md` and the master tracker in `docs/PLAN_GANTT.md`.
+All feature planning and implementation MUST follow `docs/GDD.md`, the sequential micro-task template in `docs/TASK_TEMPLATE.md`, and the dual-track master tracker in `docs/PLAN_GANTT.md` (`CURRENT_TASK_AMIRMAHDI` and `CURRENT_TASK_KAMRAN`).
 
-1. **One Task at a Time (Strict Lock):** Never present full implementations or write code for multiple tasks in a single turn. Only `CURRENT_TASK` in `docs/PLAN_GANTT.md` may be active.
+1. **One Task at a Time per Owner (Strict Lock):** Never present full implementations or write code for multiple tasks in a single turn. Only the requested owner's active task (`CURRENT_TASK_AMIRMAHDI` or `CURRENT_TASK_KAMRAN`) in `docs/PLAN_GANTT.md` may be active. Respect each owner's folder/scene boundaries to avoid Unity merge conflicts.
 2. **Dependency Gate:** Never start a task unless its `Prev` and `Depends On` tasks are marked `✅ Done` (or explicitly marked `⏭️ Skipped` by the user).
 3. **Mandatory 5-Step Loop per Task:**
    - **Step 1 — Present Task Card:** Show only the current task using `docs/TASK_TEMPLATE.md` (`ID`, `Phase`, `SoD`, `DoD`, `Prev`, `Depends On`, `Unlocks`, implementation plan, in-editor/in-game setup steps, and target files).
@@ -23,5 +23,5 @@ All feature planning and implementation MUST follow the sequential micro-task te
    - **Step 3 — Implement & Explain:** After approval, implement ONLY this task, explain the code and logic thoroughly, and provide exact editor setup + quick verification steps.
    - **Step 4 — Post-Approval (DoD Sign-off):** Wait for the user to confirm DoD is met; then update `docs/PLAN_GANTT.md` (`✅ Done` + advance `CURRENT_TASK`).
    - **Step 5 — Advance:** Present ONLY the next sequential task (`N+1`) and repeat from Step 1.
-4. **Keep Tasks Atomic:** If any task grows beyond one focused deliverable or ~15–20 minutes, split it into sub-tasks (e.g., `P1-T11a`, `P1-T11b`) inside `docs/PLAN_GANTT.md` before coding.
+4. **Keep Tasks Truly Atomic (No Bundling or Guessing):** Each task must produce exactly ONE small, verifiable deliverable (typically 1 decision, 1 package, 1 script, 1 prefab, or 1 scene edit — ~3–10 minutes). Never bundle multiple scripts/packages/decisions or silently invent unapproved values inside a task; if a task grows, split it into sub-tasks (e.g., `AM-P1-T11a`, `AM-P1-T11b`) inside `docs/PLAN_GANTT.md` before coding.
 5. **Phase Expansion Gate:** Expand each next phase (Phases 2–6) into micro-tasks only after the previous phase's Critical Review Gate (`Keep / Fix / Cut`) is completed, unless the user explicitly asks otherwise.

@@ -1,107 +1,195 @@
-# نقشه راه و گانت‌چارت خطی پروژه `MonsterKnight`
+# گانت‌چارت خطی دوتیمی پروژه `MonsterKnight` (3D FPS — Online 2P)
 
-این فایل **تنها منبع حقیقت (Single Source of Truth)** برای ترتیب اجرای تسک‌ها، وابستگی‌ها و پیشرفت پروژه است.
-قالب هر کارت تسک در [TASK_TEMPLATE.md](./TASK_TEMPLATE.md) و قانون اجرای تک‌به‌تک در [AGENTS.md](../AGENTS.md) تعریف شده‌اند.
-
----
-
-## نشانگر تسک فعال (Active Task Pointer)
-
-- **CURRENT_TASK:** `P1-T01`
-- **CURRENT_PHASE:** `Phase 1 — Foundation & Core Greybox (20 Micro-Tasks)`
-- **STATUS:** `⬜ Ready to Present`
-- **ENGINE / GENRE / TIME-BOX:** `TBD` *(در `P1-T01` تا `P1-T04` نهایی و ثبت می‌شود)*
-- **LAST_UPDATED:** `2026-12-22`
-
-> **قانون قفل خطی:** فقط تسک مشخص‌شده در `CURRENT_TASK` اجازه ارائه کامل یا پیاده‌سازی دارد. پس از تأیید `DoD` هر تسک، وضعیت آن در جدول پایین به `✅ Done` تغییر کرده و `CURRENT_TASK` به تسک بعدی منتقل می‌شود.
+این فایل **تنها منبع حقیقت (Single Source of Truth)** برای ترتیب اجرای تسک‌ها، وابستگی‌ها و تقسیم کار بین **امیرمهدی** و **کامران** است.
+- سند طراحی بازی (v2.0): [GDD.md](./GDD.md)
+- قالب استاندارد کارت تسک: [TASK_TEMPLATE.md](./TASK_TEMPLATE.md)
+- قانون اجرای تک‌به‌تک: [AGENTS.md](../AGENTS.md)
+- مشخصات قفل‌شده: **Unity 6 (`6000.5.2f1`)** | **PC (Windows)** | **3D First-Person** | **Online 2P رایگان (NGO + Unity Relay Join Code)** | **۲ آرنای مجزا → شاپ → دوئل 1v1 PvP مرکزی**
+- **قاعده میکرو بودن (Atomic):** هر تسک دقیقاً **۱ خروجی مشخص** (۱ تصمیم / ۱ پکیج / ۱ اسکریپت / ۱ Prefab / ۱ تنظیم) است و معمولاً **۳ تا ۱۰ دقیقه** طول می‌کشد.
 
 ---
 
-## نمای کلان فازهای پروژه (Macro Roadmap — قانون ۲۰/۵۰/۳۰)
+## نشانگر تسک‌های فعال (Active Task Pointers)
+
+| مالک | تسک فعال فعلی | وضعیت |
+|---|---|---|
+| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P1-T12` | `🟡 Waiting Approval (Pre-Gate)` |
+| **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: KM-P1-T01` | `⬜ Ready to Present` |
+| **گیت مشترک (Integration Gate)** | `SYNC-P1` | `⬜ Locked (منتظر AM-P1-T22 و KM-P1-T20)` |
+
+---
+
+## تفکیک مالکیت پوشه‌ها (جلوگیری از Merge Conflict در Unity)
+
+| مالک | پوشه‌ها و صحنه‌های اختصاصی |
+|---|---|
+| **امیرمهدی (Track A)** | `Assets/_Project/Scripts/Player/` • `.../Scripts/Combat/` • `.../Scripts/Network/` • `.../Scripts/Match/` • `.../Prefabs/Player/` • `.../Scenes/Arena_Combat.unity` |
+| **کامران (Track B)** | `Assets/_Project/Scripts/Enemies/` • `.../Scripts/Economy/` • `.../Scripts/Upgrades/` • `.../Scripts/UI/` • `.../Data/` • `.../Prefabs/Enemies/` • `.../Prefabs/Pickups/` • `.../Scenes/UI_Sandbox.unity` |
+| **مشترک (فقط در SYNC Gate)** | `Assets/_Project/Scenes/Main_Game.unity` • `Assets/_Project/Scripts/Core/` *(قراردادها/Interfaces)* |
+
+---
+
+## نمای کلان فازها (Macro Roadmap — ۶ فاز)
 
 ```mermaid
 flowchart LR
-    P1["Phase 1 (20%)<br/>Foundation & Core Greybox<br/>20 Micro-Tasks"] --> P2["Phase 2 (20%)<br/>Combat & Enemy Loop<br/>~15-20 Micro-Tasks"]
-    P2 --> P3["Phase 3 (15%)<br/>Complete Loop (Alpha)<br/>Menu -> Win/Lose -> Restart"]
-    P3 --> P4["Phase 4 (15%)<br/>Assets, Stats & Balance (Beta)<br/>Data-Driven Tuning"]
-    P4 --> P5["Phase 5 (15%)<br/>Juice, Level & UI Polish<br/>Feel & Onboarding"]
-    P5 --> P6["Phase 6 (15%)<br/>Review, QA & Submission<br/>Freeze -> Build -> Upload"]
+    P1["Phase 1<br/>3D FPS Core + NGO Relay Test<br/>22 AM + 20 KM + SYNC-P1"] --> P2["Phase 2<br/>3 Separate Waves + Drops + Draft"]
+    P2 --> P3["Phase 3 (Alpha)<br/>Pre-Duel Shop + 1v1 PvP + Rematch"]
+    P3 --> P4["Phase 4 (Beta)<br/>Monster Can Art, Viewmodel & Balance"]
+    P4 --> P5["Phase 5<br/>Abilities, Juice & Polish"]
+    P5 --> P6["Phase 6<br/>Online QA, Freeze & PC Build"]
 ```
 
 ---
 
-## فاز ۱: پایه‌گذاری و پروتوتایپ Greybox حلقه اصلی (۲۰ میکروتسک)
+## بخش اول (Track A): گانت‌چارت امیرمهدی — فاز ۱ (**۲۲ میکروتسک واقعی**)
 
-### نمودار وابستگی خطی فاز ۱
+### نمودار وابستگی خطی امیرمهدی (`AM-P1-T01` → `AM-P1-T22`)
 
 ```mermaid
 flowchart TD
-    T01["P1-T01<br/>Concept & One-Sentence Pitch"] --> T02["P1-T02<br/>Core Verb & Win/Lose Spec"]
-    T02 --> T03["P1-T03<br/>MoSCoW & Cut-Line Table"]
-    T03 --> T04["P1-T04<br/>Engine & Repo Baseline Check"]
-    T04 --> T05["P1-T05<br/>Folder Structure & Naming"]
-    T05 --> T06["P1-T06<br/>Input Actions Config"]
-    T06 --> T07["P1-T07<br/>Bootstrap/Sandbox Scene"]
-    T07 --> T08["P1-T08<br/>Greybox Arena & Ground"]
-    T08 --> T09["P1-T09<br/>Player Root & Collision"]
-    T09 --> T10["P1-T10<br/>Player Data Container (Stats)"]
-    T10 --> T11["P1-T11<br/>Player Movement Script"]
-    T11 --> T12["P1-T12<br/>Camera Follow / Framing"]
-    T12 --> T13["P1-T13<br/>Player Facing / Aim Direction"]
-    T13 --> T14["P1-T14<br/>Attack Input Buffer & State"]
-    T14 --> T15["P1-T15<br/>Melee/Core Action Hitbox"]
-    T15 --> T16["P1-T16<br/>Target Dummy Object"]
-    T16 --> T17["P1-T17<br/>Damage Interface / Receiver"]
-    T17 --> T18["P1-T18<br/>Basic Hit Feedback (Flash)"]
-    T18 --> T19["P1-T19<br/>Simple Dash / Dodge Core"]
-    T19 --> T20["P1-T20<br/>Phase 1 Critical Review Gate"]
+    A01["T01<br/>Death Rule"] --> A02["T02<br/>Folders"]
+    A02 --> A03["T03<br/>Input Pkg"]
+    A03 --> A04["T04<br/>NGO Pkg"]
+    A04 --> A05["T05<br/>Relay Pkg"]
+    A05 --> A06["T06<br/>UGS Link"]
+    A06 --> A07["T07<br/>Input Asset"]
+    A07 --> A08["T08<br/>PlayerStats"]
+    A08 --> A09["T09<br/>Arena_A Floor"]
+    A09 --> A10["T10<br/>Arena_A/B Walls"]
+    A10 --> A11["T11<br/>Center PvP Arena"]
+    A11 --> A12["T12<br/>Knight_FP Root"]
+    A12 --> A13["T13<br/>FP Cam + Sword"]
+    A13 --> A14["T14<br/>CursorController"]
+    A14 --> A15["T15<br/>Mouse Look"]
+    A15 --> A16["T16<br/>FP Motor"]
+    A16 --> A17["T17<br/>IDamageable"]
+    A17 --> A18["T18<br/>HealthComponent"]
+    A18 --> A19["T19<br/>MeleeAttack"]
+    A19 --> A20["T20<br/>Hit Feedback"]
+    A20 --> A21["T21<br/>RelayHostJoin"]
+    A21 --> A22["T22<br/>NetTest UI & 2P Check"]
+    A22 --> S1["SYNC-P1"]
 ```
 
-### جدول گانت‌چارت فاز ۱
+### جدول گانت‌چارت امیرمهدی (Track A — Phase 1)
 
-| نوار خطی | ID | میکروتسک | Prev | Depends On | Unlocks | SoD / DoD (خلاصه) | تخمین | اولویت | اسکیل | وضعیت |
+| # | ID | میکروتسک (دقیقاً ۱ خروجی) | Prev | Depends On | Unlocks | SoD / DoD (خلاصه) | تخمین | اولویت | اسکیل | وضعیت |
 |---|---|---|---|---|---|---|---|---|---|---|
-| `█░░░░░░░░░░░░░░░░░░░` | `P1-T01` | ثبت کانسپت، تم و پیچ یک‌جمله‌ای `MonsterKnight` | `NONE` | `NONE` | `P1-T02` | **SoD:** ایده خام/تم جم • **DoD:** پیچ ۱ جمله‌ای + ۳ ستون طراحی تأیید شده | 10m | `Must` | `game-ideation-pitch` | `⬜ Pending` |
-| `░█░░░░░░░░░░░░░░░░░░` | `P1-T02` | تعریف Core Verb، شرط برد و شرط باخت | `P1-T01` | `P1-T01` | `P1-T03` | **SoD:** پیچ تأیید شده • **DoD:** لیست Core Verb و Win/Lose کوتاه ثبت شده | 10m | `Must` | `game-ideation-pitch` | `⬜ Pending` |
-| `░░█░░░░░░░░░░░░░░░░░` | `P1-T03` | ثبت جدول MoSCoW و Cut-Line فاز MVP | `P1-T02` | `P1-T02` | `P1-T04` | **SoD:** Core Loop روشن • **DoD:** ستون‌های Must/Should/Could/Won't و Time-box بسته شده | 10m | `Must` | `game-jam-planning` | `⬜ Pending` |
-| `░░░█░░░░░░░░░░░░░░░░` | `P1-T04` | تأیید و بررسی نسخه موتور، پکیج‌ها و تنظیمات پایه پروژه | `P1-T03` | `P1-T03` | `P1-T05` | **SoD:** انتخاب موتور نهایی • **DoD:** پروژه بدون ارور باز و اجرا می‌شود | 10m | `Must` | `game-architecture-coding` | `⬜ Pending` |
-| `░░░░█░░░░░░░░░░░░░░░` | `P1-T05` | ساخت ساختار پوشه‌ها و قرارداد نام‌گذاری | `P1-T04` | `P1-T04` | `P1-T06` | **SoD:** ریشه پروژه آماده • **DoD:** پوشه‌های Scripts/Data/Prefabs/Scenes/Art/Audio ساخته شده | 5m | `Must` | `game-architecture-coding` | `⬜ Pending` |
-| `░░░░░█░░░░░░░░░░░░░░` | `P1-T06` | تعریف Input Map (Move, Attack, Dash, Pause, Restart) | `P1-T05` | `P1-T05` | `P1-T07` | **SoD:** کلیدهای کنترلی مشخص • **DoD:** اکشن‌ها بدون تداخل در سیستم ورودی ثبت شده | 10m | `Must` | `game-architecture-coding` | `⬜ Pending` |
-| `░░░░░░█░░░░░░░░░░░░░` | `P1-T07` | ساخت صحنه `Sandbox_CoreLoop` | `P1-T06` | `P1-T05` | `P1-T08` | **SoD:** پوشه Scenes موجود • **DoD:** صحنه ذخیره و در لیست Build/Run ثبت شده | 5m | `Must` | `game-level-ui-design` | `⬜ Pending` |
-| `░░░░░░░█░░░░░░░░░░░░` | `P1-T08` | ساخت زمین و دیوارهای Greybox برای تست فضا | `P1-T07` | `P1-T07` | `P1-T09` | **SoD:** صحنه خالی آماده • **DoD:** زمین و مرزها با Collider تست‌شده در صحنه هستند | 10m | `Must` | `game-level-ui-design` | `⬜ Pending` |
-| `░░░░░░░░█░░░░░░░░░░░` | `P1-T09` | ساخت آبجکت/Prefab بازیکن با Visual ساده و Collider | `P1-T08` | `P1-T08` | `P1-T10` | **SoD:** Arena آماده • **DoD:** Prefab بازیکن روی زمین قرار دارد و از کف نمی‌افتد | 10m | `Must` | `game-architecture-coding` | `⬜ Pending` |
-| `░░░░░░░░░█░░░░░░░░░░` | `P1-T10` | ساخت ساختار داده استت‌های بازیکن (`PlayerStats`) | `P1-T09` | `P1-T09` | `P1-T11` | **SoD:** بدون هاردکد کردن اعداد • **DoD:** سرعت، HP، دمیج و کول‌داون در فایل Data مجزا هستند | 10m | `Must` | `game-stats-balance` | `⬜ Pending` |
-| `░░░░░░░░░░█░░░░░░░░░` | `P1-T11` | پیاده‌سازی حرکت پایه بازیکن با خواندن از `PlayerStats` | `P1-T10` | `P1-T06, P1-T09, P1-T10` | `P1-T12` | **SoD:** Input + Stats آماده • **DoD:** بازیکن نرم حرکت می‌کند و به دیوارها گیر نمی‌کند | 15m | `Must` | `game-architecture-coding` | `⬜ Pending` |
-| `░░░░░░░░░░░█░░░░░░░░` | `P1-T12` | تنظیم دوربین (Follow / Bounds) روی بازیکن | `P1-T11` | `P1-T11` | `P1-T13` | **SoD:** بازیکن متحرک • **DoD:** دوربین بدون لرزش آزاردهنده بازیکن را دنبال می‌کند | 10m | `Must` | `game-level-ui-design` | `⬜ Pending` |
-| `░░░░░░░░░░░░█░░░░░░░` | `P1-T13` | جهت‌گیری بازیکن (Aim/Facing) بر اساس حرکت یا موس | `P1-T12` | `P1-T11` | `P1-T14` | **SoD:** حرکت سالم • **DoD:** جهت نگاه/نشانگر بازیکن قابل تشخیص است | 10m | `Must` | `game-feel-juice` | `⬜ Pending` |
-| `░░░░░░░░░░░░░█░░░░░░` | `P1-T14` | ماشین حالت ساده اکشن + Input Buffer حمله | `P1-T13` | `P1-T06, P1-T11` | `P1-T15` | **SoD:** State پایه مشخص • **DoD:** زدن حمله کمی قبل از اتمام کول‌داون ثبت می‌شود | 15m | `Must` | `game-architecture-coding` | `⬜ Pending` |
-| `░░░░░░░░░░░░░░█░░░░░` | `P1-T15` | ساخت Hitbox حمله اصلی با تلگراف زمانی کوتاه | `P1-T14` | `P1-T13, P1-T14` | `P1-T16` | **SoD:** جهت‌گیری + حالت حمله • **DoD:** ناحیه ضربه فقط در فریم‌های فعال روشن می‌شود | 15m | `Must` | `game-architecture-coding` | `⬜ Pending` |
-| `░░░░░░░░░░░░░░░█░░░░` | `P1-T16` | ساخت آبجکت تست `TrainingDummy` در صحنه | `P1-T15` | `P1-T08` | `P1-T17` | **SoD:** Arena موجود • **DoD:** دامی قابل تشخیص با Collider و لایه دشمن در صحنه است | 5m | `Must` | `game-level-ui-design` | `⬜ Pending` |
-| `░░░░░░░░░░░░░░░░█░░░` | `P1-T17` | پیاده‌سازی اینترفیس/کامپوننت دریافت دمیج (`IDamageable`) | `P1-T16` | `P1-T15, P1-T16` | `P1-T18` | **SoD:** Hitbox و Dummy آماده • **DoD:** ضربه به دامی باعث کم شدن HP و لاگ/خروجی می‌شود | 15m | `Must` | `game-architecture-coding` | `⬜ Pending` |
-| `░░░░░░░░░░░░░░░░░█░░` | `P1-T18` | افزودن بازخورد اولیه ضربه (Flash رنگ + Scale Punch) | `P1-T17` | `P1-T17` | `P1-T19` | **SoD:** رویداد OnHit متصل • **DoD:** هر ضربه با فلش بصری واضح دیده می‌شود | 10m | `Must` | `game-feel-juice` | `⬜ Pending` |
-| `░░░░░░░░░░░░░░░░░░█░` | `P1-T19` | پیاده‌سازی Dash/Dodge پایه با کول‌داون از `PlayerStats` | `P1-T18` | `P1-T10, P1-T11` | `P1-T20` | **SoD:** حرکت و استت‌ها آماده • **DoD:** دش سرعت مشخص، کول‌داون و بازگشت ایمن دارد | 15m | `Should` | `game-feel-juice` | `⬜ Pending` |
-| `░░░░░░░░░░░░░░░░░░░█` | `P1-T20` | گیت نقد انتقادی فاز ۱ (Core Loop Keep/Fix/Cut) | `P1-T19` | `P1-T01..P1-T19` | `P2-T01` | **SoD:** پروتوتایپ قابل بازی • **DoD:** لیست Keep/Fix/Cut ثبت و مجوز ورود به فاز ۲ صادر شده | 15m | `Must` | `game-critical-review` | `⬜ Pending` |
-
-> **نکته:** تسک‌های `P1-T04` به بعد در لحظه رسیدن به `P1-T04` متناسب با موتور واقعی پروژه (Unity / Godot / Web) با مسیرهای دقیق ادیتور و فایل‌ها شخصی‌سازی می‌شوند.
+| 1 | `AM-P1-T01` | نهایی کردن قاعده مرگ وسط ویو در `GDD.md` | `NONE` | `NONE` | `AM-P1-T02` | **SoD:** `GDD v2.0` • **DoD:** یک گزینه قطعی ثبت و از سؤالات باز خارج شده | 5m | `Must` | `game-ideation-pitch` | `✅ Done` |
+| 2 | `AM-P1-T02` | ساخت فقط پوشه‌های Track A و `Core` داخل `Assets/_Project/` | `AM-P1-T01` | `AM-P1-T01` | `AM-P1-T03` | **SoD:** Unity باز • **DoD:** پوشه‌های `Player/Combat/Network/Match/Core/Prefabs/Player/Scenes` ساخته شده | 3m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 3 | `AM-P1-T03` | بررسی/نصب فقط پکیج `Input System` + تنظیم Active Input Handling | `AM-P1-T02` | `AM-P1-T02` | `AM-P1-T04` | **SoD:** Package Manager • **DoD:** `Input System` بدون ارور نصب و فعال است | 5m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 4 | `AM-P1-T04` | نصب فقط پکیج `Netcode for GameObjects (NGO)` | `AM-P1-T03` | `AM-P1-T02` | `AM-P1-T05` | **SoD:** بدون نوشتن کد • **DoD:** پکیج NGO بدون خطای کامپایل نصب شده | 5m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 5 | `AM-P1-T05` | نصب فقط پکیج `Unity Multiplayer Services` (یا `Relay` رایگان) | `AM-P1-T04` | `AM-P1-T04` | `AM-P1-T06` | **SoD:** NGO نصب شده • **DoD:** پکیج Relay بدون ارور کامپایل نصب شده | 5m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 6 | `AM-P1-T06` | اتصال پروژه Unity به Unity Cloud (Free) و فعال‌سازی Relay در Dashboard | `AM-P1-T05` | `AM-P1-T05` | `AM-P1-T07` | **SoD:** اکانت Unity • **DoD:** Project ID متصل و سرویس Relay روی `ON` است | 10m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 7 | `AM-P1-T07` | ساخت فقط فایل `PlayerInputActions` (`Move`, `Look`, `Attack`, `Dash`, `Pause`) | `AM-P1-T06` | `AM-P1-T03` | `AM-P1-T08` | **SoD:** Input System فعال • **DoD:** اکشن‌های کیبورد+موس بدون تداخل ثبت و ذخیره شده | 7m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 8 | `AM-P1-T08` | ساخت فقط `PlayerStats.cs` (`ScriptableObject`) + نمونه `DefaultKnightStats` | `AM-P1-T07` | `AM-P1-T02` | `AM-P1-T09` | **SoD:** بدون هاردکد اعداد • **DoD:** فایل داده با فیلدهای HP، سرعت، دمیج، سرعت حمله، دش و حساسیت موس ساخته شده | 7m | `Must` | `game-stats-balance` | `✅ Done` |
+| 9 | `AM-P1-T09` | ساخت صحنه `Arena_Combat.unity` + نور + کف ساده `Arena_A` | `AM-P1-T08` | `AM-P1-T02` | `AM-P1-T10` | **SoD:** پوشه Scenes آماده • **DoD:** صحنه ذخیره شده و یک کف با Collider در مرکز دید دارد | 5m | `Must` | `game-level-ui-design` | `✅ Done` |
+| 10 | `AM-P1-T10` | افزودن دیوارها و `SpawnPoint_P1` به `Arena_A` + ساخت `Arena_B` و `SpawnPoint_P2` | `AM-P1-T09` | `AM-P1-T09` | `AM-P1-T11` | **SoD:** `Arena_A` آماده • **DoD:** دو آرنای جدا با فاصله و Spawn Point مشخص وجود دارند | 7m | `Must` | `game-level-ui-design` | `✅ Done` |
+| 11 | `AM-P1-T11` | ساخت کف، دیوارها و دو Spawn Point روبه‌روی هم برای `Center_PvP_Arena` | `AM-P1-T10` | `AM-P1-T10` | `AM-P1-T12` | **SoD:** آرنا A/B آماده • **DoD:** آرنای مرکزی PvP مستقل و آماده تلپورت است | 7m | `Must` | `game-level-ui-design` | `✅ Done` |
+| 12 | `AM-P1-T12` | ساخت Prefab پایه `Knight_FP` (فقط `CharacterController` + کپسول + `NetworkObject`) | `AM-P1-T11` | `AM-P1-T04, AM-P1-T09` | `AM-P1-T13` | **SoD:** NGO نصب • **DoD:** Prefab داخل `Prefabs/Player/` ذخیره و بدون ارور روی `Arena_A` می‌ایستد | 7m | `Must` | `game-architecture-coding` | `🟡` |
+| 13 | `AM-P1-T13` | افزودن Pivot دوربین اول شخص + Camera + مکعب شمشیر موقت (Viewmodel) به `Knight_FP` | `AM-P1-T12` | `AM-P1-T12` | `AM-P1-T14` | **SoD:** `Knight_FP` موجود • **DoD:** در نمای Game، شمشیر پایین-راست جلوی دوربین دیده می‌شود | 7m | `Must` | `game-architecture-coding` | `⬜` |
+| 14 | `AM-P1-T14` | ساخت فقط اسکریپت `CursorController.cs` (متد `SetGameplayInputActive(bool)`) | `AM-P1-T13` | `AM-P1-T07` | `AM-P1-T15` | **SoD:** Input Asset آماده • **DoD:** با کلید `Esc` قفل/آزاد شدن موس سالم تست می‌شود | 5m | `Must` | `game-architecture-coding` | `⬜` |
+| 15 | `AM-P1-T15` | ساخت فقط اسکریپت `FirstPersonLook.cs` (چرخش چپ/راست و بالا/پایین محدودشده) | `AM-P1-T14` | `AM-P1-T07, AM-P1-T08, AM-P1-T13, AM-P1-T14` | `AM-P1-T16` | **SoD:** دوربین و CursorController آماده • **DoD:** چرخش موس نرم است و دوربین نمی‌چرخد پشت سر | 8m | `Must` | `game-architecture-coding` | `⬜` |
+| 16 | `AM-P1-T16` | ساخت فقط اسکریپت `FirstPersonMotor.cs` (حرکت WASD + جاذبه روی `CharacterController`) | `AM-P1-T15` | `AM-P1-T07, AM-P1-T08, AM-P1-T12` | `AM-P1-T17` | **SoD:** `PlayerStats` و Prefab آماده • **DoD:** بازیکن راه می‌رود و از دیوار رد نمی‌شود | 8m | `Must` | `game-architecture-coding` | `⬜` |
+| 17 | `AM-P1-T17` | ساخت فقط اینترفیس مشترک `IDamageable.cs` در `Assets/_Project/Scripts/Core/` | `AM-P1-T16` | `AM-P1-T02` | `AM-P1-T18` | **SoD:** پوشه `Core` آماده • **DoD:** متد `TakeDamage(float amount, Vector3 hitPoint)` بدون ارور کامپایل می‌شود | 3m | `Must` | `game-architecture-coding` | `⬜` |
+| 18 | `AM-P1-T18` | ساخت فقط اسکریپت `HealthComponent.cs` (پیاده‌سازی `IDamageable` + ایونت `OnDamaged`/`OnDied`) | `AM-P1-T17` | `AM-P1-T08, AM-P1-T17` | `AM-P1-T19` | **SoD:** `IDamageable` موجود • **DoD:** کاهش HP و رسیدن به صفر ایونت درست شلیک می‌کند | 7m | `Must` | `game-architecture-coding` | `⬜` |
+| 19 | `AM-P1-T19` | ساخت فقط اسکریپت `MeleeAttack.cs` (کول‌داون + Input Buffer + `OverlapBox` جلوی دوربین) | `AM-P1-T18` | `AM-P1-T07, AM-P1-T08, AM-P1-T13, AM-P1-T17` | `AM-P1-T20` | **SoD:** کنترل FPS و `IDamageable` آماده • **DoD:** کلیک چپ هدف دارای `IDamageable` جلوی دید را می‌زند | 10m | `Must` | `game-architecture-coding` | `⬜` |
+| 20 | `AM-P1-T20` | افزودن فقط بازخورد ضربه (چرخش سریع شمشیر + فلش رنگ ساده هدف) | `AM-P1-T19` | `AM-P1-T18, AM-P1-T19` | `AM-P1-T21` | **SoD:** `MeleeAttack` فعال • **DoD:** هر ضربه حرکت شمشیر و واکنش بصری واضح دارد | 8m | `Must` | `game-feel-juice` | `⬜` |
+| 21 | `AM-P1-T21` | ساخت فقط اسکریپت `RelayHostJoin.cs` (ساخت Allocation و Join Code ۶ رقمی / ورود کلاینت) | `AM-P1-T20` | `AM-P1-T04, AM-P1-T05, AM-P1-T06` | `AM-P1-T22` | **SoD:** Relay فعال • **DoD:** اسکریپت بدون ارور کامپایل می‌شود و متد Host/Join آماده است | 10m | `Must` | `game-architecture-coding` | `⬜` |
+| 22 | `AM-P1-T22` | ساخت `NetworkTestUI` حداقلی (دکمه Host / فیلد کد / Client) + تست اتصال ۲ بازیکن روی `Arena_A` و `Arena_B` | `AM-P1-T21` | `AM-P1-T10, AM-P1-T12, AM-P1-T16, AM-P1-T21` | `SYNC-P1` | **SoD:** `RelayHostJoin` آماده • **DoD:** Editor + یک Build جدا با Join Code وصل می‌شوند | 10m | `Must` | `game-architecture-coding` | `⬜` |
 
 ---
 
-## طرح کلی فازهای ۲ تا ۶ (بازشدنی در زمان ورود به هر فاز)
+## بخش دوم (Track B): گانت‌چارت کامران — فاز ۱ (**۲۰ میکروتسک واقعی**)
 
-پس از اتمام `P1-T20` و ثبت تصمیم‌های `Keep / Fix / Cut`، فاز بعدی با همان قالب ۲۰ میکروتسکی (و نمودار وابستگی خطی) باز می‌شود:
+### نمودار وابستگی خطی کامران (`KM-P1-T01` → `KM-P1-T20`)
 
-| فاز | عنوان | هدف / خروجی مایلستون | اسکیل‌های اصلی | وضعیت |
+```mermaid
+flowchart TD
+    K01["T01<br/>Color Map"] --> K02["T02<br/>Shop Prices"]
+    K02 --> K03["T03<br/>Folders"]
+    K03 --> K04["T04<br/>Style Bible"]
+    K04 --> K05["T05<br/>Materials"]
+    K05 --> K06["T06<br/>EnemyStats"]
+    K06 --> K07["T07<br/>Dummy Prefab"]
+    K07 --> K08["T08<br/>NPC_Basic"]
+    K08 --> K09["T09<br/>WaveConfig"]
+    K09 --> K10["T10<br/>3 Wave Assets"]
+    K10 --> K11["T11<br/>UpgradeCardData"]
+    K11 --> K12["T12<br/>5 Card Assets"]
+    K12 --> K13["T13<br/>Can Pickup"]
+    K13 --> K14["T14<br/>Bob/Rotate"]
+    K14 --> K15["T15<br/>CurrencyWallet"]
+    K15 --> K16["T16<br/>LootDropper"]
+    K16 --> K17["T17<br/>UI_Sandbox+Card"]
+    K17 --> K18["T18<br/>DraftPanelUI"]
+    K18 --> K19["T19<br/>WaveSpawner"]
+    K19 --> K20["T20<br/>Wave 1->3 Events"]
+    K20 --> S1["SYNC-P1"]
+```
+
+### جدول گانت‌چارت کامران (Track B — Phase 1)
+
+| # | ID | میکروتسک (دقیقاً ۱ خروجی) | Prev | Depends On | Unlocks | SoD / DoD (خلاصه) | تخمین | اولویت | اسکیل | وضعیت |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | `KM-P1-T01` | نهایی کردن جدول نگاشت رنگ/طعم قوطی مانستر ← اثر بازی در `GDD.md` | `NONE` | `NONE` | `KM-P1-T02` | **SoD:** `GDD v2.0` • **DoD:** رنگ هر استت (مثلاً کلاسیک=ارز، قرمز=HP) قفل شده | 5m | `Must` | `game-ideation-pitch` | `⬜` |
+| 2 | `KM-P1-T02` | ثبت اعداد پایه (مقدار بونوس هر کارت + قیمت اولیه آیتم‌های شاپ) در `GDD.md` | `KM-P1-T01` | `KM-P1-T01` | `KM-P1-T03` | **SoD:** جدول رنگ قفل • **DoD:** اعداد اولیه بدون ابهام ثبت شده‌اند | 7m | `Must` | `game-stats-balance` | `⬜` |
+| 3 | `KM-P1-T03` | ساخت فقط پوشه‌های Track B داخل `Assets/_Project/` | `KM-P1-T02` | `KM-P1-T01` | `KM-P1-T04` | **SoD:** Unity باز • **DoD:** پوشه‌های `Enemies/Economy/Upgrades/UI/Data/Prefabs/Enemies/Prefabs/Pickups` ساخته شده | 3m | `Must` | `game-architecture-coding` | `⬜` |
+| 4 | `KM-P1-T04` | ساخت `docs/STYLE_BIBLE.md` (پالت هگز برند) و `CREDITS.md` | `KM-P1-T03` | `KM-P1-T01` | `KM-P1-T05` | **SoD:** جدول رنگ قفل • **DoD:** پالت رنگی آرنا و قوطی‌ها در یک فایل کوتاه ثبت شده | 5m | `Must` | `game-assets-pipeline` | `⬜` |
+| 5 | `KM-P1-T05` | ساخت Materialهای ساده Greybox داخل Unity (`Mat_Arena_Dark`, `Mat_Can_Classic`, `Mat_Can_Red` و بقیه رنگ‌ها) | `KM-P1-T04` | `KM-P1-T03, KM-P1-T04` | `KM-P1-T06` | **SoD:** Style Bible آماده • **DoD:** متریال‌های رنگی آماده استفاده در Prefabها هستند | 7m | `Must` | `game-assets-pipeline` | `⬜` |
+| 6 | `KM-P1-T06` | ساخت فقط `EnemyStats.cs` (`ScriptableObject`) + نمونه `EnemyStats_Basic` | `KM-P1-T05` | `KM-P1-T03` | `KM-P1-T07` | **SoD:** پوشه Data آماده • **DoD:** فایل داده با HP، سرعت، دمیج، برد و تعداد دراپ قوطی کلاسیک آماده است | 7m | `Must` | `game-stats-balance` | `⬜` |
+| 7 | `KM-P1-T07` | ساخت فقط Prefab سه‌بعدی `TrainingDummy` (کپسول + Collider + لایه `Enemy`) | `KM-P1-T06` | `KM-P1-T03` | `KM-P1-T08` | **SoD:** پوشه Enemies آماده • **DoD:** دامی داخل `Prefabs/Enemies/` ذخیره شده | 5m | `Must` | `game-architecture-coding` | `⬜` |
+| 8 | `KM-P1-T08` | ساخت فقط Prefab سه‌بعدی `NPC_Basic` (مدل کپسولی متمایز + Collider + لایه `Enemy`) | `KM-P1-T07` | `KM-P1-T06, KM-P1-T07` | `KM-P1-T09` | **SoD:** `EnemyStats` آماده • **DoD:** `NPC_Basic` مجزا از دامی ساخته شده | 5m | `Must` | `game-architecture-coding` | `⬜` |
+| 9 | `KM-P1-T09` | ساخت فقط اسکریپت `WaveConfig.cs` (`ScriptableObject`: دشمن، تعداد، فاصله اسپاون) | `KM-P1-T08` | `KM-P1-T06, KM-P1-T08` | `KM-P1-T10` | **SoD:** `NPC_Basic` آماده • **DoD:** کلاس بدون خطا کامپایل و از منوی Create قابل ساخت است | 5m | `Must` | `game-stats-balance` | `⬜` |
+| 10 | `KM-P1-T10` | ساخت ۳ فایل داده `Wave_01`، `Wave_02` و `Wave_03` با تعداد افزایشی | `KM-P1-T09` | `KM-P1-T09` | `KM-P1-T11` | **SoD:** `WaveConfig` موجود • **DoD:** هر ۳ ویو در `Data/Waves/` ساخته و مقداردهی شده‌اند | 5m | `Must` | `game-stats-balance` | `⬜` |
+| 11 | `KM-P1-T11` | ساخت فقط `UpgradeCardData.cs` (`ScriptableObject`: نوع استت، مقدار، عنوان، آیکون و رنگ/آیکون قوطی مانستر) | `KM-P1-T10` | `KM-P1-T01, KM-P1-T03` | `KM-P1-T12` | **SoD:** نگاشت رنگ قفل • **DoD:** کلاس بدون خطا کامپایل می‌شود | 7m | `Must` | `game-stats-balance` | `⬜` |
+| 12 | `KM-P1-T12` | ساخت ۵ فایل نمونه کارت (۴ استت + ۱ اسلات رزرو ابیلیتی) با رنگ قوطی متناظر | `KM-P1-T11` | `KM-P1-T11` | `KM-P1-T13` | **SoD:** `UpgradeCardData` موجود • **DoD:** ۵ کارت در `Data/Upgrades/` ساخته شده‌اند | 7m | `Must` | `game-stats-balance` | `⬜` |
+| 13 | `KM-P1-T13` | ساخت فقط Prefab سه‌بعدی `Pickup_MonsterCan_Classic` (استوانه + `Mat_Can_Classic` + Trigger) | `KM-P1-T12` | `KM-P1-T05` | `KM-P1-T14` | **SoD:** متریال کلاسیک آماده • **DoD:** قوطی در صحنه واضح و دارای Collider Trigger است | 5m | `Must` | `game-assets-pipeline` | `⬜` |
+| 14 | `KM-P1-T14` | ساخت فقط اسکریپت `PickupBobRotate.cs` (شناوری و چرخش آرام قوطی) | `KM-P1-T13` | `KM-P1-T13` | `KM-P1-T15` | **SoD:** Prefab قوطی آماده • **DoD:** قوطی در حالت Play به‌آرامی می‌چرخد و بالا/پایین می‌شود | 5m | `Must` | `game-feel-juice` | `⬜` |
+| 15 | `KM-P1-T15` | ساخت فقط اسکریپت `CurrencyWallet.cs` (`ClassicCans` + `Add` + `TrySpend` + `OnChanged`) | `KM-P1-T14` | `KM-P1-T03` | `KM-P1-T16` | **SoD:** پوشه Economy آماده • **DoD:** منطق موجودی بدون وابستگی به UI کار می‌کند | 5m | `Must` | `game-architecture-coding` | `⬜` |
+| 16 | `KM-P1-T16` | ساخت فقط اسکریپت `LootDropper.cs` (اسپاون قوطی کلاسیک بر اساس `EnemyStats` در موقعیت مرگ) | `KM-P1-T15` | `KM-P1-T06, KM-P1-T13, KM-P1-T15` | `KM-P1-T17` | **SoD:** `Pickup` و `Wallet` آماده • **DoD:** با تست دستی/مرگ دشمن، قوطی روی زمین می‌افتد | 8m | `Must` | `game-architecture-coding` | `⬜` |
+| 17 | `KM-P1-T17` | ساخت صحنه `UI_Sandbox.unity` + Canvas + ساخت ۱ Prefab `UpgradeCardView` (عنوان + عدد + عکس قوطی) | `KM-P1-T16` | `KM-P1-T03, KM-P1-T11` | `KM-P1-T18` | **SoD:** پوشه UI آماده • **DoD:** یک کارت تکی خوانا با جای عکس قوطی در صحنه تست نمایش داده می‌شود | 10m | `Must` | `game-level-ui-design` | `⬜` |
+| 18 | `KM-P1-T18` | ساخت فقط اسکریپت `DraftPanelUI.cs` (پر کردن ۳ کارت تصادفی + رویداد `OnCardSelected`) | `KM-P1-T17` | `KM-P1-T12, KM-P1-T17` | `KM-P1-T19` | **SoD:** ۵ کارت و Prefab آماده • **DoD:** کلیک روی هر یک از ۳ کارت نام کارت را لاگ می‌کند | 10m | `Must` | `game-level-ui-design` | `⬜` |
+| 19 | `KM-P1-T19` | ساخت فقط اسکریپت `WaveSpawner.cs` (اسپاون دشمن‌های یک ویو روی Spawn Pointها + شمارش زنده) | `KM-P1-T18` | `KM-P1-T08, KM-P1-T09, KM-P1-T10` | `KM-P1-T20` | **SoD:** `WaveConfig` آماده • **DoD:** یک ویو کامل از `NPC_Basic` روی صحنه ظاهر می‌شود | 10m | `Must` | `game-architecture-coding` | `⬜` |
+| 20 | `KM-P1-T20` | افزودن حلقه ویو `1 → 2 → 3` + ایونت‌های `OnWaveCleared` / `OnAllWavesCleared` + دکمه تست حذف NPC | `KM-P1-T19` | `KM-P1-T19` | `SYNC-P1` | **SoD:** `WaveSpawner` آماده • **DoD:** با شبیه‌سازی مرگ NPCها، هر ۳ ویو به ترتیب تمام می‌شوند | 8m | `Must` | `game-architecture-coding` | `⬜` |
+
+---
+
+## گیت ادغام و نقد انتقادی مشترک (`SYNC-P1`)
+
+| ID | مالک | تسک | Depends On | Unlocks | SoD / DoD (خلاصه) | تخمین | اسکیل | وضعیت |
+|---|---|---|---|---|---|---|---|---|
+| `SYNC-P1` | **امیرمهدی + کامران** | اتصال ۲ شاخه در `Main_Game` (`IDamageable` + `WaveSpawner` + `LootDropper` + `DraftPanelUI` + `CursorController` + NGO Relay) + نقد `Keep / Fix / Cut` | `AM-P1-T01..T22` و `KM-P1-T01..T20` | `Phase 2` | **SoD:** هر ۲ شاخه مرج شده • **DoD:** چرخه پایه FPS آنلاین در ۲ آرنای مجزا اجرا می‌شود و فاز ۲ باز می‌شود | 25m | `game-critical-review` | `⬜ Locked` |
+
+---
+
+## نقشه فازهای ۲ تا ۶ (بازشدنی به‌صورت میکروتسک پس از `SYNC-P1`)
+
+| فاز | عنوان | سهم امیرمهدی (Track A) | سهم کامران (Track B) | وضعیت |
 |---|---|---|---|---|
-| **Phase 2** | Combat & Enemy Core Loop | دشمن پایه (`EnemyStats` + AI + Telegraph + Attack)، سلامت بازیکن، مرگ/ری‌استارت تست، امتیاز یا موج | `game-architecture-coding`, `game-stats-balance` | `⬜ Locked (منتظر P1-T20)` |
-| **Phase 3** | Complete Loop (Alpha) | منوی شروع، HUD حداقلی، شرط برد/باخت، Restart یک‌ثانیه‌ای، Scene Flow کامل | `game-level-ui-design`, `game-architecture-coding` | `⬜ Locked (منتظر Phase 2)` |
-| **Phase 4** | Assets, Stats & Balance (Beta) | Style Bible، پالت رنگ، است‌های اصلی، SFX/موسیقی، `CREDITS.md`، جدول بالانس TTK/DPS | `game-assets-pipeline`, `game-stats-balance` | `⬜ Locked (منتظر Phase 3)` |
-| **Phase 5** | Juice, Level Pacing & UI/UX | آموزش بدون متن، Signposting، Hitstop، لرزش صفحه، ذرات، پیسینگ مراحل/موج‌ها | `game-feel-juice`, `game-level-ui-design` | `⬜ Locked (منتظر Phase 4)` |
-| **Phase 6** | Review, QA, Freeze & Submission | نقد نهایی، Feature Freeze، پلی‌تست کور (باگ P0–P3)، بیلد نهایی و آپلود زودهنگام | `game-critical-review`, `game-qa-playtest`, `game-jam-submission` | `⬜ Locked (منتظر Phase 5)` |
+| **Phase 2** | 3 Separate Waves + Drops + Draft | اتصال `ApplyUpgrade`، `Dash`، منطق مرگ وسط ویو | AI تعقیب و حمله NPCهای سه‌بعدی، اتصال کامل `Wave 1→2→3` به `3-Card Draft` و ارز کلاسیک | `⬜ Locked` |
+| **Phase 3 (Alpha)** | Pre-Duel Shop + 1v1 PvP + Full Loop | سینک `Ready` دو بازیکن، تلپورت به آرنای مرکزی، مبارزه زنده PvP، صفحه برنده و `Rematch` | UI شاپ قبل دوئل، HUD حداقلی (`HP / Wave / Cans / Opponent`)، منوی شروع | `⬜ Locked` |
+| **Phase 4 (Beta)** | Monster Assets, Viewmodel & Balance | مدل دست/شمشیر اول شخص، انیمیشن ضربه/دش، بالانس TTK PvP | مدل سه‌بعدی قوطی‌های مانستر، کارت‌ها، SFX/موسیقی، `CREDITS.md`، جدول بالانس | `⬜ Locked` |
+| **Phase 5** | Abilities, Juice & UI/UX Polish | پیاده‌سازی ابیلیتی‌های خاص، Hitstop، لرزش دوربین | آموزش بدون متن، Signposting، افکت Pickup و پولیش UI | `⬜ Locked` |
+| **Phase 6** | Online QA, Freeze & PC Build | Feature Freeze، تست ۲ PC واقعی روی اینترنت با Relay، بیلد نهایی Windows | چک‌لیست QA کور (P0–P3)، بالانس نهایی و پکیج ارائه | `⬜ Locked` |
 
 ---
 
 ## تاریخچه تصمیمات و گیت‌های فاز (Phase Gate Log)
 
-| تاریخ | گیت / تسک | تصمیم (Keep / Fix / Cut) | یادداشت |
+| تاریخ | گیت / تسک | تصمیم (`Keep / Fix / Cut`) | یادداشت |
 |---|---|---|---|
-| `2026-12-22` | راه‌اندازی ساختار گانت | `Keep` | قالب میکروتسک، فاز ۱ (۲۰ تسک) و قانون اجرای خطی ایجاد شدند. |
+| `2026-12-23` | تصحیح بیس گیم (`GDD v2.0`) | `Fix` | مشخصات واقعی ثبت شد: 3D FPS، PC، آنلاین رایگان (NGO + Relay)، ۲ آرنای مجزا، قوطی کلاسیک=ارز، قوطی رنگی=کارت/شاپ. |
+| `2026-12-23` | ریز کردن فاز ۱ (`Atomic Split`) | `Fix` | فاز ۱ از ۱۰+۱۰ تسک بزرگ به **۲۲ میکروتسک برای امیرمهدی + ۲۰ میکروتسک برای کامران** (هر تسک دقیقاً ۱ خروجی، ۳–۱۰ دقیقه) شکسته شد. |
+| `2026-12-23` | `AM-P1-T01` (Death Rule) | `Keep` | گزینه `Second Wind` تأیید و در `GDD.md` قفل شد (`3s` / `50% HP` / `2s` ضدضربه / `25%` جریمه قوطی کلاسیک). |
+| `2026-12-23` | `AM-P1-T02` (Track A Folders) | `Keep` | پوشه‌های Track A و `Core` در `Assets/_Project/` ساخته و تأیید شدند. |
+| `2026-12-23` | `AM-P1-T03` (Input System) | `Keep` | `com.unity.inputsystem` (`1.19.0`) و `activeInputHandler: 1` بررسی و تأیید شدند (بدون ارور). |
+| `2026-12-23` | `AM-P1-T04` (NGO) | `Keep` | `com.unity.netcode.gameobjects` نسخه `2.13.3` نصب و در `manifest.json` تأیید شد. |
+| `2026-12-23` | `AM-P1-T05` (Multiplayer Services) | `Keep` | `com.unity.services.multiplayer` نسخه `2.2.4` نصب و در `manifest.json` تأیید شد. |
+| `2026-12-23` | `AM-P1-T06` (UGS / Relay Link) | `Keep` | `cloudProjectId` (`7aec7e1a-0c78-42ca-b744-986b80a1a5ff`) و `organizationId` در `ProjectSettings.asset` تأیید شدند؛ روشن بودن Relay در داشبورد طبق تأیید کاربر ثبت شد. |
+| `2026-12-23` | `AM-P1-T07` (PlayerInputActions) | `Keep` | فایل `Assets/_Project/PlayerInputActions.inputactions` با ۵ اکشن (`Move`, `Look`, `Attack`, `Dash=LeftShift`, `Pause=Escape`) ساخته و تأیید شد. |
+| `2026-12-23` | `AM-P1-T08` (PlayerStats) | `Keep` | `PlayerStats.cs` ساخته شد و `DefaultKnightStats` در `Assets/_Project/Prefabs/Player/` تأیید شد. |
+| `2026-12-24` | `AM-P1-T09` (Arena_Combat + Floor) | `Keep` | صحنه `Arena_Combat.unity` با `Arena_A` (`20m × 20m`) ساخته و تأیید شد. |
+| `2026-12-24` | `AM-P1-T10` (Arena A/B Walls & Spawns) | `Keep` | `Arena_A` (`-40,0,0`) و `Arena_B` (`+40,0,0`) با ۴ دیوار بسته و `SpawnPoint_P1`/`P2` تأیید شدند. |
+| `2026-12-24` | `AM-P1-T11` (Center_PvP_Arena) | `Keep` | `Center_PvP_Arena` (`0,0,0`، `24m × 24m`) با `PvP_Spawn_P1` و `PvP_Spawn_P2` روبه‌روی هم تأیید شد. |
