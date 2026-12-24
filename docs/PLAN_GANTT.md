@@ -14,7 +14,7 @@
 | مالک | تسک فعال فعلی | وضعیت |
 |---|---|---|
 | **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P1-T12` | `🟡 Waiting Approval (Pre-Gate)` |
-| **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: KM-P1-T01` | `⬜ Ready to Present` |
+| **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: KM-P1-T08` | `🟡 Waiting Approval (Pre-Gate)` |
 | **گیت مشترک (Integration Gate)** | `SYNC-P1` | `⬜ Locked (منتظر AM-P1-T22 و KM-P1-T20)` |
 
 ---
@@ -133,14 +133,14 @@ flowchart TD
 
 | # | ID | میکروتسک (دقیقاً ۱ خروجی) | Prev | Depends On | Unlocks | SoD / DoD (خلاصه) | تخمین | اولویت | اسکیل | وضعیت |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | `KM-P1-T01` | نهایی کردن جدول نگاشت رنگ/طعم قوطی مانستر ← اثر بازی در `GDD.md` | `NONE` | `NONE` | `KM-P1-T02` | **SoD:** `GDD v2.0` • **DoD:** رنگ هر استت (مثلاً کلاسیک=ارز، قرمز=HP) قفل شده | 5m | `Must` | `game-ideation-pitch` | `⬜` |
-| 2 | `KM-P1-T02` | ثبت اعداد پایه (مقدار بونوس هر کارت + قیمت اولیه آیتم‌های شاپ) در `GDD.md` | `KM-P1-T01` | `KM-P1-T01` | `KM-P1-T03` | **SoD:** جدول رنگ قفل • **DoD:** اعداد اولیه بدون ابهام ثبت شده‌اند | 7m | `Must` | `game-stats-balance` | `⬜` |
-| 3 | `KM-P1-T03` | ساخت فقط پوشه‌های Track B داخل `Assets/_Project/` | `KM-P1-T02` | `KM-P1-T01` | `KM-P1-T04` | **SoD:** Unity باز • **DoD:** پوشه‌های `Enemies/Economy/Upgrades/UI/Data/Prefabs/Enemies/Prefabs/Pickups` ساخته شده | 3m | `Must` | `game-architecture-coding` | `⬜` |
-| 4 | `KM-P1-T04` | ساخت `docs/STYLE_BIBLE.md` (پالت هگز برند) و `CREDITS.md` | `KM-P1-T03` | `KM-P1-T01` | `KM-P1-T05` | **SoD:** جدول رنگ قفل • **DoD:** پالت رنگی آرنا و قوطی‌ها در یک فایل کوتاه ثبت شده | 5m | `Must` | `game-assets-pipeline` | `⬜` |
-| 5 | `KM-P1-T05` | ساخت Materialهای ساده Greybox داخل Unity (`Mat_Arena_Dark`, `Mat_Can_Classic`, `Mat_Can_Red` و بقیه رنگ‌ها) | `KM-P1-T04` | `KM-P1-T03, KM-P1-T04` | `KM-P1-T06` | **SoD:** Style Bible آماده • **DoD:** متریال‌های رنگی آماده استفاده در Prefabها هستند | 7m | `Must` | `game-assets-pipeline` | `⬜` |
-| 6 | `KM-P1-T06` | ساخت فقط `EnemyStats.cs` (`ScriptableObject`) + نمونه `EnemyStats_Basic` | `KM-P1-T05` | `KM-P1-T03` | `KM-P1-T07` | **SoD:** پوشه Data آماده • **DoD:** فایل داده با HP، سرعت، دمیج، برد و تعداد دراپ قوطی کلاسیک آماده است | 7m | `Must` | `game-stats-balance` | `⬜` |
-| 7 | `KM-P1-T07` | ساخت فقط Prefab سه‌بعدی `TrainingDummy` (کپسول + Collider + لایه `Enemy`) | `KM-P1-T06` | `KM-P1-T03` | `KM-P1-T08` | **SoD:** پوشه Enemies آماده • **DoD:** دامی داخل `Prefabs/Enemies/` ذخیره شده | 5m | `Must` | `game-architecture-coding` | `⬜` |
-| 8 | `KM-P1-T08` | ساخت فقط Prefab سه‌بعدی `NPC_Basic` (مدل کپسولی متمایز + Collider + لایه `Enemy`) | `KM-P1-T07` | `KM-P1-T06, KM-P1-T07` | `KM-P1-T09` | **SoD:** `EnemyStats` آماده • **DoD:** `NPC_Basic` مجزا از دامی ساخته شده | 5m | `Must` | `game-architecture-coding` | `⬜` |
+| 1 | `KM-P1-T01` | نهایی کردن جدول نگاشت رنگ/طعم قوطی مانستر ← اثر بازی در `GDD.md` | `NONE` | `NONE` | `KM-P1-T02` | **SoD:** `GDD v2.0` • **DoD:** رنگ هر استت (مثلاً کلاسیک=ارز، قرمز=HP) قفل شده | 5m | `Must` | `game-ideation-pitch` | `✅ Done` |
+| 2 | `KM-P1-T02` | ثبت اعداد پایه (مقدار بونوس هر کارت + قیمت اولیه آیتم‌های شاپ) در `GDD.md` | `KM-P1-T01` | `KM-P1-T01` | `KM-P1-T03` | **SoD:** جدول رنگ قفل • **DoD:** اعداد اولیه بدون ابهام ثبت شده‌اند | 7m | `Must` | `game-stats-balance` | `✅ Done` |
+| 3 | `KM-P1-T03` | ساخت فقط پوشه‌های Track B داخل `Assets/_Project/` | `KM-P1-T02` | `KM-P1-T01` | `KM-P1-T04` | **SoD:** Unity باز • **DoD:** پوشه‌های `Enemies/Economy/Upgrades/UI/Data/Prefabs/Enemies/Prefabs/Pickups` ساخته شده | 3m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 4 | `KM-P1-T04` | ساخت `docs/STYLE_BIBLE.md` (پالت هگز برند) و `CREDITS.md` | `KM-P1-T03` | `KM-P1-T01` | `KM-P1-T05` | **SoD:** جدول رنگ قفل • **DoD:** پالت رنگی آرنا و قوطی‌ها در یک فایل کوتاه ثبت شده | 5m | `Must` | `game-assets-pipeline` | `✅ Done` |
+| 5 | `KM-P1-T05` | ساخت Materialهای ساده Greybox داخل Unity (`Mat_Arena_Dark`, `Mat_Can_Classic`, `Mat_Can_Red` و بقیه رنگ‌ها) | `KM-P1-T04` | `KM-P1-T03, KM-P1-T04` | `KM-P1-T06` | **SoD:** Style Bible آماده • **DoD:** متریال‌های رنگی آماده استفاده در Prefabها هستند | 7m | `Must` | `game-assets-pipeline` | `✅ Done` |
+| 6 | `KM-P1-T06` | ساخت فقط `EnemyStats.cs` (`ScriptableObject`) + نمونه `EnemyStats_Basic` | `KM-P1-T05` | `KM-P1-T03` | `KM-P1-T07` | **SoD:** پوشه Data آماده • **DoD:** فایل داده با HP، سرعت، دمیج، برد و تعداد دراپ قوطی کلاسیک آماده است | 7m | `Must` | `game-stats-balance` | `✅ Done` |
+| 7 | `KM-P1-T07` | ساخت فقط Prefab سه‌بعدی `TrainingDummy` (کپسول + Collider + لایه `Enemy`) | `KM-P1-T06` | `KM-P1-T03` | `KM-P1-T08` | **SoD:** پوشه Enemies آماده • **DoD:** دامی داخل `Prefabs/Enemies/` ذخیره شده | 5m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 8 | `KM-P1-T08` | ساخت فقط Prefab سه‌بعدی `NPC_Basic` (مدل کپسولی متمایز + Collider + لایه `Enemy`) | `KM-P1-T07` | `KM-P1-T06, KM-P1-T07` | `KM-P1-T09` | **SoD:** `EnemyStats` آماده • **DoD:** `NPC_Basic` مجزا از دامی ساخته شده | 5m | `Must` | `game-architecture-coding` | `🟡` |
 | 9 | `KM-P1-T09` | ساخت فقط اسکریپت `WaveConfig.cs` (`ScriptableObject`: دشمن، تعداد، فاصله اسپاون) | `KM-P1-T08` | `KM-P1-T06, KM-P1-T08` | `KM-P1-T10` | **SoD:** `NPC_Basic` آماده • **DoD:** کلاس بدون خطا کامپایل و از منوی Create قابل ساخت است | 5m | `Must` | `game-stats-balance` | `⬜` |
 | 10 | `KM-P1-T10` | ساخت ۳ فایل داده `Wave_01`، `Wave_02` و `Wave_03` با تعداد افزایشی | `KM-P1-T09` | `KM-P1-T09` | `KM-P1-T11` | **SoD:** `WaveConfig` موجود • **DoD:** هر ۳ ویو در `Data/Waves/` ساخته و مقداردهی شده‌اند | 5m | `Must` | `game-stats-balance` | `⬜` |
 | 11 | `KM-P1-T11` | ساخت فقط `UpgradeCardData.cs` (`ScriptableObject`: نوع استت، مقدار، عنوان، آیکون و رنگ/آیکون قوطی مانستر) | `KM-P1-T10` | `KM-P1-T01, KM-P1-T03` | `KM-P1-T12` | **SoD:** نگاشت رنگ قفل • **DoD:** کلاس بدون خطا کامپایل می‌شود | 7m | `Must` | `game-stats-balance` | `⬜` |
@@ -193,3 +193,10 @@ flowchart TD
 | `2026-12-24` | `AM-P1-T09` (Arena_Combat + Floor) | `Keep` | صحنه `Arena_Combat.unity` با `Arena_A` (`20m × 20m`) ساخته و تأیید شد. |
 | `2026-12-24` | `AM-P1-T10` (Arena A/B Walls & Spawns) | `Keep` | `Arena_A` (`-40,0,0`) و `Arena_B` (`+40,0,0`) با ۴ دیوار بسته و `SpawnPoint_P1`/`P2` تأیید شدند. |
 | `2026-12-24` | `AM-P1-T11` (Center_PvP_Arena) | `Keep` | `Center_PvP_Arena` (`0,0,0`، `24m × 24m`) با `PvP_Spawn_P1` و `PvP_Spawn_P2` روبه‌روی هم تأیید شد. |
+| `2026-12-24` | `KM-P1-T01` (Can Color Map) | `Keep` | نگاشت ۶ رنگ تکی در `GDD.md` قفل شد: Classic Green (ارز)، Red (HP)، Blue (Attack Speed)، Silver (Movement Speed)، Gold (Attack Damage)، Purple (Special Ability). |
+| `2026-12-24` | `KM-P1-T02` (Initial Balance) | `Keep` | اعداد پایه کارت‌های Draft و قیمت/اثر آیتم‌های شاپ در بخش‌های `3.C`، `3.D` و `3.E` فایل `GDD.md` ثبت شدند. |
+| `2026-12-24` | `KM-P1-T03` (Track B Folders) | `Keep` | پوشه‌های Track B در `Assets/_Project/` (`Scripts/{Enemies,Economy,Upgrades,UI}`، `Data/{Enemies,Waves,Upgrades}`، `Prefabs/{Enemies,Pickups}`) ساخته و پس از پاک‌سازی کش قدیمی `Library\PackageManager` در Unity 6 تأیید شدند. |
+| `2026-12-24` | `KM-P1-T04` (Style Bible & Credits) | `Keep` | `docs/STYLE_BIBLE.md` با پالت ۱۰ رنگ (کف `#3F240C`، دیوار `#5C6A65`، دشمن و ۶ قوطی) و `CREDITS.md` ساخته و تأیید شدند. |
+| `2026-12-24` | `KM-P1-T05` (Greybox Materials) | `Keep` | ۹ متریال URP Lit در `Assets/_Project/Materials/` مطابق `STYLE_BIBLE.md` ساخته و در Unity تأیید شدند (امکان تیون رنگ در تست گیم‌پلی باز است). |
+| `2026-12-24` | `KM-P1-T06` (EnemyStats SO) | `Keep` | `EnemyStats.cs` (`MonsterKnight.Enemies`) و فایل نمونه `EnemyStats_Basic.asset` در `Assets/_Project/Data/Enemies/` ساخته و تأیید شدند. |
+| `2026-12-24` | `KM-P1-T07` (TrainingDummy Prefab) | `Keep` | لایه `Enemy` (Layer 6) و Prefab `TrainingDummy.prefab` با Pivot کف پا و `Mat_Enemy_Basic` در `Assets/_Project/Prefabs/Enemies/` تأیید شدند. |
