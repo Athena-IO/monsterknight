@@ -397,6 +397,7 @@ GameObject:
   - component: {fileID: 3041598454910216202}
   - component: {fileID: 4716049450865689418}
   - component: {fileID: 5200128342889729816}
+  - component: {fileID: -3543419700078629361}
   m_Layer: 0
   m_Name: Knight_FP
   m_TagString: Untagged
@@ -539,3 +540,22 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   inputBufferDuration: 0.15
+--- !u!114 &-3543419700078629361
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8749915244036995861}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eec23f389b6ed7146be3cf7f1484008d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Combat.SwordSwingFeedback
+  meleeAttack: {fileID: 0}
+  swordPivot: {fileID: 0}
+  anticipationOffset: {x: -20, y: 18, z: -10}
+  slashOffset: {x: 68, y: -42, z: 22}
+  anticipationDuration: 0.06
+  slashDuration: 0.08
+  recoveryDuration: 0.22

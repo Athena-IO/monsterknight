@@ -13,7 +13,7 @@
 
 | مالک | تسک فعال فعلی | وضعیت |
 |---|---|---|
-| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P1-T19` | `🟡 Waiting Approval (Pre-Gate)` |
+| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P1-T22a` | `🟡 Waiting Approval (Pre-Gate)` |
 | **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: KM-P1-T15` | `🟡 Waiting Approval (Pre-Gate)` |
 | **گیت مشترک (Integration Gate)** | `SYNC-P1` | `⬜ Locked (منتظر AM-P1-T22 و KM-P1-T20)` |
 
@@ -94,10 +94,12 @@ flowchart TD
 | 16 | `AM-P1-T16` | ساخت فقط اسکریپت `FirstPersonMotor.cs` (حرکت WASD + جاذبه روی `CharacterController`) | `AM-P1-T15` | `AM-P1-T07, AM-P1-T08, AM-P1-T12` | `AM-P1-T17` | **SoD:** `PlayerStats` و Prefab آماده • **DoD:** بازیکن راه می‌رود و از دیوار رد نمی‌شود | 8m | `Must` | `game-architecture-coding` | `✅ Done` |
 | 17 | `AM-P1-T17` | ساخت فقط اینترفیس مشترک `IDamageable.cs` در `Assets/_Project/Scripts/Core/` | `AM-P1-T16` | `AM-P1-T02` | `AM-P1-T18` | **SoD:** پوشه `Core` آماده • **DoD:** متد `TakeDamage(float amount, Vector3 hitPoint)` بدون ارور کامپایل می‌شود | 3m | `Must` | `game-architecture-coding` | `✅ Done` |
 | 18 | `AM-P1-T18` | ساخت فقط اسکریپت `HealthComponent.cs` (پیاده‌سازی `IDamageable` + ایونت `OnDamaged`/`OnDied`) | `AM-P1-T17` | `AM-P1-T08, AM-P1-T17` | `AM-P1-T19` | **SoD:** `IDamageable` موجود • **DoD:** کاهش HP و رسیدن به صفر ایونت درست شلیک می‌کند | 7m | `Must` | `game-architecture-coding` | `✅ Done` |
-| 19 | `AM-P1-T19` | ساخت فقط اسکریپت `MeleeAttack.cs` (کول‌داون + Input Buffer + `OverlapBox` جلوی دوربین) | `AM-P1-T18` | `AM-P1-T07, AM-P1-T08, AM-P1-T13, AM-P1-T17` | `AM-P1-T20` | **SoD:** کنترل FPS و `IDamageable` آماده • **DoD:** کلیک چپ هدف دارای `IDamageable` جلوی دید را می‌زند | 10m | `Must` | `game-architecture-coding` | `🟡` |
-| 20 | `AM-P1-T20` | افزودن فقط بازخورد ضربه (چرخش سریع شمشیر + فلش رنگ ساده هدف) | `AM-P1-T19` | `AM-P1-T18, AM-P1-T19` | `AM-P1-T21` | **SoD:** `MeleeAttack` فعال • **DoD:** هر ضربه حرکت شمشیر و واکنش بصری واضح دارد | 8m | `Must` | `game-feel-juice` | `⬜` |
-| 21 | `AM-P1-T21` | ساخت فقط اسکریپت `RelayHostJoin.cs` (ساخت Allocation و Join Code ۶ رقمی / ورود کلاینت) | `AM-P1-T20` | `AM-P1-T04, AM-P1-T05, AM-P1-T06` | `AM-P1-T22` | **SoD:** Relay فعال • **DoD:** اسکریپت بدون ارور کامپایل می‌شود و متد Host/Join آماده است | 10m | `Must` | `game-architecture-coding` | `⬜` |
-| 22 | `AM-P1-T22` | ساخت `NetworkTestUI` حداقلی (دکمه Host / فیلد کد / Client) + تست اتصال ۲ بازیکن روی `Arena_A` و `Arena_B` | `AM-P1-T21` | `AM-P1-T10, AM-P1-T12, AM-P1-T16, AM-P1-T21` | `SYNC-P1` | **SoD:** `RelayHostJoin` آماده • **DoD:** Editor + یک Build جدا با Join Code وصل می‌شوند | 10m | `Must` | `game-architecture-coding` | `⬜` |
+| 19 | `AM-P1-T19` | ساخت فقط اسکریپت `MeleeAttack.cs` (کول‌داون + Input Buffer + `OverlapBox` جلوی دوربین) | `AM-P1-T18` | `AM-P1-T07, AM-P1-T08, AM-P1-T13, AM-P1-T17` | `AM-P1-T20` | **SoD:** کنترل FPS و `IDamageable` آماده • **DoD:** کلیک چپ هدف دارای `IDamageable` جلوی دید را می‌زند | 10m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 20a | `AM-P1-T20a` | ساخت فقط `SwordSwingFeedback.cs` (چرخش ۳ فازی شمشیر روی `SwordPivot` با `OnAttackStarted`) | `AM-P1-T19` | `AM-P1-T19` | `AM-P1-T20b` | **SoD:** `MeleeAttack` فعال • **DoD:** هر کلیک چپ حرکت سریع و نرم شمشیر را نشان می‌دهد | 5m | `Must` | `game-feel-juice` | `✅ Done` |
+| 20b | `AM-P1-T20b` | ساخت فقط `HitFlashFeedback.cs` (فلش کوتاه `80ms` با `MaterialPropertyBlock` روی `OnDamaged`) | `AM-P1-T20a` | `AM-P1-T18` | `AM-P1-T21` | **SoD:** `HealthComponent` آماده • **DoD:** مکعب تست موقع ضربه خوردن یک لحظه سفید/قرمز فلش می‌زند | 5m | `Must` | `game-feel-juice` | `✅ Done` |
+| 21 | `AM-P1-T21` | ساخت فقط اسکریپت `RelayHostJoin.cs` (ساخت Allocation و Join Code ۶ رقمی / ورود کلاینت) | `AM-P1-T20b` | `AM-P1-T04, AM-P1-T05, AM-P1-T06` | `AM-P1-T22` | **SoD:** Relay فعال • **DoD:** اسکریپت بدون ارور کامپایل می‌شود و متد Host/Join آماده است | 10m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 22a | `AM-P1-T22a` | ساخت فقط `NetworkKnightOwner.cs` (جدا کردن کنترل/دوربین مالک از حریف + اسپاون در `Arena_A` یا `Arena_B`) | `AM-P1-T21` | `AM-P1-T10, AM-P1-T12, AM-P1-T16, AM-P1-T21` | `AM-P1-T22b` | **SoD:** `RelayHostJoin` آماده • **DoD:** اسکریپت روی `Knight_FP.prefab` به‌همراه `NetworkTransform` و `HealthComponent` ذخیره شده | 8m | `Must` | `game-architecture-coding` | `🟡` |
+| 22b | `AM-P1-T22b` | ساخت `NetworkTestUI.cs` (دکمه Host / فیلد کد / Client) + تنظیم `NetworkManager` و تست واقعی ۲ بازیکن آنلاین | `AM-P1-T22a` | `AM-P1-T21, AM-P1-T22a` | `SYNC-P1` | **SoD:** `Knight_FP` آماده شبکه • **DoD:** Editor + Build (یا MPPM) با Join Code وصل و مستقل حرکت می‌کنند | 10m | `Must` | `game-architecture-coding` | `⬜` |
 
 ---
 
@@ -200,6 +202,10 @@ flowchart TD
 | `2026-12-24` | `AM-P1-T16` (FirstPersonMotor) | `Keep` | `FirstPersonMotor.cs` ساخته، روی `Knight_FP.prefab` وصل و حرکت در `Arena_A` تأیید شد. |
 | `2026-12-24` | `AM-P1-T17` (IDamageable) | `Keep` | اینترفیس مشترک `MonsterKnight.Core.IDamageable` بدون ارور کامپایل شد. |
 | `2026-12-24` | `AM-P1-T18` (HealthComponent) | `Keep` | `HealthComponent.cs` ساخته و روی `Knight_FP.prefab` (`Max Hp = 100`) تأیید شد. |
+| `2026-12-24` | `AM-P1-T19` (MeleeAttack) | `Keep` | `MeleeAttack.cs` ساخته، روی `Knight_FP.prefab` وصل و کاهش `CurrentHp` روی `Cube` تأیید شد. |
+| `2026-12-24` | `AM-P1-T20a` (SwordSwingFeedback) | `Keep` | `SwordSwingFeedback.cs` ساخته و روی `Knight_FP.prefab` تأیید شد. |
+| `2026-12-24` | `AM-P1-T20b` (HitFlashFeedback) | `Keep` | `HitFlashFeedback.cs` (`MaterialPropertyBlock` + URP `_BaseColor`) روی `Cube` تست و تأیید شد. |
+| `2026-12-25` | `AM-P1-T21` (RelayHostJoin) | `Keep` | `RelayHostJoin.cs` (Multiplayer Services `2.2.4` + `WithRelayNetwork`) بدون ارور کامپایل شد. |
 | `2026-12-24` | `KM-P1-T01` (Can Color Map) | `Keep` | نگاشت ۶ رنگ تکی در `GDD.md` قفل شد: Classic Green (ارز)، Red (HP)، Blue (Attack Speed)، Silver (Movement Speed)، Gold (Attack Damage)، Purple (Special Ability). |
 | `2026-12-24` | `KM-P1-T02` (Initial Balance) | `Keep` | اعداد پایه کارت‌های Draft و قیمت/اثر آیتم‌های شاپ در بخش‌های `3.C`، `3.D` و `3.E` فایل `GDD.md` ثبت شدند. |
 | `2026-12-24` | `KM-P1-T03` (Track B Folders) | `Keep` | پوشه‌های Track B در `Assets/_Project/` (`Scripts/{Enemies,Economy,Upgrades,UI}`، `Data/{Enemies,Waves,Upgrades}`، `Prefabs/{Enemies,Pickups}`) ساخته و پس از پاک‌سازی کش قدیمی `Library\PackageManager` در Unity 6 تأیید شدند. |

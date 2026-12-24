@@ -10,6 +10,7 @@ This workspace uses a modular suite of game-jam skills located in `.agents/skill
 - Run a critical review (`game-critical-review`) at major milestones to produce explicit **Keep / Fix / Cut** decisions.
 - Reserve final time for Feature Freeze, blind playtesting (`game-qa-playtest`), external build verification, and early upload (`game-jam-submission`).
 - Track third-party asset sources and licenses in `CREDITS.md`.
+- **Prefer Ready-Made Quality Assets Over Rebuilding:** Whenever a free/accessible external asset (3D model, character, animation, VFX, SFX, environment, UI pack) will noticeably improve quality or save time over building from scratch, recommend verified real options with **direct links**, **why it fits**, **license info (to log in `CREDITS.md`)**, and **step-by-step Unity 6 import/setup instructions** — instead of reinventing everything procedurally.
 
 ## Linear Micro-Task Gantt Protocol (Mandatory)
 
