@@ -395,6 +395,8 @@ GameObject:
   - component: {fileID: 4546652207061117664}
   - component: {fileID: 7379086563792611688}
   - component: {fileID: 3041598454910216202}
+  - component: {fileID: 4716049450865689418}
+  - component: {fileID: 5200128342889729816}
   m_Layer: 0
   m_Name: Knight_FP
   m_TagString: Untagged
@@ -456,7 +458,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3255276019
+  GlobalObjectIdHash: 3879384815
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -501,3 +503,39 @@ MonoBehaviour:
   stats: {fileID: 11400000, guid: 9da3ee9863d603b47aaa1492669c9ee1, type: 2}
   cameraPivot: {fileID: 8973024810663089975}
   cursorController: {fileID: 7379086563792611688}
+--- !u!114 &4716049450865689418
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8749915244036995861}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 943f08de73861344ea1c73e3232d2966, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Player.FirstPersonMotor
+  moveAction: {fileID: -3892644566519576415, guid: 7610dd9ea93fc5f48bc312f78683f69f, type: 3}
+  stats: {fileID: 11400000, guid: 9da3ee9863d603b47aaa1492669c9ee1, type: 2}
+  cursorController: {fileID: 7379086563792611688}
+--- !u!114 &5200128342889729816
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8749915244036995861}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa72c900316497d4dbe62ed0ab44b1e5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Combat.MeleeAttack
+  attackAction: {fileID: 7248360000547382004, guid: 7610dd9ea93fc5f48bc312f78683f69f, type: 3}
+  stats: {fileID: 11400000, guid: 9da3ee9863d603b47aaa1492669c9ee1, type: 2}
+  attackOrigin: {fileID: 345854868035284624}
+  cursorController: {fileID: 7379086563792611688}
+  hitboxCrossSection: {x: 1.2, y: 1}
+  hitLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  inputBufferDuration: 0.15

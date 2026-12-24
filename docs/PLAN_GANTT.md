@@ -13,7 +13,7 @@
 
 | مالک | تسک فعال فعلی | وضعیت |
 |---|---|---|
-| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P1-T16` | `🟡 Waiting Approval (Pre-Gate)` |
+| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P1-T19` | `🟡 Waiting Approval (Pre-Gate)` |
 | **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: KM-P1-T01` | `⬜ Ready to Present` |
 | **گیت مشترک (Integration Gate)** | `SYNC-P1` | `⬜ Locked (منتظر AM-P1-T22 و KM-P1-T20)` |
 
@@ -91,10 +91,10 @@ flowchart TD
 | 13 | `AM-P1-T13` | افزودن Pivot دوربین اول شخص + Camera + مکعب شمشیر موقت (Viewmodel) به `Knight_FP` | `AM-P1-T12` | `AM-P1-T12` | `AM-P1-T14` | **SoD:** `Knight_FP` موجود • **DoD:** در نمای Game، شمشیر پایین-راست جلوی دوربین دیده می‌شود | 7m | `Must` | `game-architecture-coding` | `✅ Done` |
 | 14 | `AM-P1-T14` | ساخت فقط اسکریپت `CursorController.cs` (متد `SetGameplayInputActive(bool)`) | `AM-P1-T13` | `AM-P1-T07` | `AM-P1-T15` | **SoD:** Input Asset آماده • **DoD:** با کلید `Esc` قفل/آزاد شدن موس سالم تست می‌شود | 5m | `Must` | `game-architecture-coding` | `✅ Done` |
 | 15 | `AM-P1-T15` | ساخت فقط اسکریپت `FirstPersonLook.cs` (چرخش چپ/راست و بالا/پایین محدودشده) | `AM-P1-T14` | `AM-P1-T07, AM-P1-T08, AM-P1-T13, AM-P1-T14` | `AM-P1-T16` | **SoD:** دوربین و CursorController آماده • **DoD:** چرخش موس نرم است و دوربین نمی‌چرخد پشت سر | 8m | `Must` | `game-architecture-coding` | `✅ Done` |
-| 16 | `AM-P1-T16` | ساخت فقط اسکریپت `FirstPersonMotor.cs` (حرکت WASD + جاذبه روی `CharacterController`) | `AM-P1-T15` | `AM-P1-T07, AM-P1-T08, AM-P1-T12` | `AM-P1-T17` | **SoD:** `PlayerStats` و Prefab آماده • **DoD:** بازیکن راه می‌رود و از دیوار رد نمی‌شود | 8m | `Must` | `game-architecture-coding` | `🟡` |
-| 17 | `AM-P1-T17` | ساخت فقط اینترفیس مشترک `IDamageable.cs` در `Assets/_Project/Scripts/Core/` | `AM-P1-T16` | `AM-P1-T02` | `AM-P1-T18` | **SoD:** پوشه `Core` آماده • **DoD:** متد `TakeDamage(float amount, Vector3 hitPoint)` بدون ارور کامپایل می‌شود | 3m | `Must` | `game-architecture-coding` | `⬜` |
-| 18 | `AM-P1-T18` | ساخت فقط اسکریپت `HealthComponent.cs` (پیاده‌سازی `IDamageable` + ایونت `OnDamaged`/`OnDied`) | `AM-P1-T17` | `AM-P1-T08, AM-P1-T17` | `AM-P1-T19` | **SoD:** `IDamageable` موجود • **DoD:** کاهش HP و رسیدن به صفر ایونت درست شلیک می‌کند | 7m | `Must` | `game-architecture-coding` | `⬜` |
-| 19 | `AM-P1-T19` | ساخت فقط اسکریپت `MeleeAttack.cs` (کول‌داون + Input Buffer + `OverlapBox` جلوی دوربین) | `AM-P1-T18` | `AM-P1-T07, AM-P1-T08, AM-P1-T13, AM-P1-T17` | `AM-P1-T20` | **SoD:** کنترل FPS و `IDamageable` آماده • **DoD:** کلیک چپ هدف دارای `IDamageable` جلوی دید را می‌زند | 10m | `Must` | `game-architecture-coding` | `⬜` |
+| 16 | `AM-P1-T16` | ساخت فقط اسکریپت `FirstPersonMotor.cs` (حرکت WASD + جاذبه روی `CharacterController`) | `AM-P1-T15` | `AM-P1-T07, AM-P1-T08, AM-P1-T12` | `AM-P1-T17` | **SoD:** `PlayerStats` و Prefab آماده • **DoD:** بازیکن راه می‌رود و از دیوار رد نمی‌شود | 8m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 17 | `AM-P1-T17` | ساخت فقط اینترفیس مشترک `IDamageable.cs` در `Assets/_Project/Scripts/Core/` | `AM-P1-T16` | `AM-P1-T02` | `AM-P1-T18` | **SoD:** پوشه `Core` آماده • **DoD:** متد `TakeDamage(float amount, Vector3 hitPoint)` بدون ارور کامپایل می‌شود | 3m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 18 | `AM-P1-T18` | ساخت فقط اسکریپت `HealthComponent.cs` (پیاده‌سازی `IDamageable` + ایونت `OnDamaged`/`OnDied`) | `AM-P1-T17` | `AM-P1-T08, AM-P1-T17` | `AM-P1-T19` | **SoD:** `IDamageable` موجود • **DoD:** کاهش HP و رسیدن به صفر ایونت درست شلیک می‌کند | 7m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 19 | `AM-P1-T19` | ساخت فقط اسکریپت `MeleeAttack.cs` (کول‌داون + Input Buffer + `OverlapBox` جلوی دوربین) | `AM-P1-T18` | `AM-P1-T07, AM-P1-T08, AM-P1-T13, AM-P1-T17` | `AM-P1-T20` | **SoD:** کنترل FPS و `IDamageable` آماده • **DoD:** کلیک چپ هدف دارای `IDamageable` جلوی دید را می‌زند | 10m | `Must` | `game-architecture-coding` | `🟡` |
 | 20 | `AM-P1-T20` | افزودن فقط بازخورد ضربه (چرخش سریع شمشیر + فلش رنگ ساده هدف) | `AM-P1-T19` | `AM-P1-T18, AM-P1-T19` | `AM-P1-T21` | **SoD:** `MeleeAttack` فعال • **DoD:** هر ضربه حرکت شمشیر و واکنش بصری واضح دارد | 8m | `Must` | `game-feel-juice` | `⬜` |
 | 21 | `AM-P1-T21` | ساخت فقط اسکریپت `RelayHostJoin.cs` (ساخت Allocation و Join Code ۶ رقمی / ورود کلاینت) | `AM-P1-T20` | `AM-P1-T04, AM-P1-T05, AM-P1-T06` | `AM-P1-T22` | **SoD:** Relay فعال • **DoD:** اسکریپت بدون ارور کامپایل می‌شود و متد Host/Join آماده است | 10m | `Must` | `game-architecture-coding` | `⬜` |
 | 22 | `AM-P1-T22` | ساخت `NetworkTestUI` حداقلی (دکمه Host / فیلد کد / Client) + تست اتصال ۲ بازیکن روی `Arena_A` و `Arena_B` | `AM-P1-T21` | `AM-P1-T10, AM-P1-T12, AM-P1-T16, AM-P1-T21` | `SYNC-P1` | **SoD:** `RelayHostJoin` آماده • **DoD:** Editor + یک Build جدا با Join Code وصل می‌شوند | 10m | `Must` | `game-architecture-coding` | `⬜` |
@@ -197,3 +197,6 @@ flowchart TD
 | `2026-12-24` | `AM-P1-T13` (FP Camera + Sword) | `Keep` | `CameraPivot`، `PlayerCamera` (`FOV=70`) و `SwordPivot`/`SwordVisual` بدون Collider تأیید شدند. |
 | `2026-12-24` | `AM-P1-T14` (CursorController) | `Keep` | `CursorController.cs` ساخته، روی `Knight_FP.prefab` وصل و تست شد. |
 | `2026-12-24` | `AM-P1-T15` (FirstPersonLook) | `Keep` | `FirstPersonLook.cs` ساخته، روی `Knight_FP.prefab` وصل و تست شد. |
+| `2026-12-24` | `AM-P1-T16` (FirstPersonMotor) | `Keep` | `FirstPersonMotor.cs` ساخته، روی `Knight_FP.prefab` وصل و حرکت در `Arena_A` تأیید شد. |
+| `2026-12-24` | `AM-P1-T17` (IDamageable) | `Keep` | اینترفیس مشترک `MonsterKnight.Core.IDamageable` بدون ارور کامپایل شد. |
+| `2026-12-24` | `AM-P1-T18` (HealthComponent) | `Keep` | `HealthComponent.cs` ساخته و روی `Knight_FP.prefab` (`Max Hp = 100`) تأیید شد. |
