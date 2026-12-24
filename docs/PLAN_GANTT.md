@@ -13,7 +13,7 @@
 
 | مالک | تسک فعال فعلی | وضعیت |
 |---|---|---|
-| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P1-T22a` | `🟡 Waiting Approval (Pre-Gate)` |
+| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `COMPLETED (منتظر KM-P1-T20 برای SYNC-P1)` | `✅ Phase 1 Done` |
 | **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: KM-P1-T15` | `🟡 Waiting Approval (Pre-Gate)` |
 | **گیت مشترک (Integration Gate)** | `SYNC-P1` | `⬜ Locked (منتظر AM-P1-T22 و KM-P1-T20)` |
 
@@ -98,8 +98,8 @@ flowchart TD
 | 20a | `AM-P1-T20a` | ساخت فقط `SwordSwingFeedback.cs` (چرخش ۳ فازی شمشیر روی `SwordPivot` با `OnAttackStarted`) | `AM-P1-T19` | `AM-P1-T19` | `AM-P1-T20b` | **SoD:** `MeleeAttack` فعال • **DoD:** هر کلیک چپ حرکت سریع و نرم شمشیر را نشان می‌دهد | 5m | `Must` | `game-feel-juice` | `✅ Done` |
 | 20b | `AM-P1-T20b` | ساخت فقط `HitFlashFeedback.cs` (فلش کوتاه `80ms` با `MaterialPropertyBlock` روی `OnDamaged`) | `AM-P1-T20a` | `AM-P1-T18` | `AM-P1-T21` | **SoD:** `HealthComponent` آماده • **DoD:** مکعب تست موقع ضربه خوردن یک لحظه سفید/قرمز فلش می‌زند | 5m | `Must` | `game-feel-juice` | `✅ Done` |
 | 21 | `AM-P1-T21` | ساخت فقط اسکریپت `RelayHostJoin.cs` (ساخت Allocation و Join Code ۶ رقمی / ورود کلاینت) | `AM-P1-T20b` | `AM-P1-T04, AM-P1-T05, AM-P1-T06` | `AM-P1-T22` | **SoD:** Relay فعال • **DoD:** اسکریپت بدون ارور کامپایل می‌شود و متد Host/Join آماده است | 10m | `Must` | `game-architecture-coding` | `✅ Done` |
-| 22a | `AM-P1-T22a` | ساخت فقط `NetworkKnightOwner.cs` (جدا کردن کنترل/دوربین مالک از حریف + اسپاون در `Arena_A` یا `Arena_B`) | `AM-P1-T21` | `AM-P1-T10, AM-P1-T12, AM-P1-T16, AM-P1-T21` | `AM-P1-T22b` | **SoD:** `RelayHostJoin` آماده • **DoD:** اسکریپت روی `Knight_FP.prefab` به‌همراه `NetworkTransform` و `HealthComponent` ذخیره شده | 8m | `Must` | `game-architecture-coding` | `🟡` |
-| 22b | `AM-P1-T22b` | ساخت `NetworkTestUI.cs` (دکمه Host / فیلد کد / Client) + تنظیم `NetworkManager` و تست واقعی ۲ بازیکن آنلاین | `AM-P1-T22a` | `AM-P1-T21, AM-P1-T22a` | `SYNC-P1` | **SoD:** `Knight_FP` آماده شبکه • **DoD:** Editor + Build (یا MPPM) با Join Code وصل و مستقل حرکت می‌کنند | 10m | `Must` | `game-architecture-coding` | `⬜` |
+| 22a | `AM-P1-T22a` | ساخت فقط `NetworkKnightOwner.cs` (جدا کردن کنترل/دوربین مالک از حریف + اسپاون در `Arena_A` یا `Arena_B`) | `AM-P1-T21` | `AM-P1-T10, AM-P1-T12, AM-P1-T16, AM-P1-T21` | `AM-P1-T22b` | **SoD:** `RelayHostJoin` آماده • **DoD:** اسکریپت روی `Knight_FP.prefab` به‌همراه `NetworkTransform` و `HealthComponent` ذخیره شده | 8m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 22b | `AM-P1-T22b` | ساخت `NetworkTestUI.cs` (دکمه Host / فیلد کد / Client) + تنظیم `NetworkManager` و تست واقعی ۲ بازیکن آنلاین | `AM-P1-T22a` | `AM-P1-T21, AM-P1-T22a` | `SYNC-P1` | **SoD:** `Knight_FP` آماده شبکه • **DoD:** Editor + Build (یا MPPM) با Join Code وصل و مستقل حرکت می‌کنند | 10m | `Must` | `game-architecture-coding` | `✅ Done` |
 
 ---
 
@@ -206,6 +206,8 @@ flowchart TD
 | `2026-12-24` | `AM-P1-T20a` (SwordSwingFeedback) | `Keep` | `SwordSwingFeedback.cs` ساخته و روی `Knight_FP.prefab` تأیید شد. |
 | `2026-12-24` | `AM-P1-T20b` (HitFlashFeedback) | `Keep` | `HitFlashFeedback.cs` (`MaterialPropertyBlock` + URP `_BaseColor`) روی `Cube` تست و تأیید شد. |
 | `2026-12-25` | `AM-P1-T21` (RelayHostJoin) | `Keep` | `RelayHostJoin.cs` (Multiplayer Services `2.2.4` + `WithRelayNetwork`) بدون ارور کامپایل شد. |
+| `2026-12-25` | `AM-P1-T22a` (NetworkKnightOwner) | `Keep` | `NetworkKnightOwner.cs` ساخته، `HealthComponent` با Apply All روی `Knight_FP.prefab` ذخیره و `NetworkTransform` (`Owner`) وصل شد. |
+| `2026-12-25` | `AM-P1-T22b` (Relay UI + 2P Test) | `Keep` | **پایان کامل Phase 1 شاخه امیرمهدی (`Track A`):** `NetworkTestUI.cs`، `NetworkManager` و اتصال ۲ بازیکن آنلاین روی `Arena_A`/`Arena_B` تأیید شدند. |
 | `2026-12-24` | `KM-P1-T01` (Can Color Map) | `Keep` | نگاشت ۶ رنگ تکی در `GDD.md` قفل شد: Classic Green (ارز)، Red (HP)، Blue (Attack Speed)، Silver (Movement Speed)، Gold (Attack Damage)، Purple (Special Ability). |
 | `2026-12-24` | `KM-P1-T02` (Initial Balance) | `Keep` | اعداد پایه کارت‌های Draft و قیمت/اثر آیتم‌های شاپ در بخش‌های `3.C`، `3.D` و `3.E` فایل `GDD.md` ثبت شدند. |
 | `2026-12-24` | `KM-P1-T03` (Track B Folders) | `Keep` | پوشه‌های Track B در `Assets/_Project/` (`Scripts/{Enemies,Economy,Upgrades,UI}`، `Data/{Enemies,Waves,Upgrades}`، `Prefabs/{Enemies,Pickups}`) ساخته و پس از پاک‌سازی کش قدیمی `Library\PackageManager` در Unity 6 تأیید شدند. |
