@@ -1,0 +1,165 @@
+using System;
+using System.Collections.Generic;
+using MonsterKnight.Core;
+using MonsterKnight.Player;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace MonsterKnight.Combat
+{
+    /// <summary>
+    /// Handles first-person melee attacks with cooldown, input buffering, and a forward OverlapBox hitbox.
+    /// Reads damage, reach, and interval from PlayerStats and damages any IDamageable target.
+    /// </summary>
+    public class MeleeAttack : MonoBehaviour
+    {
+        [Header("Input & Data")]
+        [Tooltip("Reference to Player/Attack action in PlayerInputActions.")]
+        [SerializeField] private InputActionReference attackAction;
+        [SerializeField] private PlayerStats stats;
+
+        [Header("References")]
+        [SerializeField] private Transform attackOrigin;
+        [SerializeField] private CursorController cursorController;
+
+        [Header("Hitbox Settings")]
+        [Tooltip("Width (X) and height (Y) of the forward melee box. Depth (Z) comes from PlayerStats.attackRange.")]
+        [SerializeField] private Vector2 hitboxCrossSection = new Vector2(1.2f, 1.0f);
+        [SerializeField] private LayerMask hitLayers = ~0;
+
+        [Header("Game Feel")]
+        [Tooltip("Seconds before cooldown ends where an attack press is remembered and executed automatically.")]
+        [Min(0f)]
+        [SerializeField] private float inputBufferDuration = 0.15f;
+
+        private readonly HashSet<IDamageable> _hitTargetsThisSwing = new HashSet<IDamageable>();
+        private float _cooldownTimer;
+        private float _bufferTimer;
+
+        public event Action OnAttackStarted;
+        public event Action<IDamageable, Vector3> OnHitTarget;
+
+        private void OnEnable()
+        {
+            if (attackAction != null && attackAction.action != null)
+            {
+                attackAction.action.performed += HandleAttackPerformed;
+                attackAction.action.Enable();
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (attackAction != null && attackAction.action != null)
+            {
+                attackAction.action.performed -= HandleAttackPerformed;
+                attackAction.action.Disable();
+            }
+        }
+
+        private void Update()
+        {
+            if (_cooldownTimer > 0f)
+            {
+                _cooldownTimer -= Time.deltaTime;
+            }
+
+            if (_bufferTimer > 0f)
+            {
+                _bufferTimer -= Time.deltaTime;
+
+                if (_cooldownTimer <= 0f && CanAttack())
+                {
+                    _bufferTimer = 0f;
+                    PerformAttack();
+                }
+            }
+        }
+
+        private void HandleAttackPerformed(InputAction.CallbackContext context)
+        {
+            if (!CanAttack())
+            {
+                return;
+            }
+
+            if (_cooldownTimer <= 0f)
+            {
+                PerformAttack();
+            }
+            else
+            {
+                _bufferTimer = inputBufferDuration;
+            }
+        }
+
+        private bool CanAttack()
+        {
+            return stats != null &&
+                   attackOrigin != null &&
+                   (cursorController == null || cursorController.IsGameplayInputActive);
+        }
+
+        private void PerformAttack()
+        {
+            _cooldownTimer = stats.AttackInterval;
+            OnAttackStarted?.Invoke();
+
+            float range = stats.attackRange;
+            Vector3 center = attackOrigin.position + attackOrigin.forward * (range * 0.5f);
+            Vector3 halfExtents = new Vector3(
+                hitboxCrossSection.x * 0.5f,
+                hitboxCrossSection.y * 0.5f,
+                range * 0.5f
+            );
+
+            Collider[] hits = Physics.OverlapBox(
+                center,
+                halfExtents,
+                attackOrigin.rotation,
+                hitLayers,
+                QueryTriggerInteraction.Ignore
+            );
+
+            _hitTargetsThisSwing.Clear();
+
+            foreach (Collider hit in hits)
+            {
+                if (hit.transform.root == transform.root)
+                {
+                    continue;
+                }
+
+                IDamageable damageable = hit.GetComponentInParent<IDamageable>();
+                if (damageable == null || !damageable.IsAlive || !_hitTargetsThisSwing.Add(damageable))
+                {
+                    continue;
+                }
+
+                Vector3 hitPoint = hit.ClosestPoint(attackOrigin.position);
+                damageable.TakeDamage(stats.attackDamage, hitPoint);
+                OnHitTarget?.Invoke(damageable, hitPoint);
+            }
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            if (attackOrigin == null || stats == null)
+            {
+                return;
+            }
+
+            float range = stats.attackRange;
+            Vector3 center = attackOrigin.position + attackOrigin.forward * (range * 0.5f);
+            Vector3 size = new Vector3(hitboxCrossSection.x, hitboxCrossSection.y, range);
+
+            Gizmos.color = new Color(1f, 0.25f, 0.25f, 0.35f);
+            Matrix4x4 previousMatrix = Gizmos.matrix;
+            Gizmos.matrix = Matrix4x4.TRS(center, attackOrigin.rotation, Vector3.one);
+            Gizmos.DrawCube(Vector3.zero, size);
+            Gizmos.color = Color.red;
+            Gizmos.DrawWireCube(Vector3.zero, size);
+            Gizmos.matrix = previousMatrix;
+        }
+    }
+}
