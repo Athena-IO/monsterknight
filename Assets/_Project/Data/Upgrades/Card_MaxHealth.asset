@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 875d91788f6f5e14dacd8c6a9b8cd660, type: 3}
+  m_Name: Card_MaxHealth
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Upgrades.UpgradeCardData
+  cardTitle: Max Health
+  description: Increases maximum HP and heals you immediately.
+  valueDisplayText: +25 Max HP
+  statType: 0
+  upgradeAmount: 25
+  isReservedPlaceholder: 0
+  canColor: 1
+  canColorTint: {r: 0.902, g: 0.1333, b: 0.2196, a: 1}
+  canIcon: {fileID: 0}
+  cardIcon: {fileID: 0}
