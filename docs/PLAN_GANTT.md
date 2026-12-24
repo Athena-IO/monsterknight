@@ -13,7 +13,7 @@
 
 | مالک | تسک فعال فعلی | وضعیت |
 |---|---|---|
-| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P1-T12` | `🟡 Waiting Approval (Pre-Gate)` |
+| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P1-T13` | `🟡 Waiting Approval (Pre-Gate)` |
 | **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: KM-P1-T01` | `⬜ Ready to Present` |
 | **گیت مشترک (Integration Gate)** | `SYNC-P1` | `⬜ Locked (منتظر AM-P1-T22 و KM-P1-T20)` |
 
@@ -87,8 +87,8 @@ flowchart TD
 | 9 | `AM-P1-T09` | ساخت صحنه `Arena_Combat.unity` + نور + کف ساده `Arena_A` | `AM-P1-T08` | `AM-P1-T02` | `AM-P1-T10` | **SoD:** پوشه Scenes آماده • **DoD:** صحنه ذخیره شده و یک کف با Collider در مرکز دید دارد | 5m | `Must` | `game-level-ui-design` | `✅ Done` |
 | 10 | `AM-P1-T10` | افزودن دیوارها و `SpawnPoint_P1` به `Arena_A` + ساخت `Arena_B` و `SpawnPoint_P2` | `AM-P1-T09` | `AM-P1-T09` | `AM-P1-T11` | **SoD:** `Arena_A` آماده • **DoD:** دو آرنای جدا با فاصله و Spawn Point مشخص وجود دارند | 7m | `Must` | `game-level-ui-design` | `✅ Done` |
 | 11 | `AM-P1-T11` | ساخت کف، دیوارها و دو Spawn Point روبه‌روی هم برای `Center_PvP_Arena` | `AM-P1-T10` | `AM-P1-T10` | `AM-P1-T12` | **SoD:** آرنا A/B آماده • **DoD:** آرنای مرکزی PvP مستقل و آماده تلپورت است | 7m | `Must` | `game-level-ui-design` | `✅ Done` |
-| 12 | `AM-P1-T12` | ساخت Prefab پایه `Knight_FP` (فقط `CharacterController` + کپسول + `NetworkObject`) | `AM-P1-T11` | `AM-P1-T04, AM-P1-T09` | `AM-P1-T13` | **SoD:** NGO نصب • **DoD:** Prefab داخل `Prefabs/Player/` ذخیره و بدون ارور روی `Arena_A` می‌ایستد | 7m | `Must` | `game-architecture-coding` | `🟡` |
-| 13 | `AM-P1-T13` | افزودن Pivot دوربین اول شخص + Camera + مکعب شمشیر موقت (Viewmodel) به `Knight_FP` | `AM-P1-T12` | `AM-P1-T12` | `AM-P1-T14` | **SoD:** `Knight_FP` موجود • **DoD:** در نمای Game، شمشیر پایین-راست جلوی دوربین دیده می‌شود | 7m | `Must` | `game-architecture-coding` | `⬜` |
+| 12 | `AM-P1-T12` | ساخت Prefab پایه `Knight_FP` (فقط `CharacterController` + کپسول + `NetworkObject`) | `AM-P1-T11` | `AM-P1-T04, AM-P1-T09` | `AM-P1-T13` | **SoD:** NGO نصب • **DoD:** Prefab داخل `Prefabs/Player/` ذخیره و بدون ارور روی `Arena_A` می‌ایستد | 7m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 13 | `AM-P1-T13` | افزودن Pivot دوربین اول شخص + Camera + مکعب شمشیر موقت (Viewmodel) به `Knight_FP` | `AM-P1-T12` | `AM-P1-T12` | `AM-P1-T14` | **SoD:** `Knight_FP` موجود • **DoD:** در نمای Game، شمشیر پایین-راست جلوی دوربین دیده می‌شود | 7m | `Must` | `game-architecture-coding` | `🟡` |
 | 14 | `AM-P1-T14` | ساخت فقط اسکریپت `CursorController.cs` (متد `SetGameplayInputActive(bool)`) | `AM-P1-T13` | `AM-P1-T07` | `AM-P1-T15` | **SoD:** Input Asset آماده • **DoD:** با کلید `Esc` قفل/آزاد شدن موس سالم تست می‌شود | 5m | `Must` | `game-architecture-coding` | `⬜` |
 | 15 | `AM-P1-T15` | ساخت فقط اسکریپت `FirstPersonLook.cs` (چرخش چپ/راست و بالا/پایین محدودشده) | `AM-P1-T14` | `AM-P1-T07, AM-P1-T08, AM-P1-T13, AM-P1-T14` | `AM-P1-T16` | **SoD:** دوربین و CursorController آماده • **DoD:** چرخش موس نرم است و دوربین نمی‌چرخد پشت سر | 8m | `Must` | `game-architecture-coding` | `⬜` |
 | 16 | `AM-P1-T16` | ساخت فقط اسکریپت `FirstPersonMotor.cs` (حرکت WASD + جاذبه روی `CharacterController`) | `AM-P1-T15` | `AM-P1-T07, AM-P1-T08, AM-P1-T12` | `AM-P1-T17` | **SoD:** `PlayerStats` و Prefab آماده • **DoD:** بازیکن راه می‌رود و از دیوار رد نمی‌شود | 8m | `Must` | `game-architecture-coding` | `⬜` |
@@ -193,3 +193,4 @@ flowchart TD
 | `2026-12-24` | `AM-P1-T09` (Arena_Combat + Floor) | `Keep` | صحنه `Arena_Combat.unity` با `Arena_A` (`20m × 20m`) ساخته و تأیید شد. |
 | `2026-12-24` | `AM-P1-T10` (Arena A/B Walls & Spawns) | `Keep` | `Arena_A` (`-40,0,0`) و `Arena_B` (`+40,0,0`) با ۴ دیوار بسته و `SpawnPoint_P1`/`P2` تأیید شدند. |
 | `2026-12-24` | `AM-P1-T11` (Center_PvP_Arena) | `Keep` | `Center_PvP_Arena` (`0,0,0`، `24m × 24m`) با `PvP_Spawn_P1` و `PvP_Spawn_P2` روبه‌روی هم تأیید شد. |
+| `2026-12-24` | `AM-P1-T12` (Knight_FP Root) | `Keep` | `Knight_FP.prefab` با `CharacterController`، `NetworkObject` و `BodyVisual` بدون Collider تأیید شد. |
