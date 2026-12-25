@@ -17,4 +17,4 @@ MonoBehaviour:
   attackDamage: 12
   attackSpeed: 1
   attackRange: 1.8
-  classicCanDrops: 1
+  classicCanDrops: 2

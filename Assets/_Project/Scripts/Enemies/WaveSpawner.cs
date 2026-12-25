@@ -1,0 +1,319 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace MonsterKnight.Enemies
+{
+    /// <summary>
+    /// Spawns enemy waves from <see cref="WaveConfig"/> assets, tracks live enemies,
+    /// and drives the Wave 1 -> 2 -> 3 progression with <see cref="OnWaveCleared"/> and <see cref="OnAllWavesCleared"/>.
+    /// </summary>
+    public class WaveSpawner : MonoBehaviour
+    {
+        [Header("Wave Sequence (Wave 1 -> 2 -> 3)")]
+        [SerializeField] private WaveConfig[] waves;
+        [SerializeField] private bool autoStartSequence = true;
+        [Tooltip("Automatically advances to the next wave on clear for standalone Phase 1 testing. Disable when controlled by Draft flow.")]
+        [SerializeField] private bool autoAdvanceOnClear = true;
+
+        [Header("Spawn Locations")]
+        [Tooltip("Transforms where enemies spawn in round-robin order. Falls back to this object if empty.")]
+        [SerializeField] private Transform[] spawnPoints;
+
+        [Header("Single-Wave Fallback Test")]
+        [SerializeField] private WaveConfig testWave;
+
+        /// <summary>
+        /// Fired once per wave when all enemies in that wave have spawned and died (1-based wave number).
+        /// </summary>
+        public event Action<int> OnWaveCleared;
+
+        /// <summary>
+        /// Fired once after the final wave in <see cref="waves"/> is cleared.
+        /// </summary>
+        public event Action OnAllWavesCleared;
+
+        private readonly List<GameObject> _spawnedEnemies = new List<GameObject>();
+        private Coroutine _spawnRoutine;
+        private int _currentWaveIndex = -1;
+        private bool _waveActive;
+
+        /// <summary>
+        /// True while the current wave is still spawning its enemy count.
+        /// </summary>
+        public bool IsSpawning { get; private set; }
+
+        /// <summary>
+        /// Total enemies instantiated in the active wave so far.
+        /// </summary>
+        public int SpawnedCount { get; private set; }
+
+        /// <summary>
+        /// 1-based active wave number (0 before sequence starts).
+        /// </summary>
+        public int CurrentWaveNumber => _currentWaveIndex >= 0 ? _currentWaveIndex + 1 : 0;
+
+        /// <summary>
+        /// Total configured waves in <see cref="waves"/>.
+        /// </summary>
+        public int TotalWaves => waves != null ? waves.Length : 0;
+
+        /// <summary>
+        /// Number of enemies from the active wave that are still alive in the scene.
+        /// </summary>
+        public int AliveCount
+        {
+            get
+            {
+                PruneDestroyedEnemies();
+                return _spawnedEnemies.Count;
+            }
+        }
+
+        private void Start()
+        {
+            if (!autoStartSequence)
+            {
+                return;
+            }
+
+            if (TotalWaves > 0)
+            {
+                StartWaveSequence();
+            }
+            else if (testWave != null)
+            {
+                SpawnWave(testWave);
+            }
+        }
+
+        private void Update()
+        {
+            if (!_waveActive || IsSpawning)
+            {
+                return;
+            }
+
+            if (AliveCount > 0)
+            {
+                return;
+            }
+
+            HandleActiveWaveCleared();
+        }
+
+        /// <summary>
+        /// Enables or disables automatic progression between waves.
+        /// </summary>
+        public void SetAutoAdvance(bool enabled)
+        {
+            autoAdvanceOnClear = enabled;
+        }
+
+        /// <summary>
+        /// Resets progression and starts from Wave 1.
+        /// </summary>
+        public void StartWaveSequence()
+        {
+            if (TotalWaves == 0)
+            {
+                Debug.LogWarning("[WaveSpawner] Cannot start wave sequence: waves array is empty.", this);
+                return;
+            }
+
+            ResetSequence();
+            StartNextWave();
+        }
+
+        /// <summary>
+        /// Advances to the next configured wave and begins spawning it.
+        /// </summary>
+        public bool StartNextWave()
+        {
+            int nextIndex = _currentWaveIndex + 1;
+            if (waves == null || nextIndex >= waves.Length)
+            {
+                return false;
+            }
+
+            _currentWaveIndex = nextIndex;
+            WaveConfig wave = waves[_currentWaveIndex];
+            Debug.Log($"[WaveSpawner] Starting Wave {CurrentWaveNumber}/{TotalWaves}: {(wave != null ? wave.waveName : "Null")}", this);
+            SpawnWave(wave);
+            return true;
+        }
+
+        /// <summary>
+        /// Clears previous wave state and begins spawning <paramref name="wave"/>.
+        /// </summary>
+        public void SpawnWave(WaveConfig wave)
+        {
+            if (wave == null || wave.enemyPrefab == null)
+            {
+                Debug.LogWarning("[WaveSpawner] Cannot spawn wave: WaveConfig or enemyPrefab is missing.", this);
+                return;
+            }
+
+            ResetSpawner();
+            _waveActive = true;
+            _spawnRoutine = StartCoroutine(SpawnWaveRoutine(wave));
+        }
+
+        /// <summary>
+        /// Resets wave sequence index back to the beginning and clears active enemies.
+        /// </summary>
+        public void ResetSequence()
+        {
+            _currentWaveIndex = -1;
+            ResetSpawner();
+        }
+
+        /// <summary>
+        /// Stops any active spawn coroutine and destroys remaining enemies from this spawner.
+        /// </summary>
+        public void ResetSpawner()
+        {
+            if (_spawnRoutine != null)
+            {
+                StopCoroutine(_spawnRoutine);
+                _spawnRoutine = null;
+            }
+
+            _waveActive = false;
+            IsSpawning = false;
+            SpawnedCount = 0;
+
+            for (int i = _spawnedEnemies.Count - 1; i >= 0; i--)
+            {
+                if (_spawnedEnemies[i] != null)
+                {
+                    Destroy(_spawnedEnemies[i]);
+                }
+            }
+
+            _spawnedEnemies.Clear();
+        }
+
+        private void HandleActiveWaveCleared()
+        {
+            _waveActive = false;
+
+            int clearedWaveNumber = CurrentWaveNumber > 0 ? CurrentWaveNumber : 1;
+            Debug.Log($"[WaveSpawner] OnWaveCleared({clearedWaveNumber})", this);
+            OnWaveCleared?.Invoke(clearedWaveNumber);
+
+            if (_currentWaveIndex >= 0 && _currentWaveIndex + 1 < TotalWaves)
+            {
+                if (autoAdvanceOnClear)
+                {
+                    StartNextWave();
+                }
+            }
+            else if (_currentWaveIndex >= 0 && _currentWaveIndex + 1 >= TotalWaves)
+            {
+                Debug.Log("[WaveSpawner] OnAllWavesCleared!", this);
+                OnAllWavesCleared?.Invoke();
+            }
+        }
+
+        private IEnumerator SpawnWaveRoutine(WaveConfig wave)
+        {
+            IsSpawning = true;
+            SpawnedCount = 0;
+
+            if (wave.startDelay > 0f)
+            {
+                yield return new WaitForSeconds(wave.startDelay);
+            }
+
+            for (int i = 0; i < wave.enemyCount; i++)
+            {
+                Transform point = GetSpawnPoint(i);
+                GameObject enemy = Instantiate(wave.enemyPrefab, point.position, point.rotation);
+                _spawnedEnemies.Add(enemy);
+                SpawnedCount++;
+
+                if (i < wave.enemyCount - 1 && wave.spawnInterval > 0f)
+                {
+                    yield return new WaitForSeconds(wave.spawnInterval);
+                }
+            }
+
+            IsSpawning = false;
+            _spawnRoutine = null;
+        }
+
+        private Transform GetSpawnPoint(int spawnIndex)
+        {
+            if (spawnPoints != null && spawnPoints.Length > 0)
+            {
+                Transform candidate = spawnPoints[spawnIndex % spawnPoints.Length];
+                if (candidate != null)
+                {
+                    return candidate;
+                }
+            }
+
+            return transform;
+        }
+
+        private void PruneDestroyedEnemies()
+        {
+            for (int i = _spawnedEnemies.Count - 1; i >= 0; i--)
+            {
+                if (_spawnedEnemies[i] == null)
+                {
+                    _spawnedEnemies.RemoveAt(i);
+                }
+            }
+        }
+
+#if UNITY_EDITOR
+        [ContextMenu("Test/Kill One Active NPC")]
+        private void DebugKillOneNpc()
+        {
+            PruneDestroyedEnemies();
+            if (_spawnedEnemies.Count == 0)
+            {
+                Debug.Log("[WaveSpawner] No active NPCs to kill.", this);
+                return;
+            }
+
+            GameObject target = _spawnedEnemies[0];
+            _spawnedEnemies.RemoveAt(0);
+            if (target != null)
+            {
+                Destroy(target);
+            }
+        }
+
+        [ContextMenu("Test/Kill All Active NPCs")]
+        private void DebugKillAllNpcs()
+        {
+            PruneDestroyedEnemies();
+            if (_spawnedEnemies.Count == 0)
+            {
+                Debug.Log("[WaveSpawner] No active NPCs to kill.", this);
+                return;
+            }
+
+            for (int i = _spawnedEnemies.Count - 1; i >= 0; i--)
+            {
+                if (_spawnedEnemies[i] != null)
+                {
+                    Destroy(_spawnedEnemies[i]);
+                }
+            }
+
+            _spawnedEnemies.Clear();
+        }
+
+        [ContextMenu("Test/Log Alive Count")]
+        private void DebugLogAliveCount()
+        {
+            Debug.Log($"[WaveSpawner] Wave={CurrentWaveNumber}/{TotalWaves}, Spawned={SpawnedCount}, Alive={AliveCount}, IsSpawning={IsSpawning}", this);
+        }
+#endif
+    }
+}
