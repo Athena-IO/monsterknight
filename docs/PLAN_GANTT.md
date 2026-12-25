@@ -15,7 +15,7 @@
 
 | مالک | تسک فعال فعلی | وضعیت |
 |---|---|---|
-| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P2-T14` | `🟡 Waiting Approval (Pre-Gate)` *(فاز ۱ تمام ✅)* |
+| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P2-T03` | `🟡 Waiting Approval (Pre-Gate)` *(فاز ۱ تمام ✅)* |
 | **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: KM-P1-T15` | `🟡 Waiting Approval (Pre-Gate)` *(پس از T20 ادامه به `KM-P2-T01`)* |
 | **گیت ادغام فاز ۱ (Integration Gate)** | `SYNC-P1` | `⬜ Optional Quick Sync (پس از KM-P1-T20؛ قابل ادغام در SYNC-P2)` |
 | **گیت ادغام فاز ۲ (Integration Gate)** | `SYNC-P2` | `⬜ Locked (منتظر AM-P2-T14 و KM-P2-T14)` |
@@ -122,7 +122,7 @@ flowchart TD
 
 ---
 
-## بخش دوم (Track B): گانت‌چارت کامران — فاز ۱ (**۲۰ میکروتسک — ۱۴/۲۰ انجام‌شده**)
+## بخش دوم (Track B): گانت‌چارت کامران — فاز ۱ (**۲۰ میکروتسک — ۲۰/۲۰ انجام‌شده ✅**)
 
 | # | ID | میکروتسک (دقیقاً ۱ خروجی) | Prev | Depends On | Unlocks | SoD / DoD (خلاصه) | تخمین | اولویت | اسکیل | وضعیت |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -140,12 +140,12 @@ flowchart TD
 | 12 | `KM-P1-T12` | ساخت ۵ فایل نمونه کارت با رنگ قوطی متناظر | `KM-P1-T11` | `KM-P1-T11` | `KM-P1-T13` | **SoD:** `UpgradeCardData` موجود • **DoD:** ۵ کارت ساخته شده | 7m | `Must` | `game-stats-balance` | `✅ Done` |
 | 13 | `KM-P1-T13` | ساخت فقط Prefab سه‌بعدی `Pickup_MonsterCan_Classic` | `KM-P1-T12` | `KM-P1-T05` | `KM-P1-T14` | **SoD:** متریال کلاسیک آماده • **DoD:** Trigger و ظاهر واضح | 5m | `Must` | `game-assets-pipeline` | `✅ Done` |
 | 14 | `KM-P1-T14` | ساخت فقط اسکریپت `PickupBobRotate.cs` | `KM-P1-T13` | `KM-P1-T13` | `KM-P1-T15` | **SoD:** Prefab قوطی آماده • **DoD:** چرخش و شناوری سالم | 5m | `Must` | `game-feel-juice` | `✅ Done` |
-| 15 | `KM-P1-T15` | ساخت فقط اسکریپت `CurrencyWallet.cs` (`ClassicCans` + `Add` + `TrySpend` + `OnChanged`) | `KM-P1-T14` | `KM-P1-T03` | `KM-P1-T16` | **SoD:** پوشه Economy آماده • **DoD:** مستقل از UI | 5m | `Must` | `game-architecture-coding` | `🟡` |
-| 16 | `KM-P1-T16` | ساخت فقط اسکریپت `LootDropper.cs` | `KM-P1-T15` | `KM-P1-T06, T13, T15` | `KM-P1-T17` | **SoD:** `Pickup` و `Wallet` آماده • **DoD:** مرگ دشمن قوطی می‌اندازد | 8m | `Must` | `game-architecture-coding` | `⬜` |
-| 17 | `KM-P1-T17` | ساخت صحنه `UI_Sandbox.unity` + Canvas + Prefab `UpgradeCardView` | `KM-P1-T16` | `KM-P1-T03, T11` | `KM-P1-T18` | **SoD:** پوشه UI آماده • **DoD:** کارت تکی با جای عکس قوطی خوانا | 10m | `Must` | `game-level-ui-design` | `⬜` |
-| 18 | `KM-P1-T18` | ساخت فقط اسکریپت `DraftPanelUI.cs` (۳ کارت + رویداد `OnCardSelected`) | `KM-P1-T17` | `KM-P1-T12, T17` | `KM-P1-T19` | **SoD:** ۵ کارت و Prefab آماده • **DoD:** کلیک نام کارت را لاگ می‌کند | 10m | `Must` | `game-level-ui-design` | `⬜` |
-| 19 | `KM-P1-T19` | ساخت فقط اسکریپت `WaveSpawner.cs` | `KM-P1-T18` | `KM-P1-T08, T09, T10` | `KM-P1-T20` | **SoD:** `WaveConfig` آماده • **DoD:** یک ویو NPC روی صحنه ظاهر می‌شود | 10m | `Must` | `game-architecture-coding` | `⬜` |
-| 20 | `KM-P1-T20` | افزودن حلقه ویو `1 → 2 → 3` + ایونت‌های `OnWaveCleared` / `OnAllWavesCleared` | `KM-P1-T19` | `KM-P1-T19` | `KM-P2-T01` | **SoD:** `WaveSpawner` آماده • **DoD:** هر ۳ ویو به ترتیب تمام می‌شوند *(مستقیم می‌رود به فاز ۲!)* | 8m | `Must` | `game-architecture-coding` | `⬜` |
+| 15 | `KM-P1-T15` | ساخت فقط اسکریپت `CurrencyWallet.cs` (`ClassicCans` + `Add` + `TrySpend` + `OnChanged`) | `KM-P1-T14` | `KM-P1-T03` | `KM-P1-T16` | **SoD:** پوشه Economy آماده • **DoD:** مستقل از UI | 5m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 16 | `KM-P1-T16` | ساخت فقط اسکریپت `LootDropper.cs` | `KM-P1-T15` | `KM-P1-T06, T13, T15` | `KM-P1-T17` | **SoD:** `Pickup` و `Wallet` آماده • **DoD:** مرگ دشمن قوطی می‌اندازد | 8m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 17 | `KM-P1-T17` | ساخت صحنه `UI_Sandbox.unity` + Canvas + Prefab `UpgradeCardView` | `KM-P1-T16` | `KM-P1-T03, T11` | `KM-P1-T18` | **SoD:** پوشه UI آماده • **DoD:** کارت تکی با جای عکس قوطی خوانا | 10m | `Must` | `game-level-ui-design` | `✅ Done` |
+| 18 | `KM-P1-T18` | ساخت فقط اسکریپت `DraftPanelUI.cs` (۳ کارت + رویداد `OnCardSelected`) | `KM-P1-T17` | `KM-P1-T12, T17` | `KM-P1-T19` | **SoD:** ۵ کارت و Prefab آماده • **DoD:** کلیک نام کارت را لاگ می‌کند | 10m | `Must` | `game-level-ui-design` | `✅ Done` |
+| 19 | `KM-P1-T19` | ساخت فقط اسکریپت `WaveSpawner.cs` | `KM-P1-T18` | `KM-P1-T08, T09, T10` | `KM-P1-T20` | **SoD:** `WaveConfig` آماده • **DoD:** یک ویو NPC روی صحنه ظاهر می‌شود | 10m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 20 | `KM-P1-T20` | افزودن حلقه ویو `1 → 2 → 3` + ایونت‌های `OnWaveCleared` / `OnAllWavesCleared` | `KM-P1-T19` | `KM-P1-T19` | `KM-P2-T01` | **SoD:** `WaveSpawner` آماده • **DoD:** هر ۳ ویو به ترتیب تمام می‌شوند *(مستقیم می‌رود به فاز ۲!)* | 8m | `Must` | `game-architecture-coding` | `✅ Done` |
 
 ---
 
@@ -179,7 +179,7 @@ flowchart TD
 
 | # | ID | میکروتسک (دقیقاً ۱ خروجی) | Prev | Depends On | Unlocks | DoD / AC (خلاصه) | تخمین | اولویت | اسکیل | وضعیت |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | `KM-P2-T01` | افزودن `HealthComponent` و `HitFlashFeedback` روی `TrainingDummy` و `NPC_Basic` | `KM-P1-T20` | `KM-P1-T07, T08, AM-P1-T18, T20b` | `KM-P2-T02` | **DoD:** روی هر ۲ Prefab ذخیره • **AC:** ضربه شمشیر HP کم و فلش می‌زند | 5m | `Must` | `game-architecture-coding` | `⬜` |
+| 1 | `KM-P2-T01` | افزودن `HealthComponent` و `HitFlashFeedback` روی `TrainingDummy` و `NPC_Basic` | `KM-P1-T20` | `KM-P1-T07, T08, AM-P1-T18, T20b` | `KM-P2-T02` | **DoD:** روی هر ۲ Prefab ذخیره • **AC:** ضربه شمشیر HP کم و فلش می‌زند | 5m | `Must` | `game-architecture-coding` | `🟡` |
 | 2 | `KM-P2-T02` | ساخت `EnemyUnit.cs` (اتصال `EnemyStats` به `HealthComponent` و `OnEnemyDied`) | `KM-P2-T01` | `KM-P1-T06, KM-P2-T01` | `KM-P2-T03` | **DoD:** متد `ApplyStats` • **AC:** پس از ۳ ضربه `20` می‌میرد و حذف می‌شود | 7m | `Must` | `game-architecture-coding` | `⬜` |
 | 3 | `KM-P2-T03` | ساخت `EnemyChaseAI.cs` (تعقیب روی صفحه `XZ` تا `attackRange`) | `KM-P2-T02` | `KM-P2-T02` | `KM-P2-T04` | **DoD:** بدون کج شدن/فرو رفتن • **AC:** در `1.8m` متوقف می‌شود | 8m | `Must` | `game-architecture-coding` | `⬜` |
 | 4 | `KM-P2-T04` | ساخت `EnemyMeleeAttack.cs` (تلگراف `0.35s` + ضربه به `IDamageable`) | `KM-P2-T03` | `AM-P1-T17, KM-P2-T03` | `KM-P2-T05` | **DoD:** اعداد از `EnemyStats` • **AC:** با دش در تلگراف دمیج نمی‌خورد | 8m | `Must` | `game-feel-juice` | `⬜` |
@@ -260,17 +260,7 @@ flowchart TD
 | `2026-12-24` | `KM-P1-T12` (5 Upgrade Card Assets) | `Keep` | ۵ کارت نمونه در `Assets/_Project/Data/Upgrades/` تأیید شدند. |
 | `2026-12-24` | `KM-P1-T13` (Can Pickup Prefab) | `Keep` | `Pickup_MonsterCan_Classic.prefab` با `SphereCollider (Is Trigger)` تأیید شد. |
 | `2026-12-24` | `KM-P1-T14` (PickupBobRotate) | `Keep` | `PickupBobRotate.cs` روی `Visual` قوطی کلاسیک تست و تأیید شد. |
+| `2026-12-25` | `KM-P1-T15` (CurrencyWallet) | `Keep` | `CurrencyWallet.cs` (`ClassicCans` + `Add` + `TrySpend` + `ResetWallet` + `OnChanged`) بدون وابستگی به UI ساخته و با تست ContextMenu (`5` و `2`) تأیید شد. |
 | `2026-12-25` | `Phase 2 Expansion` (AM + KM) | `Keep` | **۲۸ میکروتسک فاز ۲** (`14` برای امیرمهدی `AM-P2-T01..T14` + `14` برای کامران `KM-P2-T01..T14` پیوسته بعد از `KM-P1-T20`) همراه با `Guide`، `SoD`، `DoD` و `Acceptance Criteria` در `docs/PHASE_2_TASKS.md` و `docs/PLAN_GANTT.md` اضافه شدند. `CURRENT_TASK_AMIRMAHDI` روی `AM-P2-T01` قرار گرفت و `CURRENT_TASK_KAMRAN` (`KM-P1-T15`) دست‌نخورده ماند. |
 | `2026-12-25` | `AM-P2-T01` (RuntimePlayerStats) | `Keep` | `RuntimePlayerStats.cs` ساخته و روی `Knight_FP.prefab` با `DefaultKnightStats` تأیید شد؛ ایده ابیلیتی‌های خاص (`Burn`) در `GDD.md` بخش `3.F` ثبت شد. |
 | `2026-12-25` | `AM-P2-T02` (Motor & Melee Runtime Stats) | `Keep` | `FirstPersonMotor` و `MeleeAttack` به `RuntimePlayerStats` (با Fallback به `stats`) متصل و تأیید شدند. |
-| `2026-12-25` | `AM-P2-T03` (PlayerHealthSync) | `Keep` | `IncreaseMaxHp` به `HealthComponent` اضافه شد و `PlayerHealthSync.cs` روی `Knight_FP.prefab` تأیید شد. |
-| `2026-12-25` | `AM-P2-T04` (PlayerUpgradeReceiver) | `Keep` | `PlayerUpgradeReceiver.cs` متصل به `UpgradeCardData` کامران روی `Knight_FP.prefab` تأیید شد. |
-| `2026-12-25` | `AM-P2-T05` (Real Cards Test) | `Keep` | اعمال واقعی کارت‌های `Assets/_Project/Data/Upgrades/` روی `Knight_FP` بدون دستکاری `DefaultKnightStats` تأیید شد. |
-| `2026-12-25` | `AM-P2-T06` (PlayerDash Script) | `Keep` | `PlayerDash.cs` (`Left Shift`, `Input Buffer`, `CharacterController.Move`) بدون ارور کامپایل شد. |
-| `2026-12-25` | `AM-P2-T07` (PlayerDash Prefab & NGO) | `Keep` | `PlayerDash` روی `Knight_FP.prefab` وصل و با `NetworkKnightOwner` تست شد. |
-| `2026-12-25` | `AM-P2-T08` (HealthComponent I-Frames) | `Keep` | `SetInvulnerable(float)` و `IsInvulnerable` به `HealthComponent.cs` اضافه و تأیید شد. |
-| `2026-12-25` | `AM-P2-T09` (SecondWindRespawn + Pushback) | `Keep` | `RestoreToFraction` و `SecondWindRespawn.cs` (با موج پوش‌بک شعاعی ایمن نسبت به دیوار) بدون ارور کامپایل شدند. |
-| `2026-12-25` | `AM-P2-T10` (SecondWind In-Place Test) | `Keep` | `teleportToSpawn = false` قفل شد (زنده شدن در همان محل + پوش‌بک شعاعی + `50% HP` + `2s` ضدضربه) و روی `Knight_FP.prefab` تأیید شد. |
-| `2026-12-25` | `AM-P2-T11` (Center_PvP_Arena Cleanup) | `Keep` | نام‌گذاری `Floor_PvP`، `PvP_Spawn_P1` و `PvP_Spawn_P2` تأیید شد. |
-| `2026-12-25` | `AM-P2-T12` (PlayerMatchProgress) | `Keep` | `PlayerMatchProgress.cs` ساخته و روی `Knight_FP.prefab` تأیید شد. |
-| `2026-12-25` | `AM-P2-T13` (ArenaSpawnRig x4) | `Keep` | `ArenaSpawnRig.cs` و ۴ نقطه `EnemySpawn_01..04` روی `Arena_A` و `Arena_B` تأیید شدند. |
