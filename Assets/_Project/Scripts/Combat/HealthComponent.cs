@@ -68,5 +68,24 @@ namespace MonsterKnight.Combat
             CurrentHp = Mathf.Min(maxHp, CurrentHp + amount);
             OnHealthChanged?.Invoke(CurrentHp, maxHp);
         }
+
+        /// <summary>
+        /// Raises max HP at runtime and optionally restores the newly added HP immediately.
+        /// </summary>
+        public void IncreaseMaxHp(float delta, bool healAddedAmount = true)
+        {
+            if (delta <= 0f)
+            {
+                return;
+            }
+
+            maxHp += delta;
+            if (healAddedAmount && IsAlive)
+            {
+                CurrentHp = Mathf.Min(maxHp, CurrentHp + delta);
+            }
+
+            OnHealthChanged?.Invoke(CurrentHp, maxHp);
+        }
     }
 }
