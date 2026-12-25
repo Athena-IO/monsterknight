@@ -9,6 +9,7 @@
 | نام دارایی (Asset) | دسته (Category) | سازنده / منبع (Author & URL) | لایسنس (License) | محل استفاده در پروژه | یادداشت |
 |---|---|---|---|---|---|
 | *Unity Official Packages (`Input System`, `NGO`, `Multiplayer Services`, `URP`)* | Engine / SDK | Unity Technologies | Unity Companion License | Core Systems | نصب‌شده از Unity Registry |
+| *Card Upgrade Icons (Attack Power, Attack Speed, Max Health, Movement Speed)* | 2D UI Art | AI-Generated (Google Gemini) توسط تیم | Internal Jam Asset (check jam AI policy if required) | `Assets/_Project/media/pics/cards/` | ثبت‌شده در `docs/STYLE_BIBLE.md` بخش ۴ |
 | *(مدل‌ها، فونت‌ها و صداهای فاز ۴ اینجا اضافه می‌شوند)* | — | — | — | — | — |
 
 ---

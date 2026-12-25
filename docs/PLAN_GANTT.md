@@ -5,6 +5,7 @@
 - راهنمای سبک بصری: [STYLE_BIBLE.md](./STYLE_BIBLE.md)
 - قالب استاندارد کارت تسک: [TASK_TEMPLATE.md](./TASK_TEMPLATE.md)
 - کارت‌های کامل فاز ۲ (همراه `Guide + SoD + DoD + AC`): [PHASE_2_TASKS.md](./PHASE_2_TASKS.md)
+- کارت‌های کامل فاز ۳ (Alpha — همراه `Guide + SoD + DoD + AC`): [PHASE_3_TASKS.md](./PHASE_3_TASKS.md)
 - قانون اجرای تک‌به‌تک: [AGENTS.md](../AGENTS.md)
 - مشخصات قفل‌شده: **Unity 6 (`6000.5.2f1`)** | **PC (Windows)** | **3D First-Person** | **Online 2P رایگان (NGO + Unity Relay Join Code)** | **۲ آرنای مجزا → شاپ → دوئل 1v1 PvP مرکزی**
 - **قاعده میکرو بودن (Atomic):** هر تسک دقیقاً **۱ خروجی مشخص** (۱ تصمیم / ۱ پکیج / ۱ اسکریپت / ۱ Prefab / ۱ تنظیم) است و معمولاً **۳ تا ۱۰ دقیقه** طول می‌کشد.
@@ -15,10 +16,11 @@
 
 | مالک | تسک فعال فعلی | وضعیت |
 |---|---|---|
-| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `COMPLETED (منتظر KM-P2-T14 برای SYNC-P2)` | `✅ Phase 1 & 2 Done` |
-| **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: KM-P1-T15` | `🟡 Waiting Approval (Pre-Gate)` *(پس از T20 ادامه به `KM-P2-T01`)* |
+| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P3-T03` | `🟡 Waiting Approval (Pre-Gate)` *(فاز ۱ و ۲ تمام ✅)* |
+| **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: KM-P1-T15` | `🟡 Waiting Approval (Pre-Gate)` *(فاز ۱ و ۲ در گانت تکمیل/صف — فاز ۳ پس از `KM-P2-T14`)* |
 | **گیت ادغام فاز ۱ (Integration Gate)** | `SYNC-P1` | `⬜ Optional Quick Sync (پس از KM-P1-T20؛ قابل ادغام در SYNC-P2)` |
-| **گیت ادغام فاز ۲ (Integration Gate)** | `SYNC-P2` | `⬜ Locked (منتظر AM-P2-T14 و KM-P2-T14)` |
+| **گیت ادغام فاز ۲ (Integration Gate)** | `SYNC-P2` | `⬜ Locked (منتظر KM-P2-T14)` |
+| **گیت ادغام فاز ۳ (Alpha Complete Gate)** | `SYNC-P3` | `⬜ Locked (منتظر AM-P3-T20 و KM-P3-T22)` |
 
 ---
 
@@ -122,6 +124,64 @@ flowchart TD
 
 ---
 
+## بخش اول — ادامه (Track A): گانت‌چارت امیرمهدی — **فاز ۳ (Alpha)** (**۲۰ میکروتسک — آماده شروع فوری!**)
+
+> کارت‌های کامل (همراه `Guide`، `SoD`، `DoD` و **`Acceptance Criteria`**): [PHASE_3_TASKS.md](./PHASE_3_TASKS.md)  
+> هیچ‌کدام از تسک‌های `AM-P3-T01` تا `AM-P3-T20` به تسک‌های باقی‌مانده کامران (`KM-P2`) وابسته نیستند!
+
+### نمودار وابستگی خطی امیرمهدی فاز ۳ (`AM-P3-T01` → `AM-P3-T20`)
+
+```mermaid
+flowchart TD
+    A301["T01<br/>MatchPhase"] --> A302["T02<br/>NetMatchMgr"]
+    A302 --> A303["T03<br/>PvPTeleport"]
+    A303 --> A304["T04<br/>3-2-1 Countdown"]
+    A304 --> A305["T05<br/>NetPlayerHP"]
+    A305 --> A306["T06<br/>NetStatsSync"]
+    A306 --> A307["T07<br/>NetPvPCombat"]
+    A307 --> A308["T08<br/>DuelEndHandler"]
+    A308 --> A309["T09<br/>RematchCtrl"]
+    A309 --> A310["T10<br/>Block Input"]
+    A310 --> A311["T11<br/>3-Hit Combo"]
+    A311 --> A312["T12<br/>3-Arc Swing"]
+    A312 --> A313["T13<br/>Block/Parry"]
+    A313 --> A314["T14<br/>Wire Net Parry"]
+    A314 --> A315["T15<br/>Knockback"]
+    A315 --> A316["T16<br/>Shake+Hitstop"]
+    A316 --> A317["T17<br/>RemoteVisualSync"]
+    A317 --> A318["T18<br/>P1/P2 Colors"]
+    A318 --> A319["T19<br/>Warmup Dummy"]
+    A319 --> A320["T20<br/>2P Online PvP Test"]
+    A320 --> S3["SYNC-P3"]
+```
+
+### جدول گانت‌چارت امیرمهدی (Track A — Phase 3)
+
+| # | ID | میکروتسک (دقیقاً ۱ خروجی) | Prev | Depends On | Unlocks | DoD / AC (خلاصه) | تخمین | اولویت | اسکیل | وضعیت |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | `AM-P3-T01` | ساخت `MatchPhase.cs` (۷ فاز صریح مچ) | `AM-P2-T14` | `AM-P1-T02` | `AM-P3-T02` | **DoD:** بدون ارور کامپایل • **AC:** قابل استفاده در تمام ماژول‌ها | 3m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 2 | `AM-P3-T02` | ساخت `NetworkMatchManager.cs` (`CurrentPhase`, `WinnerClientId`, چک Ready ۲ نفره) | `AM-P3-T01` | `AM-P3-T01, AM-P2-T12` | `AM-P3-T03` | **DoD:** سرور-محور • **AC:** با Ready هر دو بازیکن → `DuelCountdown` | 10m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 3 | `AM-P3-T03` | ساخت `PvPTeleportController.cs` (تلپورت P1/P2 به `Center_PvP_Arena` + HP پر) | `AM-P3-T02` | `AM-P2-T11, AM-P3-T02` | `AM-P3-T04` | **DoD:** `SecondWind` خاموش در PvP • **AC:** فاصله `16m` روبه‌روی هم | 8m | `Must` | `game-architecture-coding` | `🟡` |
+| 4 | `AM-P3-T04` | ساخت `PvPDuelCountdown.cs` (فریز و شمارش `3-2-1-FIGHT!`) | `AM-P3-T03` | `AM-P3-T02, T03` | `AM-P3-T05` | **DoD:** تایمر `SerializeField` • **AC:** تا صفر قفل حرکت/حمله | 7m | `Must` | `game-feel-juice` | `⬜` |
+| 5 | `AM-P3-T05` | ساخت `NetworkPlayerHealth.cs` (سینک زنده `CurrentHp`/`MaxHp`) | `AM-P3-T04` | `AM-P1-T18, T22a` | `AM-P3-T06` | **DoD:** روی `Knight_FP.prefab` • **AC:** کاهش HP روی سرور سمت کلاینت دیده می‌شود | 8m | `Must` | `game-architecture-coding` | `⬜` |
+| 6 | `AM-P3-T06` | ساخت `NetworkPlayerStatsSync.cs` (سینک و Clamp استت‌های آپگریدشده) | `AM-P3-T05` | `AM-P2-T01, AM-P3-T05` | `AM-P3-T07` | **DoD:** روی `Knight_FP.prefab` • **AC:** سرور دمیج آپگریدشده واقعی می‌گیرد | 8m | `Must` | `game-architecture-coding` | `⬜` |
+| 7 | `AM-P3-T07` | ساخت `NetworkPvPCombat.cs` (ثبت ضربه سروری در `MatchPhase.PvP`) | `AM-P3-T06` | `AM-P1-T19, AM-P3-T02..T06` | `AM-P3-T08` | **DoD:** بدون دوبار دمیج • **AC:** سرور برخورد و فاصله را تأیید و HP کم می‌کند | 10m | `Must` | `game-architecture-coding` | `⬜` |
+| 8 | `AM-P3-T08` | ساخت `NetworkDuelEndHandler.cs` (برنده/باخت/مساوی + آزاد کردن موس) | `AM-P3-T07` | `AM-P3-T02, T05, AM-P2-T14` | `AM-P3-T09` | **DoD:** حالت `Draw` هندل شده • **AC:** مرگ بازیکن → `MatchOver` | 7m | `Must` | `game-architecture-coding` | `⬜` |
+| 9 | `AM-P3-T09` | ساخت `NetworkRematchController.cs` (ریست کامل + بازگشت به `Arena_A`/`B`) | `AM-P3-T08` | `AM-P2-T01, T04, T12, AM-P3-T03, T08` | `AM-P3-T10` | **DoD:** ریست کامل تمام Stateها • **AC:** ۳× Rematch پشت‌سرهم سالم | 8m | `Must` | `game-qa-playtest` | `⬜` |
+| 10 | `AM-P3-T10` | افزودن اکشن `Block` (`Right Click`) به `PlayerInputActions` | `AM-P3-T09` | `AM-P1-T07` | `AM-P3-T11` | **DoD:** ۶ اکشن بدون تداخل • **AC:** GUID یکتا ذخیره شده | 3m | `Must` | `game-architecture-coding` | `⬜` |
+| 11 | `AM-P3-T11` | ساخت `MeleeComboState.cs` (کامبوی ۳ ضربه‌ای `1.0x → 1.0x → 1.4x`) | `AM-P3-T10` | `AM-P1-T19` | `AM-P3-T12` | **DoD:** ضریب‌ها در Inspector • **AC:** دمیج `20 → 20 → 28` | 8m | `Must` | `game-feel-juice` | `⬜` |
+| 12 | `AM-P3-T12` | ارتقای `SwordSwingFeedback.cs` به ۳ قوس متمایز کامبو | `AM-P3-T11` | `AM-P1-T20a, AM-P3-T11` | `AM-P3-T13` | **DoD:** بازگشت دقیق به استراحت • **AC:** ۳ انیمیشن متفاوت دیده می‌شود | 7m | `Must` | `game-feel-juice` | `⬜` |
+| 13 | `AM-P3-T13` | ساخت `PlayerBlockParry.cs` (`Block -75%` و `Parry 0.22s = 0% + Stagger`) | `AM-P3-T12` | `AM-P3-T10, AM-P2-T08` | `AM-P3-T14` | **DoD:** اعداد `SerializeField` • **AC:** هوک `Deflect` فایربال آماده | 10m | `Must` | `game-feel-juice` | `⬜` |
+| 14 | `AM-P3-T14` | اتصال `PlayerBlockParry` به `NetworkPvPCombat`, `SwordPivot` و `NetworkKnightOwner` | `AM-P3-T13` | `AM-P3-T07, T13` | `AM-P3-T15` | **DoD:** سینک `IsBlocking` روی سرور • **AC:** Parry حریف را `0.6s` متوقف می‌کند | 8m | `Must` | `game-architecture-coding` | `⬜` |
+| 15 | `AM-P3-T15` | ساخت `MeleeKnockback.cs` (پس زدن ایمن با چک دیوار روی ضربه و Heavy) | `AM-P3-T14` | `AM-P1-T19, AM-P3-T11` | `AM-P3-T16` | **DoD:** بیرون رفتن از دیوار غیرممکن • **AC:** ضربه Heavy `~2x` پس می‌زند | 6m | `Must` | `game-feel-juice` | `⬜` |
+| 16 | `AM-P3-T16` | ساخت `ImpactCameraJuice.cs` (لرزش میکرو + `Weapon Hitstop 35ms` محلی) | `AM-P3-T15` | `AM-P3-T11, T13` | `AM-P3-T17` | **DoD:** بدون `Time.timeScale = 0`! • **AC:** ضربه Heavy/Parry حس سنگین دارد | 7m | `Must` | `game-feel-juice` | `⬜` |
+| 17 | `AM-P3-T17` | ساخت `NetworkRemoteVisualSync.cs` (فلش آسیب / گارد / فلش طلایی Parry) | `AM-P3-T16` | `AM-P1-T20b, AM-P3-T07, T14` | `AM-P3-T18` | **DoD:** با `ClientRpc` سبک • **AC:** Parry برای مهاجم طلایی فلش می‌زند | 6m | `Must` | `game-feel-juice` | `⬜` |
+| 18 | `AM-P3-T18` | ساخت `PlayerColorIdentity.cs` (`P1` سبز `#44FF1A` vs `P2` آبی `#00B4FF`) | `AM-P3-T17` | `KM-P1-T05, AM-P1-T22a` | `AM-P3-T19` | **DoD:** از متریال‌های `STYLE_BIBLE` • **AC:** تفکیک فوری در PvP | 4m | `Must` | `game-level-ui-design` | `⬜` |
+| 19 | `AM-P3-T19` | ساخت `WaitingRoomDummy.cs` (دامی تمرینی نامیرا در زمان `WaitingForOpponent`) | `AM-P3-T18` | `AM-P1-T18, AM-P3-T02, KM-P1-T07` | `AM-P3-T20` | **DoD:** در `Waves`/`PvP` مخفی • **AC:** هنگام انتظار کامبو تمرین می‌شود | 5m | `Should` | `game-level-ui-design` | `⬜` |
+| 20 | `AM-P3-T20` | تست نهایی آنلاین ۲ نفره فاز ۳ (`Track A`: Combo + Parry + PvP + `3× Rematch`) | `AM-P3-T19` | `AM-P3-T01..T19` | `SYNC-P3` | **DoD:** بدون `P0`/`P1` • **AC:** Editor + Build دوئل کامل آنلاین می‌زنند | 15m | `Must` | `game-qa-playtest` | `⬜` |
+
+---
+
 ## بخش دوم (Track B): گانت‌چارت کامران — فاز ۱ (**۲۰ میکروتسک — ۲۰/۲۰ انجام‌شده ✅**)
 
 | # | ID | میکروتسک (دقیقاً ۱ خروجی) | Prev | Depends On | Unlocks | SoD / DoD (خلاصه) | تخمین | اولویت | اسکیل | وضعیت |
@@ -192,16 +252,81 @@ flowchart TD
 | 11 | `KM-P2-T11` | ساخت `WaveDraftFlowController.cs` (`W1→D1→W2→D2→W3→D3→Complete`) | `KM-P2-T10` | `KM-P2-T08, KM-P2-T10` | `KM-P2-T12` | **DoD:** `ResetFlow()` تمیز • **AC:** بدون انتخاب کارت ویو بعدی شروع نمی‌شود | 8m | `Must` | `game-architecture-coding` | `⬜` |
 | 12 | `KM-P2-T12` | ساخت `WaveHudUI.cs` و Prefab HUD (`HP`, `Wave X/3`, `Cans`, `Opponent Wave`) | `KM-P2-T11` | `KM-P1-T17, AM-P1-T18, KM-P1-T15` | `KM-P2-T13` | **DoD:** سازگار با `720p` و `1080p` • **AC:** هر ۴ مقدار دقیق آپدیت می‌شوند | 10m | `Must` | `game-level-ui-design` | `⬜` |
 | 13 | `KM-P2-T13` | افزودن بنر شمارش معکوس `Second Wind` (`Respawning in 3...`) به `WaveHudUI` | `KM-P2-T12` | `KM-P2-T12, AM-P2-T09` | `KM-P2-T14` | **DoD:** در حالت عادی مخفی • **AC:** عدد صحیح رو به بالا (`CeilToInt`) نمایش داده می‌شود | 5m | `Must` | `game-level-ui-design` | `⬜` |
-| 14 | `KM-P2-T14` | تست کامل مستقل Track B (`Wave 1→2→3` + AI + دراپ + Draft + HUD) | `KM-P2-T13` | `KM-P2-T01..T13` | `SYNC-P2` | **DoD:** بدون Soft-Lock و `NullRef` • **AC:** رسیدن سالم به `OnAllWavesCompleted` | 10m | `Must` | `game-qa-playtest` | `⬜` |
+| 14 | `KM-P2-T14` | تست کامل مستقل Track B (`Wave 1→2→3` + AI + دراپ + Draft + HUD) | `KM-P2-T13` | `KM-P2-T01..T13` | `KM-P3-T01, SYNC-P2` | **DoD:** بدون Soft-Lock و `NullRef` • **AC:** رسیدن سالم به `OnAllWavesCompleted` | 10m | `Must` | `game-qa-playtest` | `⬜` |
 
 ---
 
-## گیت‌های ادغام مشترک (`SYNC-P1` / `SYNC-P2`)
+## بخش دوم — ادامه (Track B): گانت‌چارت کامران — **فاز ۳ (Alpha + ۳ تایپ دشمن)** (**۲۲ میکروتسک — پیوسته پس از `KM-P2-T14`**)
+
+> کارت‌های کامل (همراه `Guide`، `SoD`، `DoD` و **`Acceptance Criteria`**): [PHASE_3_TASKS.md](./PHASE_3_TASKS.md)  
+> بلوک B1 (`T01–T16` — `Must`): منوی اصلی، لابی، **شاپ قبل دوئل**، انتظار، Pause، HUD دوئل، صفحه برنده.  
+> بلوک B2 (`T17–T22` — `Should`): **۳ تایپ دشمن** طبق `GDD 3.G` (`Melee` + `Ranged Fireball` + `Horseman` دو فازی).
+
+### نمودار وابستگی خطی کامران فاز ۳ (`KM-P2-T14` → `KM-P3-T01` → `KM-P3-T22`)
+
+```mermaid
+flowchart TD
+    K214["P2-T14<br/>Track B E2E"] --> K301["P3-T01<br/>ShopItemData"]
+    K301 --> K302["P3-T02<br/>5 Shop Assets"]
+    K302 --> K303["P3-T03<br/>ShopItemView"]
+    K303 --> K304["P3-T04<br/>ShopPanelUI"]
+    K304 --> K305["P3-T05<br/>ShopTxCtrl"]
+    K305 --> K306["P3-T06<br/>WaitingUI"]
+    K306 --> K307["P3-T07<br/>MainMenuUI"]
+    K307 --> K308["P3-T08<br/>LobbyRoomUI"]
+    K308 --> K309["P3-T09<br/>PauseMenuUI"]
+    K309 --> K310["P3-T10<br/>DuelHudUI"]
+    K310 --> K311["P3-T11<br/>WinnerUI"]
+    K311 --> K312["P3-T12<br/>AudioVolume"]
+    K312 --> K313["P3-T13<br/>WaveHUD Toggle"]
+    K313 --> K314["P3-T14<br/>UI Prefabs"]
+    K314 --> K315["P3-T15<br/>720p/1080p Check"]
+    K315 --> K316["P3-T16<br/>UI Solo Test"]
+    K316 --> K317["P3-T17<br/>Multi-Enemy WaveCfg"]
+    K317 --> K318["P3-T18<br/>Fireball+Deflect"]
+    K318 --> K319["P3-T19<br/>NPC_Ranged"]
+    K319 --> K320["P3-T20<br/>NPC_Horseman 2P"]
+    K320 --> K321["P3-T21<br/>Rebalance W1-W3"]
+    K321 --> K322["P3-T22<br/>3-Enemy Solo Test"]
+    K322 --> S3["SYNC-P3"]
+```
+
+### جدول گانت‌چارت کامران (Track B — Phase 3)
+
+| # | ID | میکروتسک (دقیقاً ۱ خروجی) | Prev | Depends On | Unlocks | DoD / AC (خلاصه) | تخمین | اولویت | اسکیل | وضعیت |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | `KM-P3-T01` | ساخت `ShopItemData.cs` (`ScriptableObject`) | `KM-P2-T14` | `KM-P1-T11` | `KM-P3-T02` | **DoD:** قابل ساخت از Create • **AC:** فیلد قیمت و سقف خرید کامل | 5m | `Must` | `game-stats-balance` | `⬜` |
+| 2 | `KM-P3-T02` | ساخت ۵ فایل آیتم شاپ در `Data/Shop/` طبق `GDD 3.D` | `KM-P3-T01` | `KM-P3-T01, KM-P1-T02` | `KM-P3-T03` | **DoD:** ۵ فایل آماده • **AC:** قیمت‌ها با `GDD` دقیقاً یکسان | 6m | `Must` | `game-stats-balance` | `⬜` |
+| 3 | `KM-P3-T03` | ساخت `ShopItemView.cs` و `ShopItemView.prefab` | `KM-P3-T02` | `KM-P3-T01` | `KM-P3-T04` | **DoD:** حالت `Affordable/SoldOut` • **AC:** وقتی پول کم است غیرفعال | 8m | `Must` | `game-level-ui-design` | `⬜` |
+| 4 | `KM-P3-T04` | ساخت `ShopPanelUI.cs` (۵ آیتم + موجودی + `READY FOR DUEL`) | `KM-P3-T03` | `KM-P3-T02, T03` | `KM-P3-T05` | **DoD:** رویدادهای خرید و Ready • **AC:** کلیک تمیز | 8m | `Must` | `game-level-ui-design` | `⬜` |
+| 5 | `KM-P3-T05` | ساخت `ShopTransactionController.cs` (خرید و تبدیل ارز) | `KM-P3-T04` | `KM-P1-T15, KM-P3-T04, AM-P2-T04` | `KM-P3-T06` | **DoD:** مستقل از UI • **AC:** خرید `Red 8` از `10` موجودی را `2` می‌کند | 7m | `Must` | `game-architecture-coding` | `⬜` |
+| 6 | `KM-P3-T06` | ساخت `WaitingForOpponentUI.cs` (وضعیت زنده حریف) | `KM-P3-T05` | `KM-P3-T04` | `KM-P3-T07` | **DoD:** دید FPS را نمی‌گیرد • **AC:** تغییر وضعیت حریف فوری نمایش داده می‌شود | 5m | `Must` | `game-level-ui-design` | `⬜` |
+| 7 | `KM-P3-T07` | ساخت `MainMenuUI.cs` (جایگزین نهایی `NetworkTestUI`) | `KM-P3-T06` | `KM-P1-T04, AM-P1-T21` | `KM-P3-T08` | **DoD:** بدون `OnGUI` • **AC:** محافظ کد خالی و دوبار کلیک | 10m | `Must` | `game-level-ui-design` | `⬜` |
+| 8 | `KM-P3-T08` | ساخت `LobbyRoomUI.cs` (`Join Code` + `Copy` + ۲ اسلات + `Start`) | `KM-P3-T07` | `KM-P3-T07` | `KM-P3-T09` | **DoD:** کپی در کلیپ‌بورد • **AC:** `Start` فقط با ۲ بازیکن فعال | 7m | `Must` | `game-level-ui-design` | `⬜` |
+| 9 | `KM-P3-T09` | ساخت `PauseMenuUI.cs` (`Resume` / `Volume` / `Mute` / `Leave`) | `KM-P3-T08` | `AM-P1-T14` | `KM-P3-T10` | **DoD:** بدون `Time.timeScale` • **AC:** `Mute` برمی‌گردد به مقدار قبلی | 6m | `Must` | `game-level-ui-design` | `⬜` |
+| 10 | `KM-P3-T10` | ساخت `DuelHudUI.cs` (Crosshair + HP خود/حریف + Dash + `3-2-1`) | `KM-P3-T09` | `KM-P2-T12, AM-P3-T04, T05` | `KM-P3-T11` | **DoD:** خوانا در 720p/1080p • **AC:** درصد نوار حریف دقیق | 10m | `Must` | `game-level-ui-design` | `⬜` |
+| 11 | `KM-P3-T11` | ساخت `WinnerScreenUI.cs` (`VICTORY/DEFEAT/DRAW` + `Rematch` + `Menu`) | `KM-P3-T10` | `AM-P3-T08, T09` | `KM-P3-T12` | **DoD:** ۳ حالت نتیجه • **AC:** دکمه‌ها فوری قابل کلیک | 7m | `Must` | `game-level-ui-design` | `⬜` |
+| 12 | `KM-P3-T12` | ساخت `AudioVolumeController.cs` (ذخیره در `PlayerPrefs`) | `KM-P3-T11` | `KM-P3-T07, T09` | `KM-P3-T13` | **DoD:** همگام بین منو و Pause • **AC:** بعد ری‌استارت حفظ می‌شود | 4m | `Must` | `game-level-ui-design` | `⬜` |
+| 13 | `KM-P3-T13` | آپدیت `WaveHudUI.cs` (نمایش `Shop/Ready` + `SetVisible`) | `KM-P3-T12` | `KM-P2-T12, KM-P3-T10` | `KM-P3-T14` | **DoD:** بدون هم‌پوشانی ۲ HUD • **AC:** در PvP فقط `DuelHudUI` باز | 5m | `Must` | `game-level-ui-design` | `⬜` |
+| 14 | `KM-P3-T14` | ذخیره تمام ۷ پنل UI به‌صورت Prefab تمیز در `Prefabs/UI/` | `KM-P3-T13` | `KM-P3-T04..T13` | `KM-P3-T15` | **DoD:** بدون رفرنس شکسته • **AC:** مستقل در هر Canvas | 6m | `Must` | `game-architecture-coding` | `⬜` |
+| 15 | `KM-P3-T15` | تست رزولوشن واکنش‌گرا (`1280×720` و `1920×1080`) | `KM-P3-T14` | `KM-P3-T14` | `KM-P3-T16` | **DoD:** `CanvasScaler 1920×1080` • **AC:** بدون بریدگی متن | 6m | `Must` | `game-level-ui-design` | `⬜` |
+| 16 | `KM-P3-T16` | تست کامل جریان UI فاز ۳ در `UI_Sandbox.unity` | `KM-P3-T15` | `KM-P3-T01..T15` | `KM-P3-T17` | **DoD:** صفر `NullRef` • **AC:** گذار منو تا Rematch کامل | 8m | `Must` | `game-qa-playtest` | `⬜` |
+| 17 | `KM-P3-T17` | ارتقای `WaveConfig.cs` به لیست چند نوع دشمن (سازگار با قبل) | `KM-P3-T16` | `KM-P1-T09, KM-P2-T08` | `KM-P3-T18` | **DoD:** `Wave_01..03` قبلی سالم • **AC:** ویو ترکیبی کامل | 7m | `Should` | `game-architecture-coding` | `⬜` |
+| 18 | `KM-P3-T18` | ساخت `FireballProjectile.cs` + Prefab (با متد `Deflect`) | `KM-P3-T17` | `AM-P1-T17` | `KM-P3-T19` | **DoD:** تخریب با دیوار • **AC:** هوک برگرداندن فایربال سالم | 8m | `Should` | `game-feel-juice` | `⬜` |
+| 19 | `KM-P3-T19` | ساخت `EnemyRangedAI.cs` + `NPC_Ranged.prefab` (تلگراف `0.6s`) | `KM-P3-T18` | `KM-P2-T02, KM-P3-T18` | `KM-P3-T20` | **DoD:** ظاهر متمایز • **AC:** با دش جانبی جاخالی‌پذیر | 10m | `Should` | `game-feel-juice` | `⬜` |
+| 20 | `KM-P3-T20` | ساخت `HorsemanMount.cs` + `NPC_Horseman.prefab` (مینی‌باس ۲ فازی) | `KM-P3-T19` | `KM-P2-T05, T08` | `KM-P3-T21` | **DoD:** `WaveSpawner` مرگ Rider را می‌شمارد • **AC:** مرگ اسب → ۲ قوطی + پیاده شدن Rider | 10m | `Should` | `game-feel-juice` | `⬜` |
+| 21 | `KM-P3-T21` | بازبالانس `Wave_01..03` با هر ۳ نوع دشمن + `EnemyStats` جدید | `KM-P3-T20` | `KM-P3-T17, T19, T20` | `KM-P3-T22` | **DoD:** اقتصاد `18–26 Cans` • **AC:** `W1` Melee / `W2` +Ranged / `W3` +Horseman | 5m | `Should` | `game-stats-balance` | `⬜` |
+| 22 | `KM-P3-T22` | تست کامل ۳ تایپ دشمن در موج‌های ۱ تا ۳ (`Track B`) | `KM-P3-T21` | `KM-P3-T17..T21` | `SYNC-P3` | **DoD:** صفر Soft-Lock • **AC:** اتمام `Wave 3` فقط پس از مرگ `Rider` | 10m | `Should` | `game-qa-playtest` | `⬜` |
+
+---
+
+## گیت‌های ادغام مشترک (`SYNC-P1` / `SYNC-P2` / `SYNC-P3`)
 
 | ID | مالک | تسک | Depends On | Unlocks | DoD / AC (خلاصه) | تخمین | اسکیل | وضعیت |
 |---|---|---|---|---|---|---|---|---|
 | `SYNC-P1` | **امیرمهدی + کامران** | *(اختیاری اگر جدا خواستی)* ادغام سریع فاز ۱ پس از `KM-P1-T20` | `AM-P1-T01..T22b`, `KM-P1-T01..T20` | *(اختیاری)* | قابل ادغام مستقیم داخل `SYNC-P2` تا کار امیرمهدی متوقف نشود | 15m | `game-critical-review` | `⬜ Optional` |
-| `SYNC-P2` | **امیرمهدی + کامران** | اتصال کامل Track A + Track B در `Main_Game.unity` + نقد `Keep / Fix / Cut` | `AM-P2-T01..T14`, `KM-P2-T01..T14` | `Phase 3 (Alpha)` | **AC:** دو بازیکن آنلاین همزمان ۳ ویو مستقل می‌زنند، قوطی/آپگرید می‌گیرند، `Second Wind` کار می‌کند و `Opponent: Wave X/3` زنده است | 25m | `game-critical-review` | `⬜ Locked` |
+| `SYNC-P2` | **امیرمهدی + کامران** | اتصال کامل Track A + Track B فاز ۲ در `Main_Game.unity` + نقد `Keep / Fix / Cut` | `AM-P2-T01..T14`, `KM-P2-T01..T14` | *(Alpha)* | **AC:** دو بازیکن آنلاین همزمان ۳ ویو مستقل می‌زنند، قوطی/آپگرید می‌گیرند، `Second Wind` کار می‌کند و `Opponent: Wave X/3` زنده است | 25m | `game-critical-review` | `⬜ Locked` |
+| `SYNC-P3` | **امیرمهدی + کامران** | ادغام کامل **Alpha** در `Main_Game.unity` (حذف `NetworkTestUI`، اتصال منو+لابی+شاپ+دوئل+۳ دشمن) + نقد `Keep / Fix / Cut` | `AM-P3-T01..T20`, `KM-P3-T01..T22` | `Phase 4 (Beta)` | **AC:** چرخه کامل آنلاین ۲ PC (`Menu → Lobby → Waves → Shop → PvP → Winner → 3× Rematch`) بدون باگ `P0/P1` | 30m | `game-critical-review` | `⬜ Locked` |
 
 ---
 
@@ -209,7 +334,7 @@ flowchart TD
 
 | فاز | عنوان | سهم امیرمهدی (Track A) | سهم کامران (Track B) | وضعیت |
 |---|---|---|---|---|
-| **Phase 3 (Alpha)** | Pre-Duel Shop + 1v1 PvP + Full Loop | سینک `Ready` دو بازیکن، تلپورت به `Center_PvP_Arena`، مبارزه زنده PvP، صفحه برنده و `Rematch` | UI شاپ قبل دوئل (خرید قوطی قرمز/آبی/نقره‌ای/طلایی/بنفش)، منوی شروع اصلی | `⬜ Locked` |
+| **Phase 3 (Alpha)** | Pre-Duel Shop + 1v1 PvP + Combat Upgrade + 3 Enemy Types | ۲۰ میکروتسک (`AM-P3-T01..T20`): هسته آنلاین PvP + `3-Hit Combo` + `Block/Parry` + `Juice` | ۲۲ میکروتسک (`KM-P3-T01..T22`): منوی اصلی + لابی + شاپ + HUD دوئل + `Ranged`/`Horseman` | `🔵 Active (AM: T03)` |
 | **Phase 4 (Beta)** | Monster Assets, Viewmodel & Balance | مدل دست/شمشیر اول شخص، انیمیشن ضربه/دش، بالانس TTK PvP | مدل سه‌بعدی قوطی‌های مانستر، کارت‌ها، SFX/موسیقی، `CREDITS.md`، جدول بالانس | `⬜ Locked` |
 | **Phase 5** | Abilities, Juice & UI/UX Polish | پیاده‌سازی ابیلیتی‌های خاص، Hitstop، لرزش دوربین | آموزش بدون متن، Signposting، افکت Pickup و پولیش UI | `⬜ Locked` |
 | **Phase 6** | Online QA, Freeze & PC Build | Feature Freeze، تست ۲ PC واقعی روی اینترنت با Relay، بیلد نهایی Windows | چک‌لیست QA کور (P0–P3)، بالانس نهایی و پکیج ارائه | `⬜ Locked` |
@@ -266,3 +391,6 @@ flowchart TD
 | `2026-12-25` | `AM-P2-T02` (Motor & Melee Runtime Stats) | `Keep` | `FirstPersonMotor` و `MeleeAttack` به `RuntimePlayerStats` (با Fallback به `stats`) متصل و تأیید شدند. |
 | `2026-12-25` | `AM-P2-T03..T13` (Track A Phase 2) | `Keep` | `PlayerHealthSync`، `PlayerUpgradeReceiver` (تست ۵ کارت واقعی)، `PlayerDash`، `HealthComponent I-Frames`، `SecondWindRespawn` (درجا + پوش‌بک شعاعی)، پاک‌سازی `Center_PvP_Arena`، `PlayerMatchProgress` و `ArenaSpawnRig` همگی تأیید شدند. |
 | `2026-12-25` | `AM-P2-T14` (UiFocusBridge & Self-Test) | `Keep` | **پایان کامل Phase 2 شاخه امیرمهدی (`Track A`):** `PlayerUiFocusBridge.cs` و کل چرخه فاز ۲ تأیید شدند. |
+| `2026-12-26` | `Phase 3 Expansion` (AM + KM) | `Keep` | **۴۲ میکروتسک فاز ۳ (Alpha)** شامل ۲۰ تسک امیرمهدی (`AM-P3-T01..T20`: PvP آنلاین + `3-Hit Combo` + `Block/Parry` + `Knockback` + `Juice`) و ۲۲ تسک کامران (`KM-P3-T01..T22`: منوی اصلی + لابی + شاپ + HUD دوئل + ۳ تایپ دشمن `Melee/Ranged/Horseman`) در `docs/PHASE_3_TASKS.md` و `docs/PLAN_GANTT.md` اضافه شدند. `CURRENT_TASK_AMIRMAHDI` روی `AM-P3-T01` قرار گرفت. |
+| `2026-12-26` | `AM-P3-T01` (MatchPhase Enum) | `Keep` | `Assets/_Project/Scripts/Match/MatchPhase.cs` با ۷ فاز صریح (`Lobby`, `Waves`, `Shop`, `WaitingForOpponent`, `DuelCountdown`, `PvP`, `MatchOver`) ساخته و DoD تأیید شد. آیکون‌های کارت‌ها در `Assets/_Project/media/pics/cards/` در `STYLE_BIBLE.md` و `CREDITS.md` ثبت شدند. |
+| `2026-12-26` | `AM-P3-T02` (NetworkMatchManager) | `Keep` | `Assets/_Project/Scripts/Network/NetworkMatchManager.cs` با `CurrentPhase`, `WinnerClientId`, `IsDraw` (سرور-محور) و چک خودکار Ready ۲ نفره ساخته، روی `MatchManager` در `Arena_Combat.unity` اضافه و DoD تأیید شد. |
