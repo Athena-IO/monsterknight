@@ -401,6 +401,7 @@ GameObject:
   - component: {fileID: 6754354757586936183}
   - component: {fileID: 3416269698333763960}
   - component: {fileID: 79522333438992285}
+  - component: {fileID: 8161504588772668237}
   m_Layer: 0
   m_Name: Knight_FP
   m_TagString: Untagged
@@ -521,6 +522,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Player.FirstPersonMotor
   moveAction: {fileID: -3892644566519576415, guid: 7610dd9ea93fc5f48bc312f78683f69f, type: 3}
   stats: {fileID: 11400000, guid: 9da3ee9863d603b47aaa1492669c9ee1, type: 2}
+  runtimeStats: {fileID: 8161504588772668237}
   cursorController: {fileID: 7379086563792611688}
 --- !u!114 &5200128342889729816
 MonoBehaviour:
@@ -536,6 +538,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Combat.MeleeAttack
   attackAction: {fileID: 7248360000547382004, guid: 7610dd9ea93fc5f48bc312f78683f69f, type: 3}
   stats: {fileID: 11400000, guid: 9da3ee9863d603b47aaa1492669c9ee1, type: 2}
+  runtimeStats: {fileID: 8161504588772668237}
   attackOrigin: {fileID: 345854868035284624}
   cursorController: {fileID: 7379086563792611688}
   hitboxCrossSection: {x: 1.2, y: 1}
@@ -646,3 +649,26 @@ MonoBehaviour:
   player2SpawnPath: Arena_B/SpawnPoint_P2
   player1FallbackPosition: {x: -40, y: 1, z: 0}
   player2FallbackPosition: {x: 40, y: 1, z: 0}
+--- !u!114 &8161504588772668237
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8749915244036995861}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a0aff62e81592b4596920e42ccd64cb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Player.RuntimePlayerStats
+  baseStats: {fileID: 11400000, guid: 9da3ee9863d603b47aaa1492669c9ee1, type: 2}
+  maxHp: 100
+  moveSpeed: 6
+  attackDamage: 20
+  attackSpeed: 1.5
+  attackRange: 2.4
+  dashSpeed: 14
+  dashDuration: 0.2
+  dashCooldown: 1.5
+  mouseSensitivity: 0.15
+  maxLookPitch: 80

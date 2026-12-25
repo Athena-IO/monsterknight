@@ -17,6 +17,8 @@ namespace MonsterKnight.Combat
         [Tooltip("Reference to Player/Attack action in PlayerInputActions.")]
         [SerializeField] private InputActionReference attackAction;
         [SerializeField] private PlayerStats stats;
+        [Tooltip("Optional runtime stats copy. Falls back to base Stats if unset.")]
+        [SerializeField] private RuntimePlayerStats runtimeStats;
 
         [Header("References")]
         [SerializeField] private Transform attackOrigin;
@@ -38,6 +40,19 @@ namespace MonsterKnight.Combat
 
         public event Action OnAttackStarted;
         public event Action<IDamageable, Vector3> OnHitTarget;
+
+        private bool HasStats => runtimeStats != null || stats != null;
+        private float CurrentDamage => runtimeStats != null ? runtimeStats.AttackDamage : stats.attackDamage;
+        private float CurrentRange => runtimeStats != null ? runtimeStats.AttackRange : stats.attackRange;
+        private float CurrentInterval => runtimeStats != null ? runtimeStats.AttackInterval : stats.AttackInterval;
+
+        private void Awake()
+        {
+            if (runtimeStats == null)
+            {
+                runtimeStats = GetComponent<RuntimePlayerStats>();
+            }
+        }
 
         private void OnEnable()
         {
@@ -95,17 +110,17 @@ namespace MonsterKnight.Combat
 
         private bool CanAttack()
         {
-            return stats != null &&
+            return HasStats &&
                    attackOrigin != null &&
                    (cursorController == null || cursorController.IsGameplayInputActive);
         }
 
         private void PerformAttack()
         {
-            _cooldownTimer = stats.AttackInterval;
+            _cooldownTimer = CurrentInterval;
             OnAttackStarted?.Invoke();
 
-            float range = stats.attackRange;
+            float range = CurrentRange;
             Vector3 center = attackOrigin.position + attackOrigin.forward * (range * 0.5f);
             Vector3 halfExtents = new Vector3(
                 hitboxCrossSection.x * 0.5f,
@@ -137,19 +152,19 @@ namespace MonsterKnight.Combat
                 }
 
                 Vector3 hitPoint = hit.ClosestPoint(attackOrigin.position);
-                damageable.TakeDamage(stats.attackDamage, hitPoint);
+                damageable.TakeDamage(CurrentDamage, hitPoint);
                 OnHitTarget?.Invoke(damageable, hitPoint);
             }
         }
 
         private void OnDrawGizmosSelected()
         {
-            if (attackOrigin == null || stats == null)
+            if (attackOrigin == null || !HasStats)
             {
                 return;
             }
 
-            float range = stats.attackRange;
+            float range = CurrentRange;
             Vector3 center = attackOrigin.position + attackOrigin.forward * (range * 0.5f);
             Vector3 size = new Vector3(hitboxCrossSection.x, hitboxCrossSection.y, range);
 

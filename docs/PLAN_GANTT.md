@@ -15,7 +15,7 @@
 
 | مالک | تسک فعال فعلی | وضعیت |
 |---|---|---|
-| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P2-T01` | `🟡 Waiting Approval (Pre-Gate)` *(فاز ۱ تمام ✅)* |
+| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P2-T03` | `🟡 Waiting Approval (Pre-Gate)` *(فاز ۱ تمام ✅)* |
 | **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: KM-P1-T15` | `🟡 Waiting Approval (Pre-Gate)` *(پس از T20 ادامه به `KM-P2-T01`)* |
 | **گیت ادغام فاز ۱ (Integration Gate)** | `SYNC-P1` | `⬜ Optional Quick Sync (پس از KM-P1-T20؛ قابل ادغام در SYNC-P2)` |
 | **گیت ادغام فاز ۲ (Integration Gate)** | `SYNC-P2` | `⬜ Locked (منتظر AM-P2-T14 و KM-P2-T14)` |
@@ -105,9 +105,9 @@ flowchart TD
 
 | # | ID | میکروتسک (دقیقاً ۱ خروجی) | Prev | Depends On | Unlocks | DoD / AC (خلاصه) | تخمین | اولویت | اسکیل | وضعیت |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | `AM-P2-T01` | ساخت `RuntimePlayerStats.cs` (کپی زمان اجرای `PlayerStats` بدون دستکاری Asset) | `AM-P1-T22b` | `AM-P1-T08` | `AM-P2-T02` | **DoD:** متصل به `DefaultKnightStats` • **AC:** تغییر استت در `Play` فایل Asset را تغییر نمی‌دهد | 7m | `Must` | `game-architecture-coding` | `🟡` |
-| 2 | `AM-P2-T02` | اتصال `FirstPersonMotor` و `MeleeAttack` به `RuntimePlayerStats` | `AM-P2-T01` | `AM-P2-T01` | `AM-P2-T03` | **DoD:** Fallback ایمن به `stats` • **AC:** تغییر سرعت/دمیج از فریم/ضربه بعد اثر می‌کند | 8m | `Must` | `game-architecture-coding` | `⬜` |
-| 3 | `AM-P2-T03` | افزودن `IncreaseMaxHp` به `HealthComponent` + ساخت `PlayerHealthSync.cs` | `AM-P2-T02` | `AM-P1-T18, AM-P2-T01` | `AM-P2-T04` | **DoD:** مستقل از `PlayerStats` • **AC:** `+25 Max HP` جان فعلی را هم `+25` می‌کند | 7m | `Must` | `game-architecture-coding` | `⬜` |
+| 1 | `AM-P2-T01` | ساخت `RuntimePlayerStats.cs` (کپی زمان اجرای `PlayerStats` بدون دستکاری Asset) | `AM-P1-T22b` | `AM-P1-T08` | `AM-P2-T02` | **DoD:** متصل به `DefaultKnightStats` • **AC:** تغییر استت در `Play` فایل Asset را تغییر نمی‌دهد | 7m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 2 | `AM-P2-T02` | اتصال `FirstPersonMotor` و `MeleeAttack` به `RuntimePlayerStats` | `AM-P2-T01` | `AM-P2-T01` | `AM-P2-T03` | **DoD:** Fallback ایمن به `stats` • **AC:** تغییر سرعت/دمیج از فریم/ضربه بعد اثر می‌کند | 8m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 3 | `AM-P2-T03` | افزودن `IncreaseMaxHp` به `HealthComponent` + ساخت `PlayerHealthSync.cs` | `AM-P2-T02` | `AM-P1-T18, AM-P2-T01` | `AM-P2-T04` | **DoD:** مستقل از `PlayerStats` • **AC:** `+25 Max HP` جان فعلی را هم `+25` می‌کند | 7m | `Must` | `game-architecture-coding` | `🟡` |
 | 4 | `AM-P2-T04` | ساخت `PlayerUpgradeReceiver.cs` (`ApplyUpgrade(UpgradeCardData)`) | `AM-P2-T03` | `KM-P1-T11, AM-P2-T01, AM-P2-T03` | `AM-P2-T05` | **DoD:** ۵ نوع `UpgradeStatType` پشتیبانی شده • **AC:** کارت `SpecialAbility` رویداد مجزا می‌دهد | 7m | `Must` | `game-architecture-coding` | `⬜` |
 | 5 | `AM-P2-T05` | تست عملی ۵ کارت واقعی `Data/Upgrades/` روی `Knight_FP` در `Arena_Combat` | `AM-P2-T04` | `KM-P1-T12, AM-P2-T04` | `AM-P2-T06` | **DoD:** بدون ارور • **AC:** کارت دمیج (`+5`) مکعب `100HP` را در ۴ ضربه می‌کشد | 5m | `Must` | `game-qa-playtest` | `⬜` |
 | 6 | `AM-P2-T06` | ساخت `PlayerDash.cs` (`Left Shift` + `RuntimePlayerStats` + Input Buffer) | `AM-P2-T05` | `AM-P1-T07, AM-P2-T01` | `AM-P2-T07` | **DoD:** از `CharacterController.Move` استفاده می‌کند • **AC:** دش `~2.8m` بدون عبور از دیوار | 8m | `Must` | `game-feel-juice` | `⬜` |
@@ -261,3 +261,5 @@ flowchart TD
 | `2026-12-24` | `KM-P1-T13` (Can Pickup Prefab) | `Keep` | `Pickup_MonsterCan_Classic.prefab` با `SphereCollider (Is Trigger)` تأیید شد. |
 | `2026-12-24` | `KM-P1-T14` (PickupBobRotate) | `Keep` | `PickupBobRotate.cs` روی `Visual` قوطی کلاسیک تست و تأیید شد. |
 | `2026-12-25` | `Phase 2 Expansion` (AM + KM) | `Keep` | **۲۸ میکروتسک فاز ۲** (`14` برای امیرمهدی `AM-P2-T01..T14` + `14` برای کامران `KM-P2-T01..T14` پیوسته بعد از `KM-P1-T20`) همراه با `Guide`، `SoD`، `DoD` و `Acceptance Criteria` در `docs/PHASE_2_TASKS.md` و `docs/PLAN_GANTT.md` اضافه شدند. `CURRENT_TASK_AMIRMAHDI` روی `AM-P2-T01` قرار گرفت و `CURRENT_TASK_KAMRAN` (`KM-P1-T15`) دست‌نخورده ماند. |
+| `2026-12-25` | `AM-P2-T01` (RuntimePlayerStats) | `Keep` | `RuntimePlayerStats.cs` ساخته و روی `Knight_FP.prefab` با `DefaultKnightStats` تأیید شد؛ ایده ابیلیتی‌های خاص (`Burn`) در `GDD.md` بخش `3.F` ثبت شد. |
+| `2026-12-25` | `AM-P2-T02` (Motor & Melee Runtime Stats) | `Keep` | `FirstPersonMotor` و `MeleeAttack` به `RuntimePlayerStats` (با Fallback به `stats`) متصل و تأیید شدند. |

@@ -13,6 +13,8 @@ namespace MonsterKnight.Player
         [Tooltip("Reference to Player/Move action in PlayerInputActions.")]
         [SerializeField] private InputActionReference moveAction;
         [SerializeField] private PlayerStats stats;
+        [Tooltip("Optional runtime stats copy. Falls back to base Stats if unset.")]
+        [SerializeField] private RuntimePlayerStats runtimeStats;
 
         [Header("References")]
         [SerializeField] private CursorController cursorController;
@@ -25,6 +27,10 @@ namespace MonsterKnight.Player
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
+            if (runtimeStats == null)
+            {
+                runtimeStats = GetComponent<RuntimePlayerStats>();
+            }
         }
 
         private void OnEnable()
@@ -45,10 +51,12 @@ namespace MonsterKnight.Player
 
         private void Update()
         {
-            if (stats == null)
+            if (runtimeStats == null && stats == null)
             {
                 return;
             }
+
+            float currentMoveSpeed = runtimeStats != null ? runtimeStats.MoveSpeed : stats.moveSpeed;
 
             Vector3 horizontalVelocity = Vector3.zero;
             bool canMove = moveAction != null &&
@@ -66,7 +74,7 @@ namespace MonsterKnight.Player
                     moveDirection.Normalize();
                 }
 
-                horizontalVelocity = moveDirection * stats.moveSpeed;
+                horizontalVelocity = moveDirection * currentMoveSpeed;
             }
 
             if (_controller.isGrounded && _verticalVelocity < 0f)
