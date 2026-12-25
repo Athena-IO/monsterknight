@@ -407,6 +407,7 @@ GameObject:
   - component: {fileID: 2991542125111422174}
   - component: {fileID: 1396184602612228635}
   - component: {fileID: 4139606517629881727}
+  - component: {fileID: -7558556178585701472}
   m_Layer: 0
   m_Name: Knight_FP
   m_TagString: Untagged
@@ -707,7 +708,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Player.PlayerUpgradeReceiver
   runtimeStats: {fileID: 8161504588772668237}
-  debugTestCard: {fileID: 0}
+  debugTestCard: {fileID: 11400000, guid: aea849b64b09ce541945663545532245, type: 2}
 --- !u!114 &2991542125111422174
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -773,3 +774,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Network.PlayerMatchProgress
   ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &-7558556178585701472
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8749915244036995861}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5b3742a10065634f9b3d2cf249539d2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Player.PlayerUiFocusBridge
+  cursorController: {fileID: 0}
+  secondWindRespawn: {fileID: 0}

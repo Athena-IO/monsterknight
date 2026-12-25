@@ -15,7 +15,7 @@
 
 | مالک | تسک فعال فعلی | وضعیت |
 |---|---|---|
-| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P2-T03` | `🟡 Waiting Approval (Pre-Gate)` *(فاز ۱ تمام ✅)* |
+| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `COMPLETED (منتظر KM-P2-T14 برای SYNC-P2)` | `✅ Phase 1 & 2 Done` |
 | **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: KM-P1-T15` | `🟡 Waiting Approval (Pre-Gate)` *(پس از T20 ادامه به `KM-P2-T01`)* |
 | **گیت ادغام فاز ۱ (Integration Gate)** | `SYNC-P1` | `⬜ Optional Quick Sync (پس از KM-P1-T20؛ قابل ادغام در SYNC-P2)` |
 | **گیت ادغام فاز ۲ (Integration Gate)** | `SYNC-P2` | `⬜ Locked (منتظر AM-P2-T14 و KM-P2-T14)` |
@@ -118,7 +118,7 @@ flowchart TD
 | 11 | `AM-P2-T11` | مرتب‌سازی نام‌های `Center_PvP_Arena` (`Floor_PvP`, `PvP_Spawn_P1`, `PvP_Spawn_P2`) | `AM-P2-T10` | `AM-P1-T11` | `AM-P2-T12` | **DoD:** نام تکراری حذف • **AC:** دو Spawn Point با فاصله `16m` روبه‌روی هم | 4m | `Must` | `game-level-ui-design` | `✅ Done` |
 | 12 | `AM-P2-T12` | ساخت `PlayerMatchProgress.cs` (`NetworkVariable` برای Wave / Cans / Ready) | `AM-P2-T11` | `AM-P1-T22a` | `AM-P2-T13` | **DoD:** روی `Knight_FP.prefab` • **AC:** تغییر ویو کلاینت سمت Host دیده می‌شود | 8m | `Must` | `game-architecture-coding` | `✅ Done` |
 | 13 | `AM-P2-T13` | ساخت `ArenaSpawnRig.cs` + ۴ نقطه `EnemySpawn_01..04` در `Arena_A` و `Arena_B` | `AM-P2-T12` | `AM-P1-T10` | `AM-P2-T14` | **DoD:** روی هر دو آرنا وصل • **AC:** همه نقاط حداقل `8m` از بازیکن فاصله دارند | 6m | `Must` | `game-level-ui-design` | `✅ Done` |
-| 14 | `AM-P2-T14` | ساخت `PlayerUiFocusBridge.cs` + خودآزمایی کامل Track A فاز ۲ | `AM-P2-T13` | `AM-P1-T14, AM-P2-T04..T13` | `SYNC-P2` | **DoD:** بدون Error • **AC:** `EnterUiMode()` موس را آزاد و حمله را قفل می‌کند | 8m | `Must` | `game-qa-playtest` | `🟡` |
+| 14 | `AM-P2-T14` | ساخت `PlayerUiFocusBridge.cs` + خودآزمایی کامل Track A فاز ۲ | `AM-P2-T13` | `AM-P1-T14, AM-P2-T04..T13` | `SYNC-P2` | **DoD:** بدون Error • **AC:** `EnterUiMode()` موس را آزاد و حمله را قفل می‌کند | 8m | `Must` | `game-qa-playtest` | `✅ Done` |
 
 ---
 
@@ -264,3 +264,5 @@ flowchart TD
 | `2026-12-25` | `Phase 2 Expansion` (AM + KM) | `Keep` | **۲۸ میکروتسک فاز ۲** (`14` برای امیرمهدی `AM-P2-T01..T14` + `14` برای کامران `KM-P2-T01..T14` پیوسته بعد از `KM-P1-T20`) همراه با `Guide`، `SoD`، `DoD` و `Acceptance Criteria` در `docs/PHASE_2_TASKS.md` و `docs/PLAN_GANTT.md` اضافه شدند. `CURRENT_TASK_AMIRMAHDI` روی `AM-P2-T01` قرار گرفت و `CURRENT_TASK_KAMRAN` (`KM-P1-T15`) دست‌نخورده ماند. |
 | `2026-12-25` | `AM-P2-T01` (RuntimePlayerStats) | `Keep` | `RuntimePlayerStats.cs` ساخته و روی `Knight_FP.prefab` با `DefaultKnightStats` تأیید شد؛ ایده ابیلیتی‌های خاص (`Burn`) در `GDD.md` بخش `3.F` ثبت شد. |
 | `2026-12-25` | `AM-P2-T02` (Motor & Melee Runtime Stats) | `Keep` | `FirstPersonMotor` و `MeleeAttack` به `RuntimePlayerStats` (با Fallback به `stats`) متصل و تأیید شدند. |
+| `2026-12-25` | `AM-P2-T03..T13` (Track A Phase 2) | `Keep` | `PlayerHealthSync`، `PlayerUpgradeReceiver` (تست ۵ کارت واقعی)، `PlayerDash`، `HealthComponent I-Frames`، `SecondWindRespawn` (درجا + پوش‌بک شعاعی)، پاک‌سازی `Center_PvP_Arena`، `PlayerMatchProgress` و `ArenaSpawnRig` همگی تأیید شدند. |
+| `2026-12-25` | `AM-P2-T14` (UiFocusBridge & Self-Test) | `Keep` | **پایان کامل Phase 2 شاخه امیرمهدی (`Track A`):** `PlayerUiFocusBridge.cs` و کل چرخه فاز ۲ تأیید شدند. |
