@@ -403,6 +403,10 @@ GameObject:
   - component: {fileID: 79522333438992285}
   - component: {fileID: 8161504588772668237}
   - component: {fileID: 4197544203257830437}
+  - component: {fileID: 961821196673413973}
+  - component: {fileID: 2991542125111422174}
+  - component: {fileID: 1396184602612228635}
+  - component: {fileID: 4139606517629881727}
   m_Layer: 0
   m_Name: Knight_FP
   m_TagString: Untagged
@@ -642,9 +646,11 @@ MonoBehaviour:
   audioListener: {fileID: 0}
   firstPersonLook: {fileID: 0}
   firstPersonMotor: {fileID: 0}
+  playerDash: {fileID: 0}
   meleeAttack: {fileID: 0}
   swordSwingFeedback: {fileID: 0}
   cursorController: {fileID: 0}
+  secondWindRespawn: {fileID: 0}
   bodyVisual: {fileID: 1332894396181378528}
   player1SpawnPath: Arena_A/SpawnPoint_P1
   player2SpawnPath: Arena_B/SpawnPoint_P2
@@ -688,3 +694,82 @@ MonoBehaviour:
   runtimeStats: {fileID: 0}
   healthComponent: {fileID: 0}
   healOnMaxHpIncrease: 1
+--- !u!114 &961821196673413973
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8749915244036995861}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb8935a9e1f461343bfdb087e663a03f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Player.PlayerUpgradeReceiver
+  runtimeStats: {fileID: 8161504588772668237}
+  debugTestCard: {fileID: 0}
+--- !u!114 &2991542125111422174
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8749915244036995861}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8dc4194792896864389a6e755ad8ddb1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Player.PlayerDash
+  dashAction: {fileID: 5075188301515508977, guid: 7610dd9ea93fc5f48bc312f78683f69f, type: 3}
+  moveAction: {fileID: -3892644566519576415, guid: 7610dd9ea93fc5f48bc312f78683f69f, type: 3}
+  stats: {fileID: 11400000, guid: 9da3ee9863d603b47aaa1492669c9ee1, type: 2}
+  runtimeStats: {fileID: 0}
+  cursorController: {fileID: 0}
+  inputBufferDuration: 0.1
+--- !u!114 &1396184602612228635
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8749915244036995861}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 170aacadf65aacb4e845fa5ce069cee8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Player.SecondWindRespawn
+  isWavePhaseActive: 1
+  teleportToSpawn: 0
+  respawnDelay: 3
+  respawnHpFraction: 0.5
+  invulnerableDuration: 2
+  canPenaltyFraction: 0.25
+  pushbackRadius: 5
+  pushbackDistance: 4
+  pushbackImpulse: 10
+  enemyLayers:
+    serializedVersion: 2
+    m_Bits: 64
+  wallLayers:
+    serializedVersion: 2
+    m_Bits: 1
+  wallClearance: 0.6
+  healthComponent: {fileID: 0}
+  firstPersonLook: {fileID: 0}
+  firstPersonMotor: {fileID: 0}
+  playerDash: {fileID: 0}
+  meleeAttack: {fileID: 0}
+  spawnPoint: {fileID: 0}
+--- !u!114 &4139606517629881727
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8749915244036995861}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7bbd416788b181489747a9b1de5d9f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Network.PlayerMatchProgress
+  ShowTopMostFoldoutHeaderGroup: 1

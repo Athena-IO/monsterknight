@@ -16,9 +16,11 @@ namespace MonsterKnight.Network
         [SerializeField] private AudioListener audioListener;
         [SerializeField] private FirstPersonLook firstPersonLook;
         [SerializeField] private FirstPersonMotor firstPersonMotor;
+        [SerializeField] private PlayerDash playerDash;
         [SerializeField] private MeleeAttack meleeAttack;
         [SerializeField] private SwordSwingFeedback swordSwingFeedback;
         [SerializeField] private CursorController cursorController;
+        [SerializeField] private SecondWindRespawn secondWindRespawn;
 
         [Header("Remote-Only Visuals")]
         [Tooltip("Hidden for the local owner so the camera does not sit inside its own capsule.")]
@@ -68,6 +70,11 @@ namespace MonsterKnight.Network
                 firstPersonMotor = GetComponent<FirstPersonMotor>();
             }
 
+            if (playerDash == null)
+            {
+                playerDash = GetComponent<PlayerDash>();
+            }
+
             if (meleeAttack == null)
             {
                 meleeAttack = GetComponent<MeleeAttack>();
@@ -81,6 +88,11 @@ namespace MonsterKnight.Network
             if (cursorController == null)
             {
                 cursorController = GetComponent<CursorController>();
+            }
+
+            if (secondWindRespawn == null)
+            {
+                secondWindRespawn = GetComponent<SecondWindRespawn>();
             }
         }
 
@@ -107,6 +119,11 @@ namespace MonsterKnight.Network
                 firstPersonMotor.enabled = isLocalOwner;
             }
 
+            if (playerDash != null)
+            {
+                playerDash.enabled = isLocalOwner;
+            }
+
             if (meleeAttack != null)
             {
                 meleeAttack.enabled = isLocalOwner;
@@ -120,6 +137,11 @@ namespace MonsterKnight.Network
             if (cursorController != null)
             {
                 cursorController.enabled = isLocalOwner;
+            }
+
+            if (secondWindRespawn != null)
+            {
+                secondWindRespawn.enabled = isLocalOwner;
             }
 
             if (bodyVisual != null)
@@ -138,6 +160,11 @@ namespace MonsterKnight.Network
             GameObject spawnObj = GameObject.Find(spawnPath);
             Vector3 targetPos = spawnObj != null ? spawnObj.transform.position : fallbackPos;
             Quaternion targetRot = spawnObj != null ? spawnObj.transform.rotation : Quaternion.identity;
+
+            if (secondWindRespawn != null && spawnObj != null)
+            {
+                secondWindRespawn.SetSpawnPoint(spawnObj.transform);
+            }
 
             if (firstPersonMotor != null)
             {

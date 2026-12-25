@@ -178,9 +178,10 @@
   - *داخل دامنه:* پیاده‌سازی دقیق قانون تأییدشده **`Second Wind`** در [GDD.md](./GDD.md):
     1. وقتی `HealthComponent.OnDied` شلیک شد (و فقط وقتی `isWavePhaseActive == true` باشد — در PvP نهایی نباید ری‌اسپاون کند!)
     2. کنترل‌ها (`FirstPersonLook`، `FirstPersonMotor`، `MeleeAttack`، `PlayerDash`) برای **`3s`** متوقف می‌شوند (با رویداد `OnRespawnTick(float remainingSeconds)` برای UI کامران در `KM-P2-T13`!).
-    3. تلپورت امن به نقطه Spawn آرنای خودش (`Arena_A/SpawnPoint_P1` برای Host یا `Arena_B/SpawnPoint_P2` برای Client).
-    4. بازگردانی HP به **`50% MaxHp`** + **`SetInvulnerable(2f)`**.
-    5. انتشار رویداد **`OnCanPenaltyRequested(0.25f)`** تا در `SYNC-P2` مستقیماً به `CurrencyWallet.ApplyDeathPenalty(0.25f)` کامران وصل شود!
+    3. **بدون تلپورت به Spawn** — بازیکن در همان جایی که افتاده زنده می‌شود (`teleportToSpawn = false` پیش‌فرض).
+    4. **موج پوش‌بک شعاعی (Radial Pushback Pulse):** با `Physics.OverlapSphere` (مثلاً شعاع `5m`، قدرت/فاصله قابل تنظیم از Inspector) تمام دشمنان نزدیک (لایه `Enemy`) را روی صفحه `XZ` به بیرون هل می‌دهد تا موقع زنده شدن محاصره نشود! *(اگر `CharacterController` داشتند از `Move` استفاده می‌کند تا از دیوار بیرون نروند!)*
+    5. بازگردانی HP به **`50% MaxHp`** + **`SetInvulnerable(2f)`**.
+    6. انتشار رویداد **`OnCanPenaltyRequested(0.25f)`** تا در `SYNC-P2` مستقیماً به `CurrencyWallet.ApplyDeathPenalty(0.25f)` کامران وصل شود!
   - *خارج از دامنه:* نمایش متن شمارش معکوس (`KM-P2-T13`) یا کم کردن مستقیم از `CurrencyWallet` (`SYNC-P2`).
 - **راهنما (Guide):**
   1. `SecondWindRespawn.cs` را در `Assets/_Project/Scripts/Player/` بساز (با فیلدهای قابل تغییر `respawnDelay = 3f`، `respawnHpFraction = 0.5f`، `invulnerableDuration = 2f`، `canPenaltyFraction = 0.25f`).

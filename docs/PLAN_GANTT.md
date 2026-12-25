@@ -15,7 +15,7 @@
 
 | مالک | تسک فعال فعلی | وضعیت |
 |---|---|---|
-| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P2-T03` | `🟡 Waiting Approval (Pre-Gate)` *(فاز ۱ تمام ✅)* |
+| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P2-T14` | `🟡 Waiting Approval (Pre-Gate)` *(فاز ۱ تمام ✅)* |
 | **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: KM-P1-T15` | `🟡 Waiting Approval (Pre-Gate)` *(پس از T20 ادامه به `KM-P2-T01`)* |
 | **گیت ادغام فاز ۱ (Integration Gate)** | `SYNC-P1` | `⬜ Optional Quick Sync (پس از KM-P1-T20؛ قابل ادغام در SYNC-P2)` |
 | **گیت ادغام فاز ۲ (Integration Gate)** | `SYNC-P2` | `⬜ Locked (منتظر AM-P2-T14 و KM-P2-T14)` |
@@ -107,18 +107,18 @@ flowchart TD
 |---|---|---|---|---|---|---|---|---|---|---|
 | 1 | `AM-P2-T01` | ساخت `RuntimePlayerStats.cs` (کپی زمان اجرای `PlayerStats` بدون دستکاری Asset) | `AM-P1-T22b` | `AM-P1-T08` | `AM-P2-T02` | **DoD:** متصل به `DefaultKnightStats` • **AC:** تغییر استت در `Play` فایل Asset را تغییر نمی‌دهد | 7m | `Must` | `game-architecture-coding` | `✅ Done` |
 | 2 | `AM-P2-T02` | اتصال `FirstPersonMotor` و `MeleeAttack` به `RuntimePlayerStats` | `AM-P2-T01` | `AM-P2-T01` | `AM-P2-T03` | **DoD:** Fallback ایمن به `stats` • **AC:** تغییر سرعت/دمیج از فریم/ضربه بعد اثر می‌کند | 8m | `Must` | `game-architecture-coding` | `✅ Done` |
-| 3 | `AM-P2-T03` | افزودن `IncreaseMaxHp` به `HealthComponent` + ساخت `PlayerHealthSync.cs` | `AM-P2-T02` | `AM-P1-T18, AM-P2-T01` | `AM-P2-T04` | **DoD:** مستقل از `PlayerStats` • **AC:** `+25 Max HP` جان فعلی را هم `+25` می‌کند | 7m | `Must` | `game-architecture-coding` | `🟡` |
-| 4 | `AM-P2-T04` | ساخت `PlayerUpgradeReceiver.cs` (`ApplyUpgrade(UpgradeCardData)`) | `AM-P2-T03` | `KM-P1-T11, AM-P2-T01, AM-P2-T03` | `AM-P2-T05` | **DoD:** ۵ نوع `UpgradeStatType` پشتیبانی شده • **AC:** کارت `SpecialAbility` رویداد مجزا می‌دهد | 7m | `Must` | `game-architecture-coding` | `⬜` |
-| 5 | `AM-P2-T05` | تست عملی ۵ کارت واقعی `Data/Upgrades/` روی `Knight_FP` در `Arena_Combat` | `AM-P2-T04` | `KM-P1-T12, AM-P2-T04` | `AM-P2-T06` | **DoD:** بدون ارور • **AC:** کارت دمیج (`+5`) مکعب `100HP` را در ۴ ضربه می‌کشد | 5m | `Must` | `game-qa-playtest` | `⬜` |
-| 6 | `AM-P2-T06` | ساخت `PlayerDash.cs` (`Left Shift` + `RuntimePlayerStats` + Input Buffer) | `AM-P2-T05` | `AM-P1-T07, AM-P2-T01` | `AM-P2-T07` | **DoD:** از `CharacterController.Move` استفاده می‌کند • **AC:** دش `~2.8m` بدون عبور از دیوار | 8m | `Must` | `game-feel-juice` | `⬜` |
-| 7 | `AM-P2-T07` | اتصال `PlayerDash` روی `Knight_FP.prefab` و فیلتر `IsOwner` در `NetworkKnightOwner` | `AM-P2-T06` | `AM-P2-T06, AM-P1-T22a` | `AM-P2-T08` | **DoD:** Save شده • **AC:** فقط مالک دش دارد و در حالت `Esc` غیرفعال است | 5m | `Must` | `game-feel-juice` | `⬜` |
-| 8 | `AM-P2-T08` | افزودن پشتیبانی `I-Frames` (`SetInvulnerable(float)`) به `HealthComponent.cs` | `AM-P2-T07` | `AM-P1-T18` | `AM-P2-T09` | **DoD:** ریست در `ResetHealth()` • **AC:** در بازه ضدضربه `TakeDamage` هیچ اثری ندارد | 5m | `Must` | `game-architecture-coding` | `⬜` |
-| 9 | `AM-P2-T09` | ساخت `SecondWindRespawn.cs` (`3s` / `50% HP` / `2s` ضدضربه / رویداد `-25%` ارز) | `AM-P2-T08` | `AM-P1-T01, AM-P2-T08` | `AM-P2-T10` | **DoD:** اعداد `SerializeField` • **AC:** فقط در فاز ویو فعال است، نه PvP | 8m | `Must` | `game-architecture-coding` | `⬜` |
-| 10 | `AM-P2-T10` | اتصال و تست مرگ `SecondWindRespawn` روی `Knight_FP.prefab` و `NetworkKnightOwner` | `AM-P2-T09` | `AM-P2-T09` | `AM-P2-T11` | **DoD:** Save شده • **AC:** مرگ → ۳ ثانیه توقف → ری‌اسپاون با `50 HP` و `2s` ضدضربه | 5m | `Must` | `game-qa-playtest` | `⬜` |
-| 11 | `AM-P2-T11` | مرتب‌سازی نام‌های `Center_PvP_Arena` (`Floor_PvP`, `PvP_Spawn_P1`, `PvP_Spawn_P2`) | `AM-P2-T10` | `AM-P1-T11` | `AM-P2-T12` | **DoD:** نام تکراری حذف • **AC:** دو Spawn Point با فاصله `16m` روبه‌روی هم | 4m | `Must` | `game-level-ui-design` | `⬜` |
-| 12 | `AM-P2-T12` | ساخت `PlayerMatchProgress.cs` (`NetworkVariable` برای Wave / Cans / Ready) | `AM-P2-T11` | `AM-P1-T22a` | `AM-P2-T13` | **DoD:** روی `Knight_FP.prefab` • **AC:** تغییر ویو کلاینت سمت Host دیده می‌شود | 8m | `Must` | `game-architecture-coding` | `⬜` |
-| 13 | `AM-P2-T13` | ساخت `ArenaSpawnRig.cs` + ۴ نقطه `EnemySpawn_01..04` در `Arena_A` و `Arena_B` | `AM-P2-T12` | `AM-P1-T10` | `AM-P2-T14` | **DoD:** روی هر دو آرنا وصل • **AC:** همه نقاط حداقل `8m` از بازیکن فاصله دارند | 6m | `Must` | `game-level-ui-design` | `⬜` |
-| 14 | `AM-P2-T14` | ساخت `PlayerUiFocusBridge.cs` + خودآزمایی کامل Track A فاز ۲ | `AM-P2-T13` | `AM-P1-T14, AM-P2-T04..T13` | `SYNC-P2` | **DoD:** بدون Error • **AC:** `EnterUiMode()` موس را آزاد و حمله را قفل می‌کند | 8m | `Must` | `game-qa-playtest` | `⬜` |
+| 3 | `AM-P2-T03` | افزودن `IncreaseMaxHp` به `HealthComponent` + ساخت `PlayerHealthSync.cs` | `AM-P2-T02` | `AM-P1-T18, AM-P2-T01` | `AM-P2-T04` | **DoD:** مستقل از `PlayerStats` • **AC:** `+25 Max HP` جان فعلی را هم `+25` می‌کند | 7m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 4 | `AM-P2-T04` | ساخت `PlayerUpgradeReceiver.cs` (`ApplyUpgrade(UpgradeCardData)`) | `AM-P2-T03` | `KM-P1-T11, AM-P2-T01, AM-P2-T03` | `AM-P2-T05` | **DoD:** ۵ نوع `UpgradeStatType` پشتیبانی شده • **AC:** کارت `SpecialAbility` رویداد مجزا می‌دهد | 7m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 5 | `AM-P2-T05` | تست عملی ۵ کارت واقعی `Data/Upgrades/` روی `Knight_FP` در `Arena_Combat` | `AM-P2-T04` | `KM-P1-T12, AM-P2-T04` | `AM-P2-T06` | **DoD:** بدون ارور • **AC:** کارت دمیج (`+5`) مکعب `100HP` را در ۴ ضربه می‌کشد | 5m | `Must` | `game-qa-playtest` | `✅ Done` |
+| 6 | `AM-P2-T06` | ساخت `PlayerDash.cs` (`Left Shift` + `RuntimePlayerStats` + Input Buffer) | `AM-P2-T05` | `AM-P1-T07, AM-P2-T01` | `AM-P2-T07` | **DoD:** از `CharacterController.Move` استفاده می‌کند • **AC:** دش `~2.8m` بدون عبور از دیوار | 8m | `Must` | `game-feel-juice` | `✅ Done` |
+| 7 | `AM-P2-T07` | اتصال `PlayerDash` روی `Knight_FP.prefab` و فیلتر `IsOwner` در `NetworkKnightOwner` | `AM-P2-T06` | `AM-P2-T06, AM-P1-T22a` | `AM-P2-T08` | **DoD:** Save شده • **AC:** فقط مالک دش دارد و در حالت `Esc` غیرفعال است | 5m | `Must` | `game-feel-juice` | `✅ Done` |
+| 8 | `AM-P2-T08` | افزودن پشتیبانی `I-Frames` (`SetInvulnerable(float)`) به `HealthComponent.cs` | `AM-P2-T07` | `AM-P1-T18` | `AM-P2-T09` | **DoD:** ریست در `ResetHealth()` • **AC:** در بازه ضدضربه `TakeDamage` هیچ اثری ندارد | 5m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 9 | `AM-P2-T09` | ساخت `SecondWindRespawn.cs` (`3s` / پوش‌بک شعاعی / `50% HP` / `2s` ضدضربه / `-25%` ارز) | `AM-P2-T08` | `AM-P1-T01, AM-P2-T08` | `AM-P2-T10` | **DoD:** اعداد `SerializeField` • **AC:** دشمنان نزدیک پس زده می‌شوند و فقط در فاز ویو فعال است | 8m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 10 | `AM-P2-T10` | اتصال و تست مرگ `SecondWindRespawn` روی `Knight_FP.prefab` و `NetworkKnightOwner` | `AM-P2-T09` | `AM-P2-T09` | `AM-P2-T11` | **DoD:** Save شده • **AC:** مرگ → ۳ ثانیه توقف → ری‌اسپاون با `50 HP` و `2s` ضدضربه | 5m | `Must` | `game-qa-playtest` | `✅ Done` |
+| 11 | `AM-P2-T11` | مرتب‌سازی نام‌های `Center_PvP_Arena` (`Floor_PvP`, `PvP_Spawn_P1`, `PvP_Spawn_P2`) | `AM-P2-T10` | `AM-P1-T11` | `AM-P2-T12` | **DoD:** نام تکراری حذف • **AC:** دو Spawn Point با فاصله `16m` روبه‌روی هم | 4m | `Must` | `game-level-ui-design` | `✅ Done` |
+| 12 | `AM-P2-T12` | ساخت `PlayerMatchProgress.cs` (`NetworkVariable` برای Wave / Cans / Ready) | `AM-P2-T11` | `AM-P1-T22a` | `AM-P2-T13` | **DoD:** روی `Knight_FP.prefab` • **AC:** تغییر ویو کلاینت سمت Host دیده می‌شود | 8m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 13 | `AM-P2-T13` | ساخت `ArenaSpawnRig.cs` + ۴ نقطه `EnemySpawn_01..04` در `Arena_A` و `Arena_B` | `AM-P2-T12` | `AM-P1-T10` | `AM-P2-T14` | **DoD:** روی هر دو آرنا وصل • **AC:** همه نقاط حداقل `8m` از بازیکن فاصله دارند | 6m | `Must` | `game-level-ui-design` | `✅ Done` |
+| 14 | `AM-P2-T14` | ساخت `PlayerUiFocusBridge.cs` + خودآزمایی کامل Track A فاز ۲ | `AM-P2-T13` | `AM-P1-T14, AM-P2-T04..T13` | `SYNC-P2` | **DoD:** بدون Error • **AC:** `EnterUiMode()` موس را آزاد و حمله را قفل می‌کند | 8m | `Must` | `game-qa-playtest` | `🟡` |
 
 ---
 
@@ -263,3 +263,14 @@ flowchart TD
 | `2026-12-25` | `Phase 2 Expansion` (AM + KM) | `Keep` | **۲۸ میکروتسک فاز ۲** (`14` برای امیرمهدی `AM-P2-T01..T14` + `14` برای کامران `KM-P2-T01..T14` پیوسته بعد از `KM-P1-T20`) همراه با `Guide`، `SoD`، `DoD` و `Acceptance Criteria` در `docs/PHASE_2_TASKS.md` و `docs/PLAN_GANTT.md` اضافه شدند. `CURRENT_TASK_AMIRMAHDI` روی `AM-P2-T01` قرار گرفت و `CURRENT_TASK_KAMRAN` (`KM-P1-T15`) دست‌نخورده ماند. |
 | `2026-12-25` | `AM-P2-T01` (RuntimePlayerStats) | `Keep` | `RuntimePlayerStats.cs` ساخته و روی `Knight_FP.prefab` با `DefaultKnightStats` تأیید شد؛ ایده ابیلیتی‌های خاص (`Burn`) در `GDD.md` بخش `3.F` ثبت شد. |
 | `2026-12-25` | `AM-P2-T02` (Motor & Melee Runtime Stats) | `Keep` | `FirstPersonMotor` و `MeleeAttack` به `RuntimePlayerStats` (با Fallback به `stats`) متصل و تأیید شدند. |
+| `2026-12-25` | `AM-P2-T03` (PlayerHealthSync) | `Keep` | `IncreaseMaxHp` به `HealthComponent` اضافه شد و `PlayerHealthSync.cs` روی `Knight_FP.prefab` تأیید شد. |
+| `2026-12-25` | `AM-P2-T04` (PlayerUpgradeReceiver) | `Keep` | `PlayerUpgradeReceiver.cs` متصل به `UpgradeCardData` کامران روی `Knight_FP.prefab` تأیید شد. |
+| `2026-12-25` | `AM-P2-T05` (Real Cards Test) | `Keep` | اعمال واقعی کارت‌های `Assets/_Project/Data/Upgrades/` روی `Knight_FP` بدون دستکاری `DefaultKnightStats` تأیید شد. |
+| `2026-12-25` | `AM-P2-T06` (PlayerDash Script) | `Keep` | `PlayerDash.cs` (`Left Shift`, `Input Buffer`, `CharacterController.Move`) بدون ارور کامپایل شد. |
+| `2026-12-25` | `AM-P2-T07` (PlayerDash Prefab & NGO) | `Keep` | `PlayerDash` روی `Knight_FP.prefab` وصل و با `NetworkKnightOwner` تست شد. |
+| `2026-12-25` | `AM-P2-T08` (HealthComponent I-Frames) | `Keep` | `SetInvulnerable(float)` و `IsInvulnerable` به `HealthComponent.cs` اضافه و تأیید شد. |
+| `2026-12-25` | `AM-P2-T09` (SecondWindRespawn + Pushback) | `Keep` | `RestoreToFraction` و `SecondWindRespawn.cs` (با موج پوش‌بک شعاعی ایمن نسبت به دیوار) بدون ارور کامپایل شدند. |
+| `2026-12-25` | `AM-P2-T10` (SecondWind In-Place Test) | `Keep` | `teleportToSpawn = false` قفل شد (زنده شدن در همان محل + پوش‌بک شعاعی + `50% HP` + `2s` ضدضربه) و روی `Knight_FP.prefab` تأیید شد. |
+| `2026-12-25` | `AM-P2-T11` (Center_PvP_Arena Cleanup) | `Keep` | نام‌گذاری `Floor_PvP`، `PvP_Spawn_P1` و `PvP_Spawn_P2` تأیید شد. |
+| `2026-12-25` | `AM-P2-T12` (PlayerMatchProgress) | `Keep` | `PlayerMatchProgress.cs` ساخته و روی `Knight_FP.prefab` تأیید شد. |
+| `2026-12-25` | `AM-P2-T13` (ArenaSpawnRig x4) | `Keep` | `ArenaSpawnRig.cs` و ۴ نقطه `EnemySpawn_01..04` روی `Arena_A` و `Arena_B` تأیید شدند. |

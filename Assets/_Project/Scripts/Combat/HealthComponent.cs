@@ -13,9 +13,12 @@ namespace MonsterKnight.Combat
         [Min(1f)]
         [SerializeField] private float maxHp = 100f;
 
+        private float _invulnerableTimer;
+
         public float MaxHp => maxHp;
         public float CurrentHp { get; private set; }
         public bool IsAlive => CurrentHp > 0f;
+        public bool IsInvulnerable => _invulnerableTimer > 0f;
 
         public event Action<float, float> OnHealthChanged;
         public event Action<float, Vector3> OnDamaged;
@@ -24,6 +27,14 @@ namespace MonsterKnight.Combat
         private void Awake()
         {
             ResetHealth();
+        }
+
+        private void Update()
+        {
+            if (_invulnerableTimer > 0f)
+            {
+                _invulnerableTimer = Mathf.Max(0f, _invulnerableTimer - Time.deltaTime);
+            }
         }
 
         /// <summary>
@@ -37,13 +48,27 @@ namespace MonsterKnight.Combat
 
         public void ResetHealth()
         {
+            _invulnerableTimer = 0f;
             CurrentHp = maxHp;
             OnHealthChanged?.Invoke(CurrentHp, maxHp);
         }
 
+        /// <summary>
+        /// Blocks incoming damage for the given duration (keeps the longer timer if already invulnerable).
+        /// </summary>
+        public void SetInvulnerable(float duration)
+        {
+            if (duration <= 0f)
+            {
+                return;
+            }
+
+            _invulnerableTimer = Mathf.Max(_invulnerableTimer, duration);
+        }
+
         public void TakeDamage(float amount, Vector3 hitPoint)
         {
-            if (!IsAlive || amount <= 0f)
+            if (!IsAlive || IsInvulnerable || amount <= 0f)
             {
                 return;
             }
@@ -85,6 +110,16 @@ namespace MonsterKnight.Combat
                 CurrentHp = Mathf.Min(maxHp, CurrentHp + delta);
             }
 
+            OnHealthChanged?.Invoke(CurrentHp, maxHp);
+        }
+
+        /// <summary>
+        /// Restores HP to a fraction of max HP (e.g. 0.5f for Second Wind) without firing OnDamaged.
+        /// </summary>
+        public void RestoreToFraction(float fraction)
+        {
+            float clamped = Mathf.Clamp01(fraction);
+            CurrentHp = Mathf.Clamp(maxHp * clamped, 1f, maxHp);
             OnHealthChanged?.Invoke(CurrentHp, maxHp);
         }
     }
