@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using MonsterKnight.Upgrades;
 using UnityEngine;
 
@@ -27,7 +26,8 @@ namespace MonsterKnight.UI
         /// </summary>
         public event Action<UpgradeCardData> OnCardSelected;
 
-        private readonly List<UpgradeCardData> _shuffledPool = new List<UpgradeCardData>();
+        public bool IsVisible => panelRoot != null ? panelRoot.activeSelf : gameObject.activeSelf;
+
         private bool _selectionHandled;
 
         private void Awake()
@@ -64,7 +64,16 @@ namespace MonsterKnight.UI
         }
 
         /// <summary>
-        /// Picks up to 3 unique cards from <see cref="cardPool"/> and opens the draft panel.
+        /// Replaces the available card pool at runtime if needed.
+        /// </summary>
+        public void SetCardPool(UpgradeCardData[] pool)
+        {
+            cardPool = pool;
+        }
+
+        /// <summary>
+        /// Picks up to 3 unique cards from <see cref="cardPool"/> via <see cref="DraftCardSelector"/>
+        /// and opens the draft panel.
         /// </summary>
         public void ShowDraft()
         {
@@ -75,9 +84,10 @@ namespace MonsterKnight.UI
                 panelRoot.SetActive(true);
             }
 
-            List<UpgradeCardData> picks = PickUniqueCards(cardSlots != null ? cardSlots.Length : 0);
+            int slotCount = cardSlots != null ? cardSlots.Length : 0;
+            UpgradeCardData[] picks = DraftCardSelector.PickUniqueCards(cardPool, slotCount);
 
-            for (int i = 0; i < cardSlots.Length; i++)
+            for (int i = 0; i < slotCount; i++)
             {
                 UpgradeCardView slot = cardSlots[i];
                 if (slot == null)
@@ -85,7 +95,7 @@ namespace MonsterKnight.UI
                     continue;
                 }
 
-                if (i < picks.Count)
+                if (i < picks.Length)
                 {
                     slot.gameObject.SetActive(true);
                     slot.Bind(picks[i], HandleCardClicked);
@@ -106,37 +116,6 @@ namespace MonsterKnight.UI
             {
                 panelRoot.SetActive(false);
             }
-        }
-
-        private List<UpgradeCardData> PickUniqueCards(int count)
-        {
-            _shuffledPool.Clear();
-
-            if (cardPool != null)
-            {
-                for (int i = 0; i < cardPool.Length; i++)
-                {
-                    if (cardPool[i] != null && !_shuffledPool.Contains(cardPool[i]))
-                    {
-                        _shuffledPool.Add(cardPool[i]);
-                    }
-                }
-            }
-
-            // Fisher-Yates shuffle to guarantee unique picks without repeats.
-            for (int i = _shuffledPool.Count - 1; i > 0; i--)
-            {
-                int swapIndex = UnityEngine.Random.Range(0, i + 1);
-                (_shuffledPool[i], _shuffledPool[swapIndex]) = (_shuffledPool[swapIndex], _shuffledPool[i]);
-            }
-
-            int pickCount = Mathf.Min(count, _shuffledPool.Count);
-            if (_shuffledPool.Count > pickCount)
-            {
-                _shuffledPool.RemoveRange(pickCount, _shuffledPool.Count - pickCount);
-            }
-
-            return _shuffledPool;
         }
 
         private void HandleCardClicked(UpgradeCardData chosenCard)

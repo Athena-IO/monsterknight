@@ -21,6 +21,10 @@ namespace MonsterKnight.Enemies
         [Tooltip("Transforms where enemies spawn in round-robin order. Falls back to this object if empty.")]
         [SerializeField] private Transform[] spawnPoints;
 
+        [Header("Targeting")]
+        [Tooltip("Target passed to spawned EnemyChaseAI instances (e.g. local Knight_FP or test dummy).")]
+        [SerializeField] private Transform playerTarget;
+
         [Header("Single-Wave Fallback Test")]
         [SerializeField] private WaveConfig testWave;
 
@@ -35,9 +39,12 @@ namespace MonsterKnight.Enemies
         public event Action OnAllWavesCleared;
 
         private readonly List<GameObject> _spawnedEnemies = new List<GameObject>();
+        private readonly List<EnemyUnit> _subscribedUnits = new List<EnemyUnit>();
         private Coroutine _spawnRoutine;
         private int _currentWaveIndex = -1;
         private bool _waveActive;
+
+        public Transform PlayerTarget => playerTarget;
 
         /// <summary>
         /// True while the current wave is still spawning its enemy count.
@@ -88,19 +95,32 @@ namespace MonsterKnight.Enemies
             }
         }
 
+        private void OnDisable()
+        {
+            UnsubscribeAllUnits();
+        }
+
         private void Update()
         {
-            if (!_waveActive || IsSpawning)
-            {
-                return;
-            }
+            TryCompleteActiveWave();
+        }
 
-            if (AliveCount > 0)
-            {
-                return;
-            }
+        /// <summary>
+        /// Assigns the target chased by spawned enemies (and updates any currently alive enemies).
+        /// </summary>
+        public void SetPlayerTarget(Transform target)
+        {
+            playerTarget = target;
+            PruneDestroyedEnemies();
 
-            HandleActiveWaveCleared();
+            for (int i = 0; i < _spawnedEnemies.Count; i++)
+            {
+                GameObject enemy = _spawnedEnemies[i];
+                if (enemy != null && enemy.TryGetComponent(out EnemyChaseAI chaseAI))
+                {
+                    chaseAI.SetTarget(playerTarget);
+                }
+            }
         }
 
         /// <summary>
@@ -184,6 +204,8 @@ namespace MonsterKnight.Enemies
             IsSpawning = false;
             SpawnedCount = 0;
 
+            UnsubscribeAllUnits();
+
             for (int i = _spawnedEnemies.Count - 1; i >= 0; i--)
             {
                 if (_spawnedEnemies[i] != null)
@@ -233,6 +255,7 @@ namespace MonsterKnight.Enemies
                 GameObject enemy = Instantiate(wave.enemyPrefab, point.position, point.rotation);
                 _spawnedEnemies.Add(enemy);
                 SpawnedCount++;
+                RegisterSpawnedEnemy(enemy, wave.enemyStats);
 
                 if (i < wave.enemyCount - 1 && wave.spawnInterval > 0f)
                 {
@@ -242,6 +265,72 @@ namespace MonsterKnight.Enemies
 
             IsSpawning = false;
             _spawnRoutine = null;
+            TryCompleteActiveWave();
+        }
+
+        private void RegisterSpawnedEnemy(GameObject enemy, EnemyStats waveStats)
+        {
+            if (enemy == null)
+            {
+                return;
+            }
+
+            if (enemy.TryGetComponent(out EnemyUnit enemyUnit))
+            {
+                if (waveStats != null)
+                {
+                    enemyUnit.ApplyStats(waveStats);
+                }
+
+                enemyUnit.OnEnemyDied += HandleEnemyDied;
+                _subscribedUnits.Add(enemyUnit);
+            }
+
+            if (enemy.TryGetComponent(out EnemyChaseAI chaseAI))
+            {
+                chaseAI.SetTarget(playerTarget);
+            }
+        }
+
+        private void HandleEnemyDied(EnemyUnit deadUnit)
+        {
+            if (deadUnit != null)
+            {
+                deadUnit.OnEnemyDied -= HandleEnemyDied;
+                _subscribedUnits.Remove(deadUnit);
+                _spawnedEnemies.Remove(deadUnit.gameObject);
+            }
+
+            TryCompleteActiveWave();
+        }
+
+        private void TryCompleteActiveWave()
+        {
+            if (!_waveActive || IsSpawning)
+            {
+                return;
+            }
+
+            if (AliveCount > 0)
+            {
+                return;
+            }
+
+            HandleActiveWaveCleared();
+        }
+
+        private void UnsubscribeAllUnits()
+        {
+            for (int i = 0; i < _subscribedUnits.Count; i++)
+            {
+                EnemyUnit unit = _subscribedUnits[i];
+                if (unit != null)
+                {
+                    unit.OnEnemyDied -= HandleEnemyDied;
+                }
+            }
+
+            _subscribedUnits.Clear();
         }
 
         private Transform GetSpawnPoint(int spawnIndex)
@@ -281,11 +370,7 @@ namespace MonsterKnight.Enemies
             }
 
             GameObject target = _spawnedEnemies[0];
-            _spawnedEnemies.RemoveAt(0);
-            if (target != null)
-            {
-                Destroy(target);
-            }
+            KillEnemyForTest(target);
         }
 
         [ContextMenu("Test/Kill All Active NPCs")]
@@ -298,15 +383,27 @@ namespace MonsterKnight.Enemies
                 return;
             }
 
-            for (int i = _spawnedEnemies.Count - 1; i >= 0; i--)
+            List<GameObject> snapshot = new List<GameObject>(_spawnedEnemies);
+            for (int i = 0; i < snapshot.Count; i++)
             {
-                if (_spawnedEnemies[i] != null)
-                {
-                    Destroy(_spawnedEnemies[i]);
-                }
+                KillEnemyForTest(snapshot[i]);
+            }
+        }
+
+        private static void KillEnemyForTest(GameObject enemy)
+        {
+            if (enemy == null)
+            {
+                return;
             }
 
-            _spawnedEnemies.Clear();
+            if (enemy.TryGetComponent(out EnemyUnit unit) && unit.Health != null)
+            {
+                unit.Health.TakeDamage(unit.Health.MaxHp + 100f, enemy.transform.position);
+                return;
+            }
+
+            Destroy(enemy);
         }
 
         [ContextMenu("Test/Log Alive Count")]

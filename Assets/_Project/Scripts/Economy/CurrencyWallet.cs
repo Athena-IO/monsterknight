@@ -59,6 +59,29 @@ namespace MonsterKnight.Economy
         }
 
         /// <summary>
+        /// Deducts a fraction of unspent Classic Green cans (e.g. 0.25 on Second Wind death),
+        /// never dropping below zero, and returns the exact number of cans removed.
+        /// </summary>
+        public int ApplyDeathPenalty(float fraction)
+        {
+            if (ClassicCans <= 0 || fraction <= 0f)
+            {
+                return 0;
+            }
+
+            float clampedFraction = Mathf.Clamp01(fraction);
+            int penalty = Mathf.Clamp(Mathf.RoundToInt(ClassicCans * clampedFraction), 0, ClassicCans);
+            if (penalty <= 0)
+            {
+                return 0;
+            }
+
+            ClassicCans -= penalty;
+            OnChanged?.Invoke(ClassicCans);
+            return penalty;
+        }
+
+        /// <summary>
         /// Restores the wallet back to <see cref="startingCans"/> for a clean match restart.
         /// </summary>
         public void ResetWallet()
@@ -80,6 +103,13 @@ namespace MonsterKnight.Economy
         {
             bool spent = TrySpend(3);
             Debug.Log($"[CurrencyWallet] TrySpend(3) -> {spent} | ClassicCans = {ClassicCans}", this);
+        }
+
+        [ContextMenu("Test/Apply 25% Death Penalty")]
+        private void DebugApplyTwentyFivePercentPenalty()
+        {
+            int removed = ApplyDeathPenalty(0.25f);
+            Debug.Log($"[CurrencyWallet] ApplyDeathPenalty(0.25f) removed {removed} | ClassicCans = {ClassicCans}", this);
         }
 #endif
     }

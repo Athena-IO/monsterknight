@@ -105,7 +105,7 @@ namespace MonsterKnight.UI
                 reservedBadgeText.gameObject.SetActive(cardData.isReservedPlaceholder);
                 if (cardData.isReservedPlaceholder)
                 {
-                    reservedBadgeText.text = "RESERVED SLOT (PHASE 1 TEST)";
+                    reservedBadgeText.text = "+5 Classic Cans (Placeholder)";
                 }
             }
         }

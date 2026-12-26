@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Card_SpecialAbility
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Upgrades.UpgradeCardData
   cardTitle: Special Ability
-  description: Reserved special ability slot (Phase 1 test grants +5 Classic Cans).
-  valueDisplayText: TBD (+5 Cans Test)
+  description: Reserved special ability slot (+5 Classic Cans bonus).
+  valueDisplayText: +5 Classic Cans
   statType: 4
   upgradeAmount: 5
   isReservedPlaceholder: 1

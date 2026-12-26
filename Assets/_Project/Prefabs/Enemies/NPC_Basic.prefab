@@ -10,6 +10,12 @@ GameObject:
   m_Component:
   - component: {fileID: 200101}
   - component: {fileID: 200102}
+  - component: {fileID: 200103}
+  - component: {fileID: 200104}
+  - component: {fileID: 200105}
+  - component: {fileID: 200106}
+  - component: {fileID: 200107}
+  - component: {fileID: 200108}
   m_Layer: 6
   m_Name: NPC_Basic
   m_TagString: Untagged
@@ -57,6 +63,105 @@ CapsuleCollider:
   m_Height: 2
   m_Direction: 1
   m_Center: {x: 0, y: 1, z: 0}
+--- !u!114 &200103
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 200100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f7345d8ccb3ac894f900b81724dfd2ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Combat.HealthComponent
+  maxHp: 60
+--- !u!114 &200104
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 200100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f078c743c1cf2b845b480ad250cb32ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Combat.HitFlashFeedback
+  healthComponent: {fileID: 200103}
+  targetRenderers: []
+  flashColor: {r: 1, g: 1, b: 1, a: 1}
+  flashDuration: 0.08
+--- !u!114 &200105
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 200100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f2813b8f12b96ea41b1667507dde8ce3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Enemies.EnemyUnit
+  stats: {fileID: 11400000, guid: e521682d3bfeca641830490e064ed185, type: 2}
+  healthComponent: {fileID: 200103}
+  lootDropper: {fileID: 200108}
+--- !u!114 &200106
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 200100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cee32db24e3ccdc40bfb25d02ddbf3d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Enemies.EnemyChaseAI
+  enemyUnit: {fileID: 200105}
+  target: {fileID: 0}
+  turnSpeed: 12
+  snapToGround: 1
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 4294967231
+--- !u!114 &200107
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 200100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9f5e6fc33fa2a04c8c8233382963453, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Enemies.EnemyMeleeAttack
+  telegraphDuration: 0.35
+  recoveryDuration: 0.12
+  rangeTolerance: 0.05
+  visualRoot: {fileID: 200201}
+  visorTransform: {fileID: 200301}
+  telegraphScaleMultiplier: {x: 1.15, y: 0.9, z: 1.15}
+  telegraphVisorOffset: {x: 0, y: 0, z: 0.16}
+--- !u!114 &200108
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 200100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58cc4fb55e3a2494e85e038dab8dd297, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Economy.LootDropper
+  enemyStats: {fileID: 11400000, guid: e521682d3bfeca641830490e064ed185, type: 2}
+  canPickupPrefab: {fileID: 300100, guid: d39e906d168a229429afb5078770c2b2, type: 3}
+  dropHeightOffset: 0.6
+  scatterRadius: 0.6
+  autoSubscribeToHealth: 1
 --- !u!1 &200200
 GameObject:
   m_ObjectHideFlags: 0
