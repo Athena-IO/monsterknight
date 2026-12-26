@@ -582,6 +582,113 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 212353781}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &254087823
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 254087825}
+  - component: {fileID: 254087824}
+  - component: {fileID: 254087826}
+  - component: {fileID: 254087827}
+  m_Layer: 0
+  m_Name: MatchManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &254087824
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 254087823}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 683518456
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
+--- !u!4 &254087825
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 254087823}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &254087826
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 254087823}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a04bd3bfb767a554c851851e2584e0d4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Network.NetworkMatchManager
+  ShowTopMostFoldoutHeaderGroup: 1
+  requiredPlayers: 2
+  currentPhaseView: 0
+  winnerClientIdView: 18446744073709551615
+  isDrawView: 0
+  trackedPlayerCountView: 0
+--- !u!114 &254087827
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 254087823}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 62d444e539c59484d838bb2dfd7dbe79, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Network.PvPTeleportController
+  ShowTopMostFoldoutHeaderGroup: 1
+  matchManager: {fileID: 0}
+  pvpSpawnP1: {fileID: 0}
+  pvpSpawnP2: {fileID: 0}
+  pvpSpawnP1Path: Center_PvP_Arena/PvP_Spawn_P1
+  pvpSpawnP2Path: Center_PvP_Arena/PvP_Spawn_P2
+  pvpFallbackPosP1: {x: 0, y: 1, z: -8}
+  pvpFallbackPosP2: {x: 0, y: 1, z: 8}
+  pvpFallbackEulerP1: {x: 0, y: 0, z: 0}
+  pvpFallbackEulerP2: {x: 0, y: 180, z: 0}
+  waveSpawnP1: {fileID: 0}
+  waveSpawnP2: {fileID: 0}
+  waveSpawnP1Path: Arena_A/SpawnPoint_P1
+  waveSpawnP2Path: Arena_B/SpawnPoint_P2
+  waveFallbackPosP1: {x: -40, y: 1, z: 0}
+  waveFallbackPosP2: {x: 40, y: 1, z: 0}
 --- !u!1 &294254855
 GameObject:
   m_ObjectHideFlags: 0
@@ -2943,6 +3050,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 961821196673413973, guid: baa574212a06b0d4aac3e54978aac0d9, type: 3}
+      propertyPath: debugTestCard
+      value: 
+      objectReference: {fileID: 11400000, guid: 8515074f52f092b45bcce765ae4ec889, type: 2}
     - target: {fileID: 2646528096867100322, guid: baa574212a06b0d4aac3e54978aac0d9, type: 3}
       propertyPath: m_LocalPosition.x
       value: -40
@@ -3028,3 +3139,4 @@ SceneRoots:
   - {fileID: 3532886867386726509}
   - {fileID: 635944577}
   - {fileID: 793006184}
+  - {fileID: 254087825}
