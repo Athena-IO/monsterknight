@@ -16,17 +16,10 @@
 
 | مالک | تسک فعال فعلی | وضعیت |
 |---|---|---|
-<<<<<<< HEAD
-| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P3-T10` | `🟡 Waiting Approval (Pre-Gate)` *(فاز ۱ و ۲ + بلوک A1 تمام ✅)* |
-| **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: KM-P2-T11` | `🟡 Waiting Approval (Pre-Gate)` *(فاز ۱ تمام ✅ — فاز ۳ پس از `KM-P2-T14`)* |
-| **گیت ادغام فاز ۱ (Integration Gate)** | `SYNC-P1` | `⬜ Optional Quick Sync (پس از KM-P1-T20؛ قابل ادغام در SYNC-P2)` |
-| **گیت ادغام فاز ۲ (Integration Gate)** | `SYNC-P2` | `⬜ Locked (منتظر KM-P2-T14)` |
-=======
-| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P3-T03` | `🟡 Waiting Approval (Pre-Gate)` *(فاز ۱ و ۲ تمام ✅)* |
+| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P3-T18` | `🟡 Waiting Approval (Pre-Gate)` *(فاز ۱، ۲ + بلوک A1 و A2 تمام ✅)* |
 | **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: KM-P3-T05` | `🟡 Waiting Approval (Pre-Gate)` *(فاز ۱ و ۲ تمام ✅ — فاز ۳ شروع شد)* |
 | **گیت ادغام فاز ۱ (Integration Gate)** | `SYNC-P1` | `✅ Merged in SYNC-P2` |
 | **گیت ادغام فاز ۲ (Integration Gate)** | `SYNC-P2` | `🟡 Ready to Sync (AM & KM هر دو فاز ۲ را تمام کردند!)` |
->>>>>>> 29bccd4663691612e4007d78ce8c78eed36fca13
 | **گیت ادغام فاز ۳ (Alpha Complete Gate)** | `SYNC-P3` | `⬜ Locked (منتظر AM-P3-T20 و KM-P3-T22)` |
 
 ---
@@ -45,7 +38,7 @@
 
 ```mermaid
 flowchart LR
-    P1["Phase 1<br/>3D FPS Core + NGO Relay<br/>24 AM ✅ | 14/20 KM"] --> P2["Phase 2<br/>Upgrades, Dash, SecondWind, Waves & HUD<br/>14 AM + 14 KM + SYNC-P2"]
+    P1["Phase 1<br/>3D FPS Core + NGO Relay<br/>24 AM ✅ | 20 KM ✅"] --> P2["Phase 2<br/>Upgrades, Dash, SecondWind, Waves & HUD<br/>14 AM ✅ | 14 KM ✅ | SYNC-P2 🟡"]
     P2 --> P3["Phase 3 (Alpha)<br/>Pre-Duel Shop + 1v1 PvP + Rematch"]
     P3 --> P4["Phase 4 (Beta)<br/>Monster Can Art, Viewmodel & Balance"]
     P4 --> P5["Phase 5<br/>Abilities, Juice & Polish"]
@@ -85,10 +78,9 @@ flowchart LR
 
 ---
 
-## بخش اول — ادامه (Track A): گانت‌چارت امیرمهدی — **فاز ۲** (**۱۴ میکروتسک — آماده شروع فوری!**)
+## بخش اول — ادامه (Track A): گانت‌چارت امیرمهدی — **فاز ۲** (**۱۴ میکروتسک — ✅ تکمیل**)
 
-> کارت‌های کامل (همراه `Guide`، `SoD`، `DoD` و **`Acceptance Criteria`**): [PHASE_2_TASKS.md](./PHASE_2_TASKS.md)  
-> هیچ‌کدام از تسک‌های `AM-P2-T01` تا `AM-P2-T14` به تسک‌های باقی‌مانده کامران (`KM-P1-T15..T20`) وابسته نیستند!
+> کارت‌های کامل (همراه `Guide`، `SoD`، `DoD` و **`Acceptance Criteria`**): [PHASE_2_TASKS.md](./PHASE_2_TASKS.md)
 
 ### نمودار وابستگی خطی امیرمهدی فاز ۲ (`AM-P2-T01` → `AM-P2-T14`)
 
@@ -131,10 +123,10 @@ flowchart TD
 
 ---
 
-## بخش اول — ادامه (Track A): گانت‌چارت امیرمهدی — **فاز ۳ (Alpha)** (**۲۰ میکروتسک — آماده شروع فوری!**)
+## بخش اول — ادامه (Track A): گانت‌چارت امیرمهدی — **فاز ۳ (Alpha)** (**۲۰ میکروتسک — در حال اجرا**)
 
 > کارت‌های کامل (همراه `Guide`، `SoD`، `DoD` و **`Acceptance Criteria`**): [PHASE_3_TASKS.md](./PHASE_3_TASKS.md)  
-> هیچ‌کدام از تسک‌های `AM-P3-T01` تا `AM-P3-T20` به تسک‌های باقی‌مانده کامران (`KM-P2`) وابسته نیستند!
+> بلوک A1 (`T01..T09`) تکمیل شده ✅ و کامران هم فاز ۲ را تمام کرده و روی `KM-P3-T05` است.
 
 ### نمودار وابستگی خطی امیرمهدی فاز ۳ (`AM-P3-T01` → `AM-P3-T20`)
 
@@ -175,15 +167,15 @@ flowchart TD
 | 7 | `AM-P3-T07` | ساخت `NetworkPvPCombat.cs` (ثبت ضربه سروری در `MatchPhase.PvP`) | `AM-P3-T06` | `AM-P1-T19, AM-P3-T02..T06` | `AM-P3-T08` | **DoD:** بدون دوبار دمیج • **AC:** سرور برخورد و فاصله را تأیید و HP کم می‌کند | 10m | `Must` | `game-architecture-coding` | `✅ Done` |
 | 8 | `AM-P3-T08` | ساخت `NetworkDuelEndHandler.cs` (برنده/باخت/مساوی + آزاد کردن موس) | `AM-P3-T07` | `AM-P3-T02, T05, AM-P2-T14` | `AM-P3-T09` | **DoD:** حالت `Draw` هندل شده • **AC:** مرگ بازیکن → `MatchOver` | 7m | `Must` | `game-architecture-coding` | `✅ Done` |
 | 9 | `AM-P3-T09` | ساخت `NetworkRematchController.cs` (ریست کامل + بازگشت به `Arena_A`/`B`) | `AM-P3-T08` | `AM-P2-T01, T04, T12, AM-P3-T03, T08` | `AM-P3-T10` | **DoD:** ریست کامل تمام Stateها • **AC:** ۳× Rematch پشت‌سرهم سالم | 8m | `Must` | `game-qa-playtest` | `✅ Done` |
-| 10 | `AM-P3-T10` | افزودن اکشن `Block` (`Right Click`) به `PlayerInputActions` | `AM-P3-T09` | `AM-P1-T07` | `AM-P3-T11` | **DoD:** ۶ اکشن بدون تداخل • **AC:** GUID یکتا ذخیره شده | 3m | `Must` | `game-architecture-coding` | `🟡` |
-| 11 | `AM-P3-T11` | ساخت `MeleeComboState.cs` (کامبوی ۳ ضربه‌ای `1.0x → 1.0x → 1.4x`) | `AM-P3-T10` | `AM-P1-T19` | `AM-P3-T12` | **DoD:** ضریب‌ها در Inspector • **AC:** دمیج `20 → 20 → 28` | 8m | `Must` | `game-feel-juice` | `⬜` |
-| 12 | `AM-P3-T12` | ارتقای `SwordSwingFeedback.cs` به ۳ قوس متمایز کامبو | `AM-P3-T11` | `AM-P1-T20a, AM-P3-T11` | `AM-P3-T13` | **DoD:** بازگشت دقیق به استراحت • **AC:** ۳ انیمیشن متفاوت دیده می‌شود | 7m | `Must` | `game-feel-juice` | `⬜` |
-| 13 | `AM-P3-T13` | ساخت `PlayerBlockParry.cs` (`Block -75%` و `Parry 0.22s = 0% + Stagger`) | `AM-P3-T12` | `AM-P3-T10, AM-P2-T08` | `AM-P3-T14` | **DoD:** اعداد `SerializeField` • **AC:** هوک `Deflect` فایربال آماده | 10m | `Must` | `game-feel-juice` | `⬜` |
-| 14 | `AM-P3-T14` | اتصال `PlayerBlockParry` به `NetworkPvPCombat`, `SwordPivot` و `NetworkKnightOwner` | `AM-P3-T13` | `AM-P3-T07, T13` | `AM-P3-T15` | **DoD:** سینک `IsBlocking` روی سرور • **AC:** Parry حریف را `0.6s` متوقف می‌کند | 8m | `Must` | `game-architecture-coding` | `⬜` |
-| 15 | `AM-P3-T15` | ساخت `MeleeKnockback.cs` (پس زدن ایمن با چک دیوار روی ضربه و Heavy) | `AM-P3-T14` | `AM-P1-T19, AM-P3-T11` | `AM-P3-T16` | **DoD:** بیرون رفتن از دیوار غیرممکن • **AC:** ضربه Heavy `~2x` پس می‌زند | 6m | `Must` | `game-feel-juice` | `⬜` |
-| 16 | `AM-P3-T16` | ساخت `ImpactCameraJuice.cs` (لرزش میکرو + `Weapon Hitstop 35ms` محلی) | `AM-P3-T15` | `AM-P3-T11, T13` | `AM-P3-T17` | **DoD:** بدون `Time.timeScale = 0`! • **AC:** ضربه Heavy/Parry حس سنگین دارد | 7m | `Must` | `game-feel-juice` | `⬜` |
-| 17 | `AM-P3-T17` | ساخت `NetworkRemoteVisualSync.cs` (فلش آسیب / گارد / فلش طلایی Parry) | `AM-P3-T16` | `AM-P1-T20b, AM-P3-T07, T14` | `AM-P3-T18` | **DoD:** با `ClientRpc` سبک • **AC:** Parry برای مهاجم طلایی فلش می‌زند | 6m | `Must` | `game-feel-juice` | `⬜` |
-| 18 | `AM-P3-T18` | ساخت `PlayerColorIdentity.cs` (`P1` سبز `#44FF1A` vs `P2` آبی `#00B4FF`) | `AM-P3-T17` | `KM-P1-T05, AM-P1-T22a` | `AM-P3-T19` | **DoD:** از متریال‌های `STYLE_BIBLE` • **AC:** تفکیک فوری در PvP | 4m | `Must` | `game-level-ui-design` | `⬜` |
+| 10 | `AM-P3-T10` | افزودن اکشن `Block` (`Right Click`) به `PlayerInputActions` | `AM-P3-T09` | `AM-P1-T07` | `AM-P3-T11` | **DoD:** ۶ اکشن بدون تداخل • **AC:** GUID یکتا ذخیره شده | 3m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 11 | `AM-P3-T11` | ساخت `MeleeComboState.cs` (کامبوی ۳ ضربه‌ای `1.0x → 1.0x → 1.4x`) | `AM-P3-T10` | `AM-P1-T19` | `AM-P3-T12` | **DoD:** ضریب‌ها در Inspector • **AC:** دمیج `20 → 20 → 28` | 8m | `Must` | `game-feel-juice` | `✅ Done` |
+| 12 | `AM-P3-T12` | ارتقای `SwordSwingFeedback.cs` به ۳ قوس متمایز کامبو | `AM-P3-T11` | `AM-P1-T20a, AM-P3-T11` | `AM-P3-T13` | **DoD:** بازگشت دقیق به استراحت • **AC:** ۳ انیمیشن متفاوت دیده می‌شود | 7m | `Must` | `game-feel-juice` | `✅ Done` |
+| 13 | `AM-P3-T13` | ساخت `PlayerBlockParry.cs` (`Block -75%` و `Parry 0.22s = 0% + Stagger`) | `AM-P3-T12` | `AM-P3-T10, AM-P2-T08` | `AM-P3-T14` | **DoD:** اعداد `SerializeField` • **AC:** هوک `Deflect` فایربال آماده | 10m | `Must` | `game-feel-juice` | `✅ Done` |
+| 14 | `AM-P3-T14` | اتصال `PlayerBlockParry` به `NetworkPvPCombat`, `SwordPivot` و `NetworkKnightOwner` | `AM-P3-T13` | `AM-P3-T07, T13` | `AM-P3-T15` | **DoD:** سینک `IsBlocking` روی سرور • **AC:** Parry حریف را `0.6s` متوقف می‌کند | 8m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 15 | `AM-P3-T15` | ساخت `MeleeKnockback.cs` (پس زدن ایمن با چک دیوار روی ضربه و Heavy) | `AM-P3-T14` | `AM-P1-T19, AM-P3-T11` | `AM-P3-T16` | **DoD:** بیرون رفتن از دیوار غیرممکن • **AC:** ضربه Heavy `~2x` پس می‌زند | 6m | `Must` | `game-feel-juice` | `✅ Done` |
+| 16 | `AM-P3-T16` | ساخت `ImpactCameraJuice.cs` (لرزش میکرو + `Weapon Hitstop 35ms` محلی) | `AM-P3-T15` | `AM-P3-T11, T13` | `AM-P3-T17` | **DoD:** بدون `Time.timeScale = 0`! • **AC:** ضربه Heavy/Parry حس سنگین دارد | 7m | `Must` | `game-feel-juice` | `✅ Done` |
+| 17 | `AM-P3-T17` | ساخت `NetworkRemoteVisualSync.cs` (فلش آسیب / گارد / فلش طلایی Parry) | `AM-P3-T16` | `AM-P1-T20b, AM-P3-T07, T14` | `AM-P3-T18` | **DoD:** با `ClientRpc` سبک • **AC:** Parry برای مهاجم طلایی فلش می‌زند | 6m | `Must` | `game-feel-juice` | `✅ Done` |
+| 18 | `AM-P3-T18` | ساخت `PlayerColorIdentity.cs` (`P1` سبز `#44FF1A` vs `P2` آبی `#00B4FF`) | `AM-P3-T17` | `KM-P1-T05, AM-P1-T22a` | `AM-P3-T19` | **DoD:** از متریال‌های `STYLE_BIBLE` • **AC:** تفکیک فوری در PvP | 4m | `Must` | `game-level-ui-design` | `🟡` |
 | 19 | `AM-P3-T19` | ساخت `WaitingRoomDummy.cs` (دامی تمرینی نامیرا در زمان `WaitingForOpponent`) | `AM-P3-T18` | `AM-P1-T18, AM-P3-T02, KM-P1-T07` | `AM-P3-T20` | **DoD:** در `Waves`/`PvP` مخفی • **AC:** هنگام انتظار کامبو تمرین می‌شود | 5m | `Should` | `game-level-ui-design` | `⬜` |
 | 20 | `AM-P3-T20` | تست نهایی آنلاین ۲ نفره فاز ۳ (`Track A`: Combo + Parry + PvP + `3× Rematch`) | `AM-P3-T19` | `AM-P3-T01..T19` | `SYNC-P3` | **DoD:** بدون `P0`/`P1` • **AC:** Editor + Build دوئل کامل آنلاین می‌زنند | 15m | `Must` | `game-qa-playtest` | `⬜` |
 
@@ -216,10 +208,9 @@ flowchart TD
 
 ---
 
-## بخش دوم — ادامه (Track B): گانت‌چارت کامران — **فاز ۲** (**۱۴ میکروتسک — پیوسته پس از `KM-P1-T20`**)
+## بخش دوم — ادامه (Track B): گانت‌چارت کامران — **فاز ۲** (**۱۴ میکروتسک — ✅ تکمیل**)
 
-> کارت‌های کامل (همراه `Guide`، `SoD`، `DoD` و **`Acceptance Criteria`**): [PHASE_2_TASKS.md](./PHASE_2_TASKS.md)  
-> وقتی کامران `KM-P1-T20` را تمام کند، بدون هیچ وقفه‌ای مستقیم **`KM-P2-T01`** را شروع می‌کند.
+> کارت‌های کامل (همراه `Guide`، `SoD`، `DoD` و **`Acceptance Criteria`**): [PHASE_2_TASKS.md](./PHASE_2_TASKS.md)
 
 ### نمودار وابستگی خطی کامران فاز ۲ (`KM-P1-T20` → `KM-P2-T01` → `KM-P2-T14`)
 
@@ -331,8 +322,8 @@ flowchart TD
 
 | ID | مالک | تسک | Depends On | Unlocks | DoD / AC (خلاصه) | تخمین | اسکیل | وضعیت |
 |---|---|---|---|---|---|---|---|---|
-| `SYNC-P1` | **امیرمهدی + کامران** | *(اختیاری اگر جدا خواستی)* ادغام سریع فاز ۱ پس از `KM-P1-T20` | `AM-P1-T01..T22b`, `KM-P1-T01..T20` | *(اختیاری)* | قابل ادغام مستقیم داخل `SYNC-P2` تا کار امیرمهدی متوقف نشود | 15m | `game-critical-review` | `⬜ Optional` |
-| `SYNC-P2` | **امیرمهدی + کامران** | اتصال کامل Track A + Track B فاز ۲ در `Main_Game.unity` + نقد `Keep / Fix / Cut` | `AM-P2-T01..T14`, `KM-P2-T01..T14` | *(Alpha)* | **AC:** دو بازیکن آنلاین همزمان ۳ ویو مستقل می‌زنند، قوطی/آپگرید می‌گیرند، `Second Wind` کار می‌کند و `Opponent: Wave X/3` زنده است | 25m | `game-critical-review` | `⬜ Locked` |
+| `SYNC-P1` | **امیرمهدی + کامران** | *(اختیاری اگر جدا خواستی)* ادغام سریع فاز ۱ پس از `KM-P1-T20` | `AM-P1-T01..T22b`, `KM-P1-T01..T20` | *(اختیاری)* | قابل ادغام مستقیم داخل `SYNC-P2` تا کار امیرمهدی متوقف نشود | 15m | `game-critical-review` | `✅ Merged in SYNC-P2` |
+| `SYNC-P2` | **امیرمهدی + کامران** | اتصال کامل Track A + Track B فاز ۲ در `Main_Game.unity` + نقد `Keep / Fix / Cut` | `AM-P2-T01..T14`, `KM-P2-T01..T14` | *(Alpha)* | **AC:** دو بازیکن آنلاین همزمان ۳ ویو مستقل می‌زنند، قوطی/آپگرید می‌گیرند، `Second Wind` کار می‌کند و `Opponent: Wave X/3` زنده است | 25m | `game-critical-review` | `🟡 Ready to Sync` |
 | `SYNC-P3` | **امیرمهدی + کامران** | ادغام کامل **Alpha** در `Main_Game.unity` (حذف `NetworkTestUI`، اتصال منو+لابی+شاپ+دوئل+۳ دشمن) + نقد `Keep / Fix / Cut` | `AM-P3-T01..T20`, `KM-P3-T01..T22` | `Phase 4 (Beta)` | **AC:** چرخه کامل آنلاین ۲ PC (`Menu → Lobby → Waves → Shop → PvP → Winner → 3× Rematch`) بدون باگ `P0/P1` | 30m | `game-critical-review` | `⬜ Locked` |
 
 ---
@@ -341,7 +332,7 @@ flowchart TD
 
 | فاز | عنوان | سهم امیرمهدی (Track A) | سهم کامران (Track B) | وضعیت |
 |---|---|---|---|---|
-| **Phase 3 (Alpha)** | Pre-Duel Shop + 1v1 PvP + Combat Upgrade + 3 Enemy Types | ۲۰ میکروتسک (`AM-P3-T01..T20`): هسته آنلاین PvP + `3-Hit Combo` + `Block/Parry` + `Juice` | ۲۲ میکروتسک (`KM-P3-T01..T22`): منوی اصلی + لابی + شاپ + HUD دوئل + `Ranged`/`Horseman` | `🔵 Active (AM: T10)` |
+| **Phase 3 (Alpha)** | Pre-Duel Shop + 1v1 PvP + Combat Upgrade + 3 Enemy Types | ۲۰ میکروتسک (`AM-P3-T01..T20`): هسته آنلاین PvP + `3-Hit Combo` + `Block/Parry` + `Juice` | ۲۲ میکروتسک (`KM-P3-T01..T22`): منوی اصلی + لابی + شاپ + HUD دوئل + `Ranged`/`Horseman` | `🔵 Active (AM: T18 \| KM: T05)` |
 | **Phase 4 (Beta)** | Monster Assets, Viewmodel & Balance | مدل دست/شمشیر اول شخص، انیمیشن ضربه/دش، بالانس TTK PvP | مدل سه‌بعدی قوطی‌های مانستر، کارت‌ها، SFX/موسیقی، `CREDITS.md`، جدول بالانس | `⬜ Locked` |
 | **Phase 5** | Abilities, Juice & UI/UX Polish | پیاده‌سازی ابیلیتی‌های خاص، Hitstop، لرزش دوربین | آموزش بدون متن، Signposting، افکت Pickup و پولیش UI | `⬜ Locked` |
 | **Phase 6** | Online QA, Freeze & PC Build | Feature Freeze، تست ۲ PC واقعی روی اینترنت با Relay، بیلد نهایی Windows | چک‌لیست QA کور (P0–P3)، بالانس نهایی و پکیج ارائه | `⬜ Locked` |
@@ -409,6 +400,15 @@ flowchart TD
 | `2026-12-26` | `AM-P3-T07` (NetworkPvPCombat) | `Keep` | فیلتر `ShouldApplyLocalDamage` در `MeleeAttack.cs` (بدون وابستگی به NGO) و `NetworkPvPCombat.cs` روی `Knight_FP.prefab` ذخیره و DoD تأیید شد. |
 | `2026-12-26` | `AM-P3-T08` (NetworkDuelEndHandler) | `Keep` | `Assets/_Project/Scripts/Network/NetworkDuelEndHandler.cs` (تشخیص برنده/باخت/Draw در `LateUpdate` + `EnterUiMode(true)`) روی `MatchManager` اضافه و DoD تأیید شد. |
 | `2026-12-26` | `AM-P3-T09` (NetworkRematchController) | `Keep` | **پایان کامل بلوک A1 (`T01..T09`)!** `NetworkRematchController.cs` (ریست کامل `RuntimeStats`، `100/100 HP`، کارت‌ها، `Progress`، `SecondWind`، بازگشت به آرنای موج و فاز `Waves`) روی `MatchManager` تأیید شد. |
+| `2026-12-26` | `PLAN_GANTT Conflict Fix` | `Fix` | کانفلیکت Git در خطوط `19–29` فایل `PLAN_GANTT.md` بدون حذف هیچ تسکی برطرف شد (`AM-P3-T10`, `KM-P3-T05`, `SYNC-P1 ✅`, `SYNC-P2 🟡`). |
+| `2026-12-26` | `AM-P3-T10` (Block Input Action) | `Keep` | اکشن `Block` (`<Mouse>/rightButton`, GUID یکتا) به `PlayerInputActions.inputactions` اضافه و تأیید شد (۶ اکشن سالم). |
+| `2026-12-26` | `AM-P3-T11` (MeleeComboState) | `Keep` | `MeleeComboState.cs` (`1.0x → 1.0x → 1.4x`, `comboResetTime = 0.9s`) و اتصال اختیاری در `MeleeAttack.cs` روی `Knight_FP.prefab` تأیید شد. |
+| `2026-12-26` | `AM-P3-T12` (3-Arc Sword Swing) | `Keep` | `SwordSwingFeedback.cs` به ۳ قوس متمایز (`Right→Left`, `Left→Right Back-Slash`, `Heavy Overhead Slam`) ارتقا یافت و DoD تأیید شد. |
+| `2026-12-27` | `AM-P3-T13` (PlayerBlockParry) | `Keep` | `PlayerBlockParry.cs` (`Block -75%`, `Parry 0.22s = 0%`, ضداسپم `0.35s`, هوک `OnParryActiveChanged`) روی `Knight_FP.prefab` تأیید شد. |
+| `2026-12-27` | `AM-P3-T14` (Wire Net Block/Parry) | `Keep` | `NetworkPvPCombat` (`SyncedIsBlocking` + `Parry` + `ApplyStaggerRpc 0.6s`)، `MeleeAttack` (گارد `IsBlocking`/`IsStaggered`)، `SwordSwingFeedback` (ژست گارد افقی) و `NetworkKnightOwner` تأیید شدند. |
+| `2026-12-27` | `AM-P3-T15` (MeleeKnockback) | `Keep` | `MeleeKnockback.cs` (پس زدن ایمن `0.9m` عادی / `1.8m` Heavy با چک دیوار و سینک PvP روی `IsOwner`) روی `Knight_FP.prefab` تأیید شد. |
+| `2026-12-27` | `AM-P3-T16` (ImpactCameraJuice) | `Keep` | **پایان کامل بلوک A2 (`T10..T16`)!** `ImpactCameraJuice.cs` (لرزش میکرو متناسب روی `PlayerCamera.localPosition` + `Weapon Hitstop 35ms/45ms` محلی بدون `Time.timeScale = 0`) تأیید شد. |
+| `2026-12-27` | `AM-P3-T17` (NetworkRemoteVisualSync) | `Keep` | `NetworkRemoteVisualSync.cs` (فلش قرمز/آبی/طلایی Parry `#FFB800` + تنت گارد از `SyncedIsBlocking` با `MaterialPropertyBlock`) روی `Knight_FP.prefab` تأیید شد. |
 | `2026-12-25` | `KM-P1-T16..T20` (Track B Phase 1 End) | `Keep` | **پایان کامل Phase 1 شاخه کامران (`Track B` — ۲۰/۲۰):** `LootDropper`، `UI_Sandbox` + `UpgradeCardView`، `DraftPanelUI`، و `WaveSpawner` (حلقه ۱→۲→۳ + ایونت‌ها) همگی تأیید شدند. |
 | `2026-12-26` | `KM-P2-T01` (Health + Flash on NPCs) | `Keep` | کامپوننت‌های `HealthComponent` (`100`/`60`) و `HitFlashFeedback` (`80ms` سفید) روی `TrainingDummy.prefab` و `NPC_Basic.prefab` وصل و تأیید شدند. |
 | `2026-12-26` | `KM-P2-T02` (EnemyUnit) | `Keep` | `EnemyUnit.cs` (`ApplyStats`, `OnEnemyDied`, اتصال `HealthComponent` و `LootDropper`) ساخته و با تست ۳ ضربه‌ای روی `NPC_Basic` تأیید شد. |

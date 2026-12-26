@@ -18,6 +18,7 @@ namespace MonsterKnight.Network
         [SerializeField] private FirstPersonMotor firstPersonMotor;
         [SerializeField] private PlayerDash playerDash;
         [SerializeField] private MeleeAttack meleeAttack;
+        [SerializeField] private PlayerBlockParry playerBlockParry;
         [SerializeField] private SwordSwingFeedback swordSwingFeedback;
         [SerializeField] private CursorController cursorController;
         [SerializeField] private SecondWindRespawn secondWindRespawn;
@@ -80,6 +81,11 @@ namespace MonsterKnight.Network
                 meleeAttack = GetComponent<MeleeAttack>();
             }
 
+            if (playerBlockParry == null)
+            {
+                playerBlockParry = GetComponent<PlayerBlockParry>();
+            }
+
             if (swordSwingFeedback == null)
             {
                 swordSwingFeedback = GetComponent<SwordSwingFeedback>();
@@ -127,6 +133,11 @@ namespace MonsterKnight.Network
             if (meleeAttack != null)
             {
                 meleeAttack.enabled = isLocalOwner;
+            }
+
+            if (playerBlockParry != null)
+            {
+                playerBlockParry.enabled = isLocalOwner;
             }
 
             if (swordSwingFeedback != null)

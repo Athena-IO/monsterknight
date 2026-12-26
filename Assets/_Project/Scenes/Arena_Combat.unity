@@ -595,6 +595,8 @@ GameObject:
   - component: {fileID: 254087826}
   - component: {fileID: 254087827}
   - component: {fileID: 254087828}
+  - component: {fileID: 254087829}
+  - component: {fileID: 254087830}
   m_Layer: 0
   m_Name: MatchManager
   m_TagString: Untagged
@@ -707,6 +709,44 @@ MonoBehaviour:
   countdownSeconds: 3
   isCountingDownView: 0
   secondsRemainingView: -1
+--- !u!114 &254087829
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 254087823}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5143e147b8862f4ea9445c5f76323e7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Network.NetworkDuelEndHandler
+  ShowTopMostFoldoutHeaderGroup: 1
+  matchManager: {fileID: 0}
+  trackedPlayersView: 0
+  duelEndedFiredView: 0
+  lastWinnerClientIdView: 18446744073709551615
+  lastIsDrawView: 0
+--- !u!114 &254087830
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 254087823}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 199e08c782738ef42a153a03a7eff1b2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Network.NetworkRematchController
+  ShowTopMostFoldoutHeaderGroup: 1
+  matchManager: {fileID: 0}
+  teleportController: {fileID: 0}
+  duelCountdown: {fileID: 0}
+  duelEndHandler: {fileID: 0}
+  requireAllPlayersVote: 1
+  rematchVotesView: 0
+  rematchCountView: 0
 --- !u!1 &294254855
 GameObject:
   m_ObjectHideFlags: 0
@@ -3072,6 +3112,10 @@ PrefabInstance:
       propertyPath: debugTestCard
       value: 
       objectReference: {fileID: 11400000, guid: 8515074f52f092b45bcce765ae4ec889, type: 2}
+    - target: {fileID: 1105140464888977102, guid: baa574212a06b0d4aac3e54978aac0d9, type: 3}
+      propertyPath: healthComponent
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 2646528096867100322, guid: baa574212a06b0d4aac3e54978aac0d9, type: 3}
       propertyPath: m_LocalPosition.x
       value: -40

@@ -23,6 +23,10 @@ namespace MonsterKnight.Combat
         [Header("References")]
         [SerializeField] private Transform attackOrigin;
         [SerializeField] private CursorController cursorController;
+        [Tooltip("Optional 3-hit combo state. Falls back to a single 1.0x swing if unset.")]
+        [SerializeField] private MeleeComboState comboState;
+        [Tooltip("Optional block/parry state. Blocks attacks while guarding or staggered.")]
+        [SerializeField] private PlayerBlockParry blockParry;
 
         [Header("Hitbox Settings")]
         [Tooltip("Width (X) and height (Y) of the forward melee box. Depth (Z) comes from PlayerStats.attackRange.")]
@@ -37,6 +41,7 @@ namespace MonsterKnight.Combat
         private readonly HashSet<IDamageable> _hitTargetsThisSwing = new HashSet<IDamageable>();
         private float _cooldownTimer;
         private float _bufferTimer;
+        private float _staggerTimer;
 
         public event Action OnAttackStarted;
         public event Action<IDamageable, Vector3> OnHitTarget;
@@ -46,6 +51,11 @@ namespace MonsterKnight.Combat
         /// OnHitTarget still fires so network handlers and feedback hooks can react.
         /// </summary>
         public Func<IDamageable, bool> ShouldApplyLocalDamage;
+
+        public int LastSwingStep { get; private set; }
+        public float LastDamageMultiplier { get; private set; } = 1f;
+        public bool LastSwingWasHeavy { get; private set; }
+        public bool IsStaggered => _staggerTimer > 0f;
 
         private bool HasStats => runtimeStats != null || stats != null;
         private float CurrentDamage => runtimeStats != null ? runtimeStats.AttackDamage : stats.attackDamage;
@@ -57,6 +67,16 @@ namespace MonsterKnight.Combat
             if (runtimeStats == null)
             {
                 runtimeStats = GetComponent<RuntimePlayerStats>();
+            }
+
+            if (comboState == null)
+            {
+                comboState = GetComponent<MeleeComboState>();
+            }
+
+            if (blockParry == null)
+            {
+                blockParry = GetComponent<PlayerBlockParry>();
             }
         }
 
@@ -80,6 +100,11 @@ namespace MonsterKnight.Combat
 
         private void Update()
         {
+            if (_staggerTimer > 0f)
+            {
+                _staggerTimer = Mathf.Max(0f, _staggerTimer - Time.deltaTime);
+            }
+
             if (_cooldownTimer > 0f)
             {
                 _cooldownTimer -= Time.deltaTime;
@@ -94,6 +119,24 @@ namespace MonsterKnight.Combat
                     _bufferTimer = 0f;
                     PerformAttack();
                 }
+            }
+        }
+
+        /// <summary>
+        /// Interrupts attacking and resets combo for the given duration (e.g., when parried in PvP).
+        /// </summary>
+        public void ApplyStagger(float duration)
+        {
+            if (duration <= 0f)
+            {
+                return;
+            }
+
+            _staggerTimer = Mathf.Max(_staggerTimer, duration);
+            _bufferTimer = 0f;
+            if (comboState != null)
+            {
+                comboState.ResetCombo();
             }
         }
 
@@ -116,14 +159,32 @@ namespace MonsterKnight.Combat
 
         private bool CanAttack()
         {
+            bool isBlocking = blockParry != null && blockParry.IsBlocking;
             return HasStats &&
                    attackOrigin != null &&
+                   !IsStaggered &&
+                   !isBlocking &&
                    (cursorController == null || cursorController.IsGameplayInputActive);
         }
 
         private void PerformAttack()
         {
             _cooldownTimer = CurrentInterval;
+
+            int stepIndex = 0;
+            float damageMultiplier = 1f;
+            bool isHeavy = false;
+
+            if (comboState != null)
+            {
+                comboState.ConsumeNextSwing(out stepIndex, out damageMultiplier, out isHeavy);
+            }
+
+            LastSwingStep = stepIndex;
+            LastDamageMultiplier = damageMultiplier;
+            LastSwingWasHeavy = isHeavy;
+
+            float finalDamage = CurrentDamage * damageMultiplier;
             OnAttackStarted?.Invoke();
 
             float range = CurrentRange;
@@ -160,7 +221,7 @@ namespace MonsterKnight.Combat
                 Vector3 hitPoint = hit.ClosestPoint(attackOrigin.position);
                 if (ShouldApplyLocalDamage == null || ShouldApplyLocalDamage(damageable))
                 {
-                    damageable.TakeDamage(CurrentDamage, hitPoint);
+                    damageable.TakeDamage(finalDamage, hitPoint);
                 }
 
                 OnHitTarget?.Invoke(damageable, hitPoint);

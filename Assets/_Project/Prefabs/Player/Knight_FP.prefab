@@ -411,6 +411,11 @@ GameObject:
   - component: {fileID: 1105140464888977102}
   - component: {fileID: 1367102598263328768}
   - component: {fileID: 5256251038858674096}
+  - component: {fileID: 6558504633503955884}
+  - component: {fileID: 4264159245226209604}
+  - component: {fileID: 6117972540184154750}
+  - component: {fileID: -556879965255258486}
+  - component: {fileID: 8130738916104927596}
   m_Layer: 0
   m_Name: Knight_FP
   m_TagString: Untagged
@@ -550,6 +555,8 @@ MonoBehaviour:
   runtimeStats: {fileID: 8161504588772668237}
   attackOrigin: {fileID: 345854868035284624}
   cursorController: {fileID: 7379086563792611688}
+  comboState: {fileID: 0}
+  blockParry: {fileID: 0}
   hitboxCrossSection: {x: 1.2, y: 1}
   hitLayers:
     serializedVersion: 2
@@ -568,12 +575,31 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Combat.SwordSwingFeedback
   meleeAttack: {fileID: 5200128342889729816}
+  comboState: {fileID: 0}
+  blockParry: {fileID: 0}
   swordPivot: {fileID: 6286014373946525831}
-  anticipationOffset: {x: -20, y: 18, z: -10}
-  slashOffset: {x: 68, y: -42, z: 22}
-  anticipationDuration: 0.06
-  slashDuration: 0.08
-  recoveryDuration: 0.22
+  guardPositionOffset: {x: -0.22, y: 0.08, z: -0.05}
+  guardRotationOffset: {x: -25, y: -58, z: 68}
+  guardBlendSpeed: 14
+  comboArcs:
+  - label: Slash 1 (Right -> Left)
+    anticipationOffset: {x: -20, y: 22, z: -14}
+    slashOffset: {x: 58, y: -48, z: 28}
+    anticipationDuration: 0.06
+    slashDuration: 0.08
+    recoveryDuration: 0.22
+  - label: Slash 2 (Left -> Right Back-Slash)
+    anticipationOffset: {x: -10, y: -52, z: 26}
+    slashOffset: {x: 45, y: 28, z: -22}
+    anticipationDuration: 0.06
+    slashDuration: 0.08
+    recoveryDuration: 0.22
+  - label: Heavy Finisher (Top -> Bottom)
+    anticipationOffset: {x: -62, y: -10, z: 0}
+    slashOffset: {x: 82, y: -16, z: 4}
+    anticipationDuration: 0.11
+    slashDuration: 0.065
+    recoveryDuration: 0.3
 --- !u!114 &6754354757586936183
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -652,6 +678,7 @@ MonoBehaviour:
   firstPersonMotor: {fileID: 0}
   playerDash: {fileID: 0}
   meleeAttack: {fileID: 0}
+  playerBlockParry: {fileID: 0}
   swordSwingFeedback: {fileID: 0}
   cursorController: {fileID: 0}
   secondWindRespawn: {fileID: 0}
@@ -844,11 +871,137 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Network.NetworkPvPCombat
   ShowTopMostFoldoutHeaderGroup: 1
   meleeAttack: {fileID: 0}
+  blockParry: {fileID: 0}
   healthComponent: {fileID: 0}
   runtimeStats: {fileID: 0}
   statsSync: {fileID: 0}
   lagRangeBuffer: 1.5
   fallbackAttackRange: 2.4
+  parryLatencyGrace: 0.05
+  fallbackParryCooldown: 0.35
+  syncedIsBlockingView: 0
   confirmedHitsCountView: 0
   lastHitDamageView: 0
+  lastDefenseResultView: None
   lastVictimClientIdView: 18446744073709551615
+--- !u!114 &6558504633503955884
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8749915244036995861}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ad6651c486fb3643b2b38f51373ec77, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Combat.MeleeComboState
+  comboMultipliers:
+  - 1
+  - 1
+  - 1.4
+  comboResetTime: 0.9
+  lastStepView: 0
+  lastMultiplierView: 1
+  lastIsHeavyView: 0
+--- !u!114 &4264159245226209604
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8749915244036995861}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbf271aa140f63942bcd2ce52a610d9f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Combat.PlayerBlockParry
+  blockAction: {fileID: -1795284839219912914, guid: 7610dd9ea93fc5f48bc312f78683f69f, type: 3}
+  cursorController: {fileID: 0}
+  blockDamageMultiplier: 0.25
+  parryWindow: 0.22
+  parryCooldown: 0.35
+  staggerDuration: 0.6
+  blockMoveSpeedMultiplier: 0.6
+  isBlockingView: 0
+  isParryActiveView: 0
+  lastEvaluatedDamageView: 0
+  lastResultView: None
+--- !u!114 &6117972540184154750
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8749915244036995861}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: df8d9d7228e9a60499e1704b4b052ff5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Combat.MeleeKnockback
+  ShowTopMostFoldoutHeaderGroup: 1
+  meleeAttack: {fileID: 0}
+  pvpCombat: {fileID: 0}
+  normalKnockbackDistance: 0.9
+  heavyKnockbackDistance: 1.8
+  knockbackDuration: 0.12
+  wallLayers:
+    serializedVersion: 2
+    m_Bits: 1
+  wallClearance: 0.6
+  lastKnockbackDistanceView: 0
+  lastWasHeavyView: 0
+--- !u!114 &-556879965255258486
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8749915244036995861}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5aafcce2c5d59c4b82d8455435f48a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Combat.ImpactCameraJuice
+  cameraTransform: {fileID: 8973024810663089975}
+  meleeAttack: {fileID: 0}
+  healthComponent: {fileID: 0}
+  blockParry: {fileID: 0}
+  swordSwingFeedback: {fileID: 0}
+  shakeEnabled: 1
+  shakeScale: 1
+  lightHitShake: 0.025
+  lightHitDuration: 0.07
+  heavyHitShake: 0.06
+  heavyHitDuration: 0.12
+  hurtShake: 0.05
+  hurtDuration: 0.1
+  parryShake: 0.085
+  parryDuration: 0.14
+  heavyWeaponHitstop: 0.035
+  parryWeaponHitstop: 0.045
+  lastJuiceEventView: None
+--- !u!114 &8130738916104927596
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8749915244036995861}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7563121ebf0709744a0a160d7e5a5abf, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Network.NetworkRemoteVisualSync
+  ShowTopMostFoldoutHeaderGroup: 1
+  pvpCombat: {fileID: 0}
+  targetRenderers: []
+  hitFlashColor: {r: 1, g: 0.25, b: 0.25, a: 1}
+  blockFlashColor: {r: 0.58, g: 0.77, b: 0.99, a: 1}
+  parryFlashColor: {r: 1, g: 0.722, b: 0, a: 1}
+  guardTintColor: {r: 0.75, g: 0.85, b: 0.98, a: 1}
+  hitFlashDuration: 0.1
+  blockFlashDuration: 0.1
+  parryFlashDuration: 0.18
+  lastFlashView: None
+  isGuardTintActiveView: 0
