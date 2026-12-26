@@ -17,9 +17,9 @@
 | مالک | تسک فعال فعلی | وضعیت |
 |---|---|---|
 | **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P3-T03` | `🟡 Waiting Approval (Pre-Gate)` *(فاز ۱ و ۲ تمام ✅)* |
-| **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: KM-P2-T11` | `🟡 Waiting Approval (Pre-Gate)` *(فاز ۱ تمام ✅ — فاز ۳ پس از `KM-P2-T14`)* |
-| **گیت ادغام فاز ۱ (Integration Gate)** | `SYNC-P1` | `⬜ Optional Quick Sync (پس از KM-P1-T20؛ قابل ادغام در SYNC-P2)` |
-| **گیت ادغام فاز ۲ (Integration Gate)** | `SYNC-P2` | `⬜ Locked (منتظر KM-P2-T14)` |
+| **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: KM-P3-T05` | `🟡 Waiting Approval (Pre-Gate)` *(فاز ۱ و ۲ تمام ✅ — فاز ۳ شروع شد)* |
+| **گیت ادغام فاز ۱ (Integration Gate)** | `SYNC-P1` | `✅ Merged in SYNC-P2` |
+| **گیت ادغام فاز ۲ (Integration Gate)** | `SYNC-P2` | `🟡 Ready to Sync (AM & KM هر دو فاز ۲ را تمام کردند!)` |
 | **گیت ادغام فاز ۳ (Alpha Complete Gate)** | `SYNC-P3` | `⬜ Locked (منتظر AM-P3-T20 و KM-P3-T22)` |
 
 ---
@@ -249,10 +249,10 @@ flowchart TD
 | 8 | `KM-P2-T08` | اتصال مستقیم `WaveSpawner.cs` به `EnemyUnit.OnEnemyDied` و `playerTarget` | `KM-P2-T07` | `KM-P1-T20, KM-P2-T02, T05` | `KM-P2-T09` | **DoD:** حذف وابستگی به دکمه تست • **AC:** با مرگ ۳ دشمن `OnWaveCleared(1)` | 7m | `Must` | `game-architecture-coding` | `✅ Done` |
 | 9 | `KM-P2-T09` | ساخت `DraftCardSelector.cs` (انتخاب ۳ کارت غیرتکراری با `Fisher-Yates`) | `KM-P2-T08` | `KM-P1-T12` | `KM-P2-T10` | **DoD:** مستقل از UI • **AC:** در ۱۰۰ تست هیچ کارت تکراری نمی‌آید | 5m | `Must` | `game-stats-balance` | `✅ Done` |
 | 10 | `KM-P2-T10` | اتصال `DraftPanelUI.cs` به `DraftCardSelector` + بونوس `+5 Classic Cans` اسلات رزرو | `KM-P2-T09` | `KM-P1-T18, KM-P2-T09` | `KM-P2-T11` | **DoD:** برچسب واضح روی اسلات رزرو • **AC:** کلیک پنل را بسته و رویداد می‌دهد | 7m | `Must` | `game-level-ui-design` | `✅ Done` |
-| 11 | `KM-P2-T11` | ساخت `WaveDraftFlowController.cs` (`W1→D1→W2→D2→W3→D3→Complete`) | `KM-P2-T10` | `KM-P2-T08, KM-P2-T10` | `KM-P2-T12` | **DoD:** `ResetFlow()` تمیز • **AC:** بدون انتخاب کارت ویو بعدی شروع نمی‌شود | 8m | `Must` | `game-architecture-coding` | `🟡` |
-| 12 | `KM-P2-T12` | ساخت `WaveHudUI.cs` و Prefab HUD (`HP`, `Wave X/3`, `Cans`, `Opponent Wave`) | `KM-P2-T11` | `KM-P1-T17, AM-P1-T18, KM-P1-T15` | `KM-P2-T13` | **DoD:** سازگار با `720p` و `1080p` • **AC:** هر ۴ مقدار دقیق آپدیت می‌شوند | 10m | `Must` | `game-level-ui-design` | `⬜` |
-| 13 | `KM-P2-T13` | افزودن بنر شمارش معکوس `Second Wind` (`Respawning in 3...`) به `WaveHudUI` | `KM-P2-T12` | `KM-P2-T12, AM-P2-T09` | `KM-P2-T14` | **DoD:** در حالت عادی مخفی • **AC:** عدد صحیح رو به بالا (`CeilToInt`) نمایش داده می‌شود | 5m | `Must` | `game-level-ui-design` | `⬜` |
-| 14 | `KM-P2-T14` | تست کامل مستقل Track B (`Wave 1→2→3` + AI + دراپ + Draft + HUD) | `KM-P2-T13` | `KM-P2-T01..T13` | `KM-P3-T01, SYNC-P2` | **DoD:** بدون Soft-Lock و `NullRef` • **AC:** رسیدن سالم به `OnAllWavesCompleted` | 10m | `Must` | `game-qa-playtest` | `⬜` |
+| 11 | `KM-P2-T11` | ساخت `WaveDraftFlowController.cs` (`W1→D1→W2→D2→W3→D3→Complete`) | `KM-P2-T10` | `KM-P2-T08, KM-P2-T10` | `KM-P2-T12` | **DoD:** `ResetFlow()` تمیز • **AC:** بدون انتخاب کارت ویو بعدی شروع نمی‌شود | 8m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 12 | `KM-P2-T12` | ساخت `WaveHudUI.cs` و Prefab HUD (`HP`, `Wave X/3`, `Cans`, `Opponent Wave`) | `KM-P2-T11` | `KM-P1-T17, AM-P1-T18, KM-P1-T15` | `KM-P2-T13` | **DoD:** سازگار با `720p` و `1080p` • **AC:** هر ۴ مقدار دقیق آپدیت می‌شوند | 10m | `Must` | `game-level-ui-design` | `✅ Done` |
+| 13 | `KM-P2-T13` | افزودن بنر شمارش معکوس `Second Wind` (`Respawning in 3...`) به `WaveHudUI` | `KM-P2-T12` | `KM-P2-T12, AM-P2-T09` | `KM-P2-T14` | **DoD:** در حالت عادی مخفی • **AC:** عدد صحیح رو به بالا (`CeilToInt`) نمایش داده می‌شود | 5m | `Must` | `game-level-ui-design` | `✅ Done` |
+| 14 | `KM-P2-T14` | تست کامل مستقل Track B (`Wave 1→2→3` + AI + دراپ + Draft + HUD) | `KM-P2-T13` | `KM-P2-T01..T13` | `KM-P3-T01, SYNC-P2` | **DoD:** بدون Soft-Lock و `NullRef` • **AC:** رسیدن سالم به `OnAllWavesCompleted` | 10m | `Must` | `game-qa-playtest` | `✅ Done` |
 
 ---
 
@@ -295,11 +295,11 @@ flowchart TD
 
 | # | ID | میکروتسک (دقیقاً ۱ خروجی) | Prev | Depends On | Unlocks | DoD / AC (خلاصه) | تخمین | اولویت | اسکیل | وضعیت |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | `KM-P3-T01` | ساخت `ShopItemData.cs` (`ScriptableObject`) | `KM-P2-T14` | `KM-P1-T11` | `KM-P3-T02` | **DoD:** قابل ساخت از Create • **AC:** فیلد قیمت و سقف خرید کامل | 5m | `Must` | `game-stats-balance` | `⬜` |
-| 2 | `KM-P3-T02` | ساخت ۵ فایل آیتم شاپ در `Data/Shop/` طبق `GDD 3.D` | `KM-P3-T01` | `KM-P3-T01, KM-P1-T02` | `KM-P3-T03` | **DoD:** ۵ فایل آماده • **AC:** قیمت‌ها با `GDD` دقیقاً یکسان | 6m | `Must` | `game-stats-balance` | `⬜` |
-| 3 | `KM-P3-T03` | ساخت `ShopItemView.cs` و `ShopItemView.prefab` | `KM-P3-T02` | `KM-P3-T01` | `KM-P3-T04` | **DoD:** حالت `Affordable/SoldOut` • **AC:** وقتی پول کم است غیرفعال | 8m | `Must` | `game-level-ui-design` | `⬜` |
-| 4 | `KM-P3-T04` | ساخت `ShopPanelUI.cs` (۵ آیتم + موجودی + `READY FOR DUEL`) | `KM-P3-T03` | `KM-P3-T02, T03` | `KM-P3-T05` | **DoD:** رویدادهای خرید و Ready • **AC:** کلیک تمیز | 8m | `Must` | `game-level-ui-design` | `⬜` |
-| 5 | `KM-P3-T05` | ساخت `ShopTransactionController.cs` (خرید و تبدیل ارز) | `KM-P3-T04` | `KM-P1-T15, KM-P3-T04, AM-P2-T04` | `KM-P3-T06` | **DoD:** مستقل از UI • **AC:** خرید `Red 8` از `10` موجودی را `2` می‌کند | 7m | `Must` | `game-architecture-coding` | `⬜` |
+| 1 | `KM-P3-T01` | ساخت `ShopItemData.cs` (`ScriptableObject`) | `KM-P2-T14` | `KM-P1-T11` | `KM-P3-T02` | **DoD:** قابل ساخت از Create • **AC:** فیلد قیمت و سقف خرید کامل | 5m | `Must` | `game-stats-balance` | `✅ Done` |
+| 2 | `KM-P3-T02` | ساخت ۵ فایل آیتم شاپ در `Data/Shop/` طبق `GDD 3.D` | `KM-P3-T01` | `KM-P3-T01, KM-P1-T02` | `KM-P3-T03` | **DoD:** ۵ فایل آماده • **AC:** قیمت‌ها با `GDD` دقیقاً یکسان | 6m | `Must` | `game-stats-balance` | `✅ Done` |
+| 3 | `KM-P3-T03` | ساخت `ShopItemView.cs` و `ShopItemView.prefab` | `KM-P3-T02` | `KM-P3-T01` | `KM-P3-T04` | **DoD:** حالت `Affordable/SoldOut` • **AC:** وقتی پول کم است غیرفعال | 8m | `Must` | `game-level-ui-design` | `✅ Done` |
+| 4 | `KM-P3-T04` | ساخت `ShopPanelUI.cs` (۵ آیتم + موجودی + `READY FOR DUEL`) | `KM-P3-T03` | `KM-P3-T02, T03` | `KM-P3-T05` | **DoD:** رویدادهای خرید و Ready • **AC:** کلیک تمیز | 8m | `Must` | `game-level-ui-design` | `✅ Done` |
+| 5 | `KM-P3-T05` | ساخت `ShopTransactionController.cs` (خرید و تبدیل ارز) | `KM-P3-T04` | `KM-P1-T15, KM-P3-T04, AM-P2-T04` | `KM-P3-T06` | **DoD:** مستقل از UI • **AC:** خرید `Red 8` از `10` موجودی را `2` می‌کند | 7m | `Must` | `game-architecture-coding` | `🟡` |
 | 6 | `KM-P3-T06` | ساخت `WaitingForOpponentUI.cs` (وضعیت زنده حریف) | `KM-P3-T05` | `KM-P3-T04` | `KM-P3-T07` | **DoD:** دید FPS را نمی‌گیرد • **AC:** تغییر وضعیت حریف فوری نمایش داده می‌شود | 5m | `Must` | `game-level-ui-design` | `⬜` |
 | 7 | `KM-P3-T07` | ساخت `MainMenuUI.cs` (جایگزین نهایی `NetworkTestUI`) | `KM-P3-T06` | `KM-P1-T04, AM-P1-T21` | `KM-P3-T08` | **DoD:** بدون `OnGUI` • **AC:** محافظ کد خالی و دوبار کلیک | 10m | `Must` | `game-level-ui-design` | `⬜` |
 | 8 | `KM-P3-T08` | ساخت `LobbyRoomUI.cs` (`Join Code` + `Copy` + ۲ اسلات + `Start`) | `KM-P3-T07` | `KM-P3-T07` | `KM-P3-T09` | **DoD:** کپی در کلیپ‌بورد • **AC:** `Start` فقط با ۲ بازیکن فعال | 7m | `Must` | `game-level-ui-design` | `⬜` |
@@ -405,3 +405,11 @@ flowchart TD
 | `2026-12-26` | `KM-P2-T08` (WaveSpawner OnEnemyDied) | `Keep` | `WaveSpawner.cs` به `playerTarget`، `ApplyStats` و `EnemyUnit.OnEnemyDied` متصل شد و اسپاون ۳ دشمن، حرکت به سمت هدف و شروع موج بعدی پس از مرگ هر ۳ دشمن تأیید شد. |
 | `2026-12-26` | `KM-P2-T09` (DraftCardSelector) | `Keep` | `DraftCardSelector.cs` (انتخاب ۳ کارت غیرتکراری با `Fisher-Yates` و مستقل از UI) ساخته و با تست ۱۰۰ باره روی ۵ کارت واقعی تأیید شد. |
 | `2026-12-26` | `KM-P2-T10` (DraftPanelUI + Placeholder) | `Keep` | `DraftPanelUI.cs` به `DraftCardSelector` متصل شد، برچسب `+5 Classic Cans (Placeholder)` روی `UpgradeCardView`/`Card_SpecialAbility` تنظیم شد و چیدمان پنل در `UI_Sandbox.unity` با ۵ کارت تست و تأیید شد. |
+| `2026-12-26` | `KM-P2-T11` (WaveDraftFlowController) | `Keep` | `WaveDraftFlowController.cs` (ماشین وضعیت `W1→D1→W2→D2→W3→D3→OnAllWavesCompleted` + `OnDraftOpened`/`OnDraftClosed` + `ResetFlow`) ساخته و کل چرخه در `UI_Sandbox.unity` تأیید شد. |
+| `2026-12-26` | `KM-P2-T12` (WaveHudUI + Prefab) | `Keep` | `WaveHudUI.cs` و `WaveHudUI.prefab` (`HP`، `Wave X/3`، `Cans` و `Opponent Wave`) ساخته، در `UI_Sandbox.unity` چیدمانشان در `720p`/`1080p` بررسی و با تست نمونه AC تأیید شد. |
+| `2026-12-26` | `KM-P2-T13` (Second Wind Banner) | `Keep` | بنر نیمه‌شفاف `RespawnBannerPanel` (`Respawning in 3...` + `-25% Cans`) و متدهای `ShowRespawnCountdown`/`HideRespawnCountdown` به `WaveHudUI` اضافه و تأیید شدند. |
+| `2026-12-26` | `KM-P2-T14` (Track B Phase 2 End) | `Keep` | **پایان کامل Phase 2 شاخه کامران (`Track B` — ۱۴/۱۴):** `WaveHudBinder.cs` ساخته شد و کل چرخه واقعی `Wave 1→2→3` + AI + دراپ قوطی + جمع‌آوری + Draft + HUD زنده در `UI_Sandbox.unity` بدون خطا و با رسیدن به `OnAllWavesCompleted` تأیید شد. |
+| `2026-12-26` | `KM-P3-T01` (ShopItemData SO) | `Keep` | `ShopItemData.cs` با قیمت، سقف خرید، `UpgradeStatType`، `MonsterCanColor` و `CreateAssetMenu` ساخته و در Unity تأیید شد. |
+| `2026-12-26` | `KM-P3-T02` (5 Shop Item Assets) | `Keep` | ۵ فایل آیتم شاپ در `Assets/_Project/Data/Shop/` (`Red 8`، `Gold 10`، `Blue 10`، `Silver 8`، `Purple 15`) مطابق `GDD 3.D` و رنگ‌های `STYLE_BIBLE.md` ساخته و تأیید شدند. |
+| `2026-12-26` | `KM-P3-T03` (ShopItemView) | `Keep` | `ShopItemView.cs` و `ShopItemView.prefab` ساخته شدند و هر ۳ حالت `Affordable`، `CannotAfford (5 Cans)` و `SoldOut` در `UI_Sandbox.unity` تأیید شدند. |
+| `2026-12-26` | `KM-P3-T04` (ShopPanelUI) | `Keep` | `ShopPanelUI.cs` و چیدمان ۵ آیتم شاپ با موجودی و دکمه `READY FOR DUEL` در `UI_Sandbox.unity` در هر دو رزولوشن `720p`/`1080p` تست و تأیید شدند. |
