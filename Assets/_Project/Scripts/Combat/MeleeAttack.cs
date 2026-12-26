@@ -41,6 +41,12 @@ namespace MonsterKnight.Combat
         public event Action OnAttackStarted;
         public event Action<IDamageable, Vector3> OnHitTarget;
 
+        /// <summary>
+        /// Optional filter returning false to suppress local TakeDamage (e.g., server-authoritative PvP hits).
+        /// OnHitTarget still fires so network handlers and feedback hooks can react.
+        /// </summary>
+        public Func<IDamageable, bool> ShouldApplyLocalDamage;
+
         private bool HasStats => runtimeStats != null || stats != null;
         private float CurrentDamage => runtimeStats != null ? runtimeStats.AttackDamage : stats.attackDamage;
         private float CurrentRange => runtimeStats != null ? runtimeStats.AttackRange : stats.attackRange;
@@ -152,7 +158,11 @@ namespace MonsterKnight.Combat
                 }
 
                 Vector3 hitPoint = hit.ClosestPoint(attackOrigin.position);
-                damageable.TakeDamage(CurrentDamage, hitPoint);
+                if (ShouldApplyLocalDamage == null || ShouldApplyLocalDamage(damageable))
+                {
+                    damageable.TakeDamage(CurrentDamage, hitPoint);
+                }
+
                 OnHitTarget?.Invoke(damageable, hitPoint);
             }
         }

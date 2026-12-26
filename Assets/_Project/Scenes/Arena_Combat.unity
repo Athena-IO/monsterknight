@@ -594,6 +594,7 @@ GameObject:
   - component: {fileID: 254087824}
   - component: {fileID: 254087826}
   - component: {fileID: 254087827}
+  - component: {fileID: 254087828}
   m_Layer: 0
   m_Name: MatchManager
   m_TagString: Untagged
@@ -689,6 +690,23 @@ MonoBehaviour:
   waveSpawnP2Path: Arena_B/SpawnPoint_P2
   waveFallbackPosP1: {x: -40, y: 1, z: 0}
   waveFallbackPosP2: {x: 40, y: 1, z: 0}
+--- !u!114 &254087828
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 254087823}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84132db21d9d2b2409565b3e5fe37543, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Match.PvPDuelCountdown
+  ShowTopMostFoldoutHeaderGroup: 1
+  matchManager: {fileID: 0}
+  countdownSeconds: 3
+  isCountingDownView: 0
+  secondsRemainingView: -1
 --- !u!1 &294254855
 GameObject:
   m_ObjectHideFlags: 0
