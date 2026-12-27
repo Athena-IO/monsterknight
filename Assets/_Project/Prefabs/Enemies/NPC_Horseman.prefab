@@ -128,7 +128,7 @@ MonoBehaviour:
   snapToGround: 1
   groundMask:
     serializedVersion: 2
-    m_Bits: 4294967231
+    m_Bits: 55
 --- !u!114 &930107
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -188,7 +188,7 @@ MonoBehaviour:
   fallbackGroundY: 0
   groundMask:
     serializedVersion: 2
-    m_Bits: 4294967231
+    m_Bits: 55
 --- !u!1 &930200
 GameObject:
   m_ObjectHideFlags: 0
@@ -303,6 +303,7 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 930300}
   serializedVersion: 2
   m_LocalRotation: {x: 0.17364818, y: 0, z: 0, w: 0.9848078}
   m_LocalPosition: {x: 0, y: 1.24, z: 0.92}
@@ -482,6 +483,7 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 930500}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 2.04, z: 0.24}

@@ -10,6 +10,7 @@
 |---|---|---|---|---|---|
 | *Unity Official Packages (`Input System`, `NGO`, `Multiplayer Services`, `URP`)* | Engine / SDK | Unity Technologies | Unity Companion License | Core Systems | نصب‌شده از Unity Registry |
 | *Card Upgrade Icons (Attack Power, Attack Speed, Max Health, Movement Speed)* | 2D UI Art | AI-Generated (Google Gemini) توسط تیم | Internal Jam Asset (check jam AI policy if required) | `Assets/_Project/media/pics/cards/` | ثبت‌شده در `docs/STYLE_BIBLE.md` بخش ۴ |
+| *KayKit — Character Pack: Adventurers* | 3D Characters & Weapons | Kay Lousberg — https://kaylousberg.itch.io/kaykit-adventurers | **CC0 1.0** (Public Domain) | `Assets/_Project/ThirdParty/KayKit_Adventurers/` | مدل شوالیه، شمشیر و سپر (`AM-P4-T01`) |
 | *(مدل‌ها، فونت‌ها و صداهای فاز ۴ اینجا اضافه می‌شوند)* | — | — | — | — | — |
 
 ---

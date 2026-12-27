@@ -16,7 +16,9 @@ namespace MonsterKnight.Player
         [SerializeField] private Material player2Material;
 
         [Header("Targets")]
-        [Tooltip("If empty, auto-resolves renderers under BodyVisual and SwordVisual.")]
+        [Tooltip("When true, preserves textured 3D armor (e.g. KayKit Knight) and only colors TeamRing / assigned targetRenderers.")]
+        [SerializeField] private bool preserveBodyTexture = true;
+        [Tooltip("If empty and preserveBodyTexture is true, auto-finds child named 'TeamRing'.")]
         [SerializeField] private Renderer[] targetRenderers;
 
         [Header("Debug (Read-Only Snapshot)")]
@@ -67,8 +69,16 @@ namespace MonsterKnight.Player
             }
 
             List<Renderer> found = new List<Renderer>();
-            AddChildRenderers(transform.Find("BodyVisual"), found);
-            AddChildRenderers(FindDeepChild(transform, "SwordVisual"), found);
+            if (preserveBodyTexture)
+            {
+                AddChildRenderers(FindDeepChild(transform, "TeamRing"), found);
+            }
+            else
+            {
+                AddChildRenderers(transform.Find("BodyVisual"), found);
+                AddChildRenderers(FindDeepChild(transform, "SwordVisual"), found);
+            }
+
             targetRenderers = found.ToArray();
         }
 
