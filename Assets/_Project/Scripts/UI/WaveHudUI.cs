@@ -1,3 +1,6 @@
+using System;
+using MonsterKnight.Match;
+using MonsterKnight.Network;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -5,12 +8,16 @@ namespace MonsterKnight.UI
 {
     /// <summary>
     /// Minimal wave-phase HUD displaying HP bar, current wave, Classic Monster cans,
-    /// and opponent wave progress. Decoupled from NGO so it works standalone or networked.
+    /// opponent wave/shop/ready status, and clean phase switching with DuelHudUI.
     /// </summary>
     public class WaveHudUI : MonoBehaviour
     {
         [Header("Root")]
         [SerializeField] private GameObject hudRoot;
+
+        [Header("Phase HUD Switching")]
+        [SerializeField] private DuelHudUI pairedDuelHud;
+        [SerializeField] private NetworkMatchManager matchManager;
 
         [Header("Health Bar")]
         [SerializeField] private Image hpFillImage;
@@ -29,9 +36,24 @@ namespace MonsterKnight.UI
         [SerializeField] private Text respawnCountdownText;
         [SerializeField] private Text respawnPenaltyText;
 
+        public bool IsVisible => (hudRoot != null ? hudRoot : gameObject).activeSelf;
+
+        private bool _subscribedToMatch;
+
         private void Awake()
         {
             HideRespawnCountdown();
+            SubscribeMatchManager();
+        }
+
+        private void OnEnable()
+        {
+            SubscribeMatchManager();
+        }
+
+        private void OnDestroy()
+        {
+            UnsubscribeMatchManager();
         }
 
         public void Show()
@@ -44,6 +66,70 @@ namespace MonsterKnight.UI
         {
             GameObject target = hudRoot != null ? hudRoot : gameObject;
             target.SetActive(false);
+        }
+
+        public void SetVisible(bool visible)
+        {
+            if (visible)
+            {
+                Show();
+            }
+            else
+            {
+                Hide();
+            }
+        }
+
+        /// <summary>
+        /// Binds DuelHudUI (and optional NetworkMatchManager) so Waves/Shop vs DuelCountdown/PvP never overlap.
+        /// </summary>
+        public void BindPhaseSwitching(DuelHudUI duelHud, NetworkMatchManager manager = null)
+        {
+            pairedDuelHud = duelHud;
+            if (manager != null && manager != matchManager)
+            {
+                UnsubscribeMatchManager();
+                matchManager = manager;
+                SubscribeMatchManager();
+            }
+        }
+
+        /// <summary>
+        /// Enforces mutually exclusive HUD visibility for each MatchPhase.
+        /// </summary>
+        public void ApplyMatchPhase(MatchPhase phase)
+        {
+            switch (phase)
+            {
+                case MatchPhase.Waves:
+                case MatchPhase.Shop:
+                case MatchPhase.WaitingForOpponent:
+                    SetVisible(true);
+                    if (pairedDuelHud != null)
+                    {
+                        pairedDuelHud.SetVisible(false);
+                    }
+                    break;
+
+                case MatchPhase.DuelCountdown:
+                case MatchPhase.PvP:
+                    SetVisible(false);
+                    if (pairedDuelHud != null)
+                    {
+                        pairedDuelHud.SetVisible(true);
+                    }
+                    break;
+
+                case MatchPhase.Lobby:
+                case MatchPhase.MatchOver:
+                default:
+                    SetVisible(false);
+                    if (pairedDuelHud != null)
+                    {
+                        pairedDuelHud.SetVisible(false);
+                    }
+                    break;
+            }
         }
 
         /// <summary>
@@ -112,10 +198,45 @@ namespace MonsterKnight.UI
             int safeTotal = Mathf.Max(1, total);
             int safeCurrent = Mathf.Clamp(current, 0, safeTotal);
 
-            if (opponentWaveText != null)
+            SetOpponentStatusText($"Wave {safeCurrent}/{safeTotal}");
+        }
+
+        /// <summary>
+        /// Updates the opponent status label for Shop, Ready, or Wave states (e.g., "In Shop", "Ready!", "Wave 2/3").
+        /// </summary>
+        public void SetOpponentStatusText(string text)
+        {
+            if (opponentWaveText == null)
             {
-                opponentWaveText.text = $"Opponent: Wave {safeCurrent}/{safeTotal}";
+                return;
             }
+
+            string clean = string.IsNullOrWhiteSpace(text) ? "Waiting..." : text.Trim();
+            opponentWaveText.text = clean.StartsWith("Opponent:", StringComparison.OrdinalIgnoreCase)
+                ? clean
+                : $"Opponent: {clean}";
+        }
+
+        private void SubscribeMatchManager()
+        {
+            if (_subscribedToMatch || matchManager == null)
+            {
+                return;
+            }
+
+            matchManager.OnPhaseChanged += ApplyMatchPhase;
+            _subscribedToMatch = true;
+        }
+
+        private void UnsubscribeMatchManager()
+        {
+            if (!_subscribedToMatch || matchManager == null)
+            {
+                return;
+            }
+
+            matchManager.OnPhaseChanged -= ApplyMatchPhase;
+            _subscribedToMatch = false;
         }
 
         /// <summary>
@@ -180,6 +301,32 @@ namespace MonsterKnight.UI
         private void DebugHideRespawnCountdown()
         {
             HideRespawnCountdown();
+        }
+
+        [ContextMenu("Test/Set Opponent Status -> In Shop")]
+        private void DebugSetOpponentInShop()
+        {
+            SetOpponentStatusText("In Shop");
+        }
+
+        [ContextMenu("Test/Set Opponent Status -> Ready!")]
+        private void DebugSetOpponentReady()
+        {
+            SetOpponentStatusText("Ready!");
+        }
+
+        [ContextMenu("Test/AC: Switch to PvP (Hide WaveHUD, Show DuelHUD)")]
+        private void DebugSwitchToPvP()
+        {
+            ApplyMatchPhase(MatchPhase.PvP);
+            Debug.Log($"[WaveHudUI] Switched to PvP -> WaveHudVisible={IsVisible}, DuelHudVisible={(pairedDuelHud != null && pairedDuelHud.IsVisible)}", this);
+        }
+
+        [ContextMenu("Test/Switch to Waves (Show WaveHUD, Hide DuelHUD)")]
+        private void DebugSwitchToWaves()
+        {
+            ApplyMatchPhase(MatchPhase.Waves);
+            Debug.Log($"[WaveHudUI] Switched to Waves -> WaveHudVisible={IsVisible}, DuelHudVisible={(pairedDuelHud != null && pairedDuelHud.IsVisible)}", this);
         }
 #endif
     }

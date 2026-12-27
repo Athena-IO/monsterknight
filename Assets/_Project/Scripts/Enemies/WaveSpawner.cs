@@ -40,6 +40,7 @@ namespace MonsterKnight.Enemies
 
         private readonly List<GameObject> _spawnedEnemies = new List<GameObject>();
         private readonly List<EnemyUnit> _subscribedUnits = new List<EnemyUnit>();
+        private readonly List<WaveEnemyEntry> _resolvedEntries = new List<WaveEnemyEntry>();
         private Coroutine _spawnRoutine;
         private int _currentWaveIndex = -1;
         private bool _waveActive;
@@ -165,13 +166,13 @@ namespace MonsterKnight.Enemies
         }
 
         /// <summary>
-        /// Clears previous wave state and begins spawning <paramref name="wave"/>.
+        /// Clears previous wave state and begins spawning <paramref name="wave"/> (single or multi-enemy entries).
         /// </summary>
         public void SpawnWave(WaveConfig wave)
         {
-            if (wave == null || wave.enemyPrefab == null)
+            if (wave == null || !wave.HasValidSpawns())
             {
-                Debug.LogWarning("[WaveSpawner] Cannot spawn wave: WaveConfig or enemyPrefab is missing.", this);
+                Debug.LogWarning("[WaveSpawner] Cannot spawn wave: WaveConfig has no valid enemyPrefab/entries.", this);
                 return;
             }
 
@@ -244,22 +245,36 @@ namespace MonsterKnight.Enemies
             IsSpawning = true;
             SpawnedCount = 0;
 
+            wave.ResolveEntries(_resolvedEntries);
+            int totalToSpawn = 0;
+            for (int e = 0; e < _resolvedEntries.Count; e++)
+            {
+                totalToSpawn += _resolvedEntries[e].count;
+            }
+
             if (wave.startDelay > 0f)
             {
                 yield return new WaitForSeconds(wave.startDelay);
             }
 
-            for (int i = 0; i < wave.enemyCount; i++)
+            int globalSpawnIndex = 0;
+            for (int e = 0; e < _resolvedEntries.Count; e++)
             {
-                Transform point = GetSpawnPoint(i);
-                GameObject enemy = Instantiate(wave.enemyPrefab, point.position, point.rotation);
-                _spawnedEnemies.Add(enemy);
-                SpawnedCount++;
-                RegisterSpawnedEnemy(enemy, wave.enemyStats);
-
-                if (i < wave.enemyCount - 1 && wave.spawnInterval > 0f)
+                WaveEnemyEntry entry = _resolvedEntries[e];
+                for (int i = 0; i < entry.count; i++)
                 {
-                    yield return new WaitForSeconds(wave.spawnInterval);
+                    Transform point = GetSpawnPoint(globalSpawnIndex);
+                    GameObject enemy = Instantiate(entry.enemyPrefab, point.position, point.rotation);
+                    _spawnedEnemies.Add(enemy);
+                    SpawnedCount++;
+                    globalSpawnIndex++;
+                    RegisterSpawnedEnemy(enemy, entry.enemyStats);
+
+                    bool hasMoreToSpawn = globalSpawnIndex < totalToSpawn;
+                    if (hasMoreToSpawn && entry.spawnInterval > 0f)
+                    {
+                        yield return new WaitForSeconds(entry.spawnInterval);
+                    }
                 }
             }
 
@@ -410,6 +425,53 @@ namespace MonsterKnight.Enemies
         private void DebugLogAliveCount()
         {
             Debug.Log($"[WaveSpawner] Wave={CurrentWaveNumber}/{TotalWaves}, Spawned={SpawnedCount}, Alive={AliveCount}, IsSpawning={IsSpawning}", this);
+        }
+#endif
+#if UNITY_EDITOR
+        [ContextMenu("Test/Spawn Wave 1 (Legacy Single Entry)")]
+        private void DebugSpawnLegacyWaveOne()
+        {
+            if (waves != null && waves.Length > 0 && waves[0] != null)
+            {
+                autoAdvanceOnClear = false;
+                _currentWaveIndex = 0;
+                SpawnWave(waves[0]);
+            }
+        }
+
+        [ContextMenu("Test/AC: Spawn Mixed Wave (2 + 1 Entries)")]
+        private void DebugSpawnMixedWaveTest()
+        {
+            GameObject fallbackPrefab = (waves != null && waves.Length > 0 && waves[0] != null) ? waves[0].enemyPrefab : null;
+            EnemyStats fallbackStats = (waves != null && waves.Length > 0 && waves[0] != null) ? waves[0].enemyStats : null;
+            if (fallbackPrefab == null)
+            {
+                Debug.LogWarning("[WaveSpawner] Cannot build mixed wave test: waves[0].enemyPrefab is null.", this);
+                return;
+            }
+
+            WaveConfig mixedWave = ScriptableObject.CreateInstance<WaveConfig>();
+            mixedWave.waveName = "MixedTest (2 + 1)";
+            mixedWave.startDelay = 0.25f;
+            mixedWave.entries.Add(new WaveEnemyEntry
+            {
+                enemyPrefab = fallbackPrefab,
+                enemyStats = fallbackStats,
+                count = 2,
+                spawnInterval = 0.4f
+            });
+            mixedWave.entries.Add(new WaveEnemyEntry
+            {
+                enemyPrefab = fallbackPrefab,
+                enemyStats = fallbackStats,
+                count = 1,
+                spawnInterval = 0.4f
+            });
+
+            autoAdvanceOnClear = false;
+            _currentWaveIndex = 0;
+            Debug.Log($"[WaveSpawner] Mixed wave total={mixedWave.GetTotalEnemyCount()} (2 + 1). Kill all 3 to verify OnWaveCleared fires only once at 0 alive.", this);
+            SpawnWave(mixedWave);
         }
 #endif
     }
