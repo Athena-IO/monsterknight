@@ -31,6 +31,7 @@ namespace MonsterKnight.UI
         public bool IsVisible => panelRoot != null ? panelRoot.activeSelf : gameObject.activeSelf;
 
         private bool _readyClicked;
+        private bool _hasBeenExplicitlyToggled;
         private Func<ShopItemData, int> _lastStockLookup;
         private int _lastCans;
 
@@ -39,6 +40,12 @@ namespace MonsterKnight.UI
             if ((itemSlots == null || itemSlots.Length == 0 || HasNullSlot()) && panelRoot != null)
             {
                 itemSlots = panelRoot.GetComponentsInChildren<ShopItemView>(true);
+                Array.Sort(itemSlots, (a, b) =>
+                {
+                    float ax = a != null ? ((RectTransform)a.transform).anchoredPosition.x : 0f;
+                    float bx = b != null ? ((RectTransform)b.transform).anchoredPosition.x : 0f;
+                    return ax.CompareTo(bx);
+                });
             }
 
             if (readyButton != null)
@@ -50,6 +57,11 @@ namespace MonsterKnight.UI
 
         private void Start()
         {
+            if (_hasBeenExplicitlyToggled)
+            {
+                return;
+            }
+
             if (showPreviewOnStart)
             {
                 ShowShop(previewCans);
@@ -81,6 +93,7 @@ namespace MonsterKnight.UI
         /// </summary>
         public void ShowShop(int currentCans, Func<ShopItemData, int> getRemainingStock = null)
         {
+            _hasBeenExplicitlyToggled = true;
             _readyClicked = false;
             _lastCans = Mathf.Max(0, currentCans);
             _lastStockLookup = getRemainingStock;
@@ -163,6 +176,7 @@ namespace MonsterKnight.UI
         /// </summary>
         public void HideShop()
         {
+            _hasBeenExplicitlyToggled = true;
             if (panelRoot != null)
             {
                 panelRoot.SetActive(false);

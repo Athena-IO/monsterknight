@@ -17,7 +17,7 @@
 | مالک | تسک فعال فعلی | وضعیت |
 |---|---|---|
 | **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P3-T20` | `🟡 Waiting Approval (Pre-Gate)` *(۱۹/۲۰ فاز ۳ تمام ✅ — تست نهایی آنلاین ۲ نفره!)* |
-| **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: KM-P3-T05` | `🟡 Waiting Approval (Pre-Gate)` *(فاز ۱ و ۲ تمام ✅ — فاز ۳ شروع شد)* |
+| **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: KM-P3-T10` | `🟡 Waiting Approval (Pre-Gate)` *(فاز ۱ و ۲ تمام ✅ — فاز ۳ در حال اجرا)* |
 | **گیت ادغام فاز ۱ (Integration Gate)** | `SYNC-P1` | `✅ Merged in SYNC-P2` |
 | **گیت ادغام فاز ۲ (Integration Gate)** | `SYNC-P2` | `🟡 Ready to Sync (AM & KM هر دو فاز ۲ را تمام کردند!)` |
 | **گیت ادغام فاز ۳ (Alpha Complete Gate)** | `SYNC-P3` | `⬜ Locked (منتظر AM-P3-T20 و KM-P3-T22)` |
@@ -297,12 +297,12 @@ flowchart TD
 | 2 | `KM-P3-T02` | ساخت ۵ فایل آیتم شاپ در `Data/Shop/` طبق `GDD 3.D` | `KM-P3-T01` | `KM-P3-T01, KM-P1-T02` | `KM-P3-T03` | **DoD:** ۵ فایل آماده • **AC:** قیمت‌ها با `GDD` دقیقاً یکسان | 6m | `Must` | `game-stats-balance` | `✅ Done` |
 | 3 | `KM-P3-T03` | ساخت `ShopItemView.cs` و `ShopItemView.prefab` | `KM-P3-T02` | `KM-P3-T01` | `KM-P3-T04` | **DoD:** حالت `Affordable/SoldOut` • **AC:** وقتی پول کم است غیرفعال | 8m | `Must` | `game-level-ui-design` | `✅ Done` |
 | 4 | `KM-P3-T04` | ساخت `ShopPanelUI.cs` (۵ آیتم + موجودی + `READY FOR DUEL`) | `KM-P3-T03` | `KM-P3-T02, T03` | `KM-P3-T05` | **DoD:** رویدادهای خرید و Ready • **AC:** کلیک تمیز | 8m | `Must` | `game-level-ui-design` | `✅ Done` |
-| 5 | `KM-P3-T05` | ساخت `ShopTransactionController.cs` (خرید و تبدیل ارز) | `KM-P3-T04` | `KM-P1-T15, KM-P3-T04, AM-P2-T04` | `KM-P3-T06` | **DoD:** مستقل از UI • **AC:** خرید `Red 8` از `10` موجودی را `2` می‌کند | 7m | `Must` | `game-architecture-coding` | `🟡` |
-| 6 | `KM-P3-T06` | ساخت `WaitingForOpponentUI.cs` (وضعیت زنده حریف) | `KM-P3-T05` | `KM-P3-T04` | `KM-P3-T07` | **DoD:** دید FPS را نمی‌گیرد • **AC:** تغییر وضعیت حریف فوری نمایش داده می‌شود | 5m | `Must` | `game-level-ui-design` | `⬜` |
-| 7 | `KM-P3-T07` | ساخت `MainMenuUI.cs` (جایگزین نهایی `NetworkTestUI`) | `KM-P3-T06` | `KM-P1-T04, AM-P1-T21` | `KM-P3-T08` | **DoD:** بدون `OnGUI` • **AC:** محافظ کد خالی و دوبار کلیک | 10m | `Must` | `game-level-ui-design` | `⬜` |
-| 8 | `KM-P3-T08` | ساخت `LobbyRoomUI.cs` (`Join Code` + `Copy` + ۲ اسلات + `Start`) | `KM-P3-T07` | `KM-P3-T07` | `KM-P3-T09` | **DoD:** کپی در کلیپ‌بورد • **AC:** `Start` فقط با ۲ بازیکن فعال | 7m | `Must` | `game-level-ui-design` | `⬜` |
-| 9 | `KM-P3-T09` | ساخت `PauseMenuUI.cs` (`Resume` / `Volume` / `Mute` / `Leave`) | `KM-P3-T08` | `AM-P1-T14` | `KM-P3-T10` | **DoD:** بدون `Time.timeScale` • **AC:** `Mute` برمی‌گردد به مقدار قبلی | 6m | `Must` | `game-level-ui-design` | `⬜` |
-| 10 | `KM-P3-T10` | ساخت `DuelHudUI.cs` (Crosshair + HP خود/حریف + Dash + `3-2-1`) | `KM-P3-T09` | `KM-P2-T12, AM-P3-T04, T05` | `KM-P3-T11` | **DoD:** خوانا در 720p/1080p • **AC:** درصد نوار حریف دقیق | 10m | `Must` | `game-level-ui-design` | `⬜` |
+| 5 | `KM-P3-T05` | ساخت `ShopTransactionController.cs` (خرید و تبدیل ارز) | `KM-P3-T04` | `KM-P1-T15, KM-P3-T04, AM-P2-T04` | `KM-P3-T06` | **DoD:** مستقل از UI • **AC:** خرید `Red 8` از `10` موجودی را `2` می‌کند | 7m | `Must` | `game-architecture-coding` | `✅ Done` |
+| 6 | `KM-P3-T06` | ساخت `WaitingForOpponentUI.cs` (وضعیت زنده حریف) | `KM-P3-T05` | `KM-P3-T04` | `KM-P3-T07` | **DoD:** دید FPS را نمی‌گیرد • **AC:** تغییر وضعیت حریف فوری نمایش داده می‌شود | 5m | `Must` | `game-level-ui-design` | `✅ Done` |
+| 7 | `KM-P3-T07` | ساخت `MainMenuUI.cs` (جایگزین نهایی `NetworkTestUI`) | `KM-P3-T06` | `KM-P1-T04, AM-P1-T21` | `KM-P3-T08` | **DoD:** بدون `OnGUI` • **AC:** محافظ کد خالی و دوبار کلیک | 10m | `Must` | `game-level-ui-design` | `✅ Done` |
+| 8 | `KM-P3-T08` | ساخت `LobbyRoomUI.cs` (`Join Code` + `Copy` + ۲ اسلات + `Start`) | `KM-P3-T07` | `KM-P3-T07` | `KM-P3-T09` | **DoD:** کپی در کلیپ‌بورد • **AC:** `Start` فقط با ۲ بازیکن فعال | 7m | `Must` | `game-level-ui-design` | `✅` |
+| 9 | `KM-P3-T09` | ساخت `PauseMenuUI.cs` (`Resume` / `Volume` / `Mute` / `Leave`) | `KM-P3-T08` | `AM-P1-T14` | `KM-P3-T10` | **DoD:** بدون `Time.timeScale` • **AC:** `Mute` برمی‌گردد به مقدار قبلی | 6m | `Must` | `game-level-ui-design` | `✅` |
+| 10 | `KM-P3-T10` | ساخت `DuelHudUI.cs` (Crosshair + HP خود/حریف + Dash + `3-2-1`) | `KM-P3-T09` | `KM-P2-T12, AM-P3-T04, T05` | `KM-P3-T11` | **DoD:** خوانا در 720p/1080p • **AC:** درصد نوار حریف دقیق | 10m | `Must` | `game-level-ui-design` | `🟡` |
 | 11 | `KM-P3-T11` | ساخت `WinnerScreenUI.cs` (`VICTORY/DEFEAT/DRAW` + `Rematch` + `Menu`) | `KM-P3-T10` | `AM-P3-T08, T09` | `KM-P3-T12` | **DoD:** ۳ حالت نتیجه • **AC:** دکمه‌ها فوری قابل کلیک | 7m | `Must` | `game-level-ui-design` | `⬜` |
 | 12 | `KM-P3-T12` | ساخت `AudioVolumeController.cs` (ذخیره در `PlayerPrefs`) | `KM-P3-T11` | `KM-P3-T07, T09` | `KM-P3-T13` | **DoD:** همگام بین منو و Pause • **AC:** بعد ری‌استارت حفظ می‌شود | 4m | `Must` | `game-level-ui-design` | `⬜` |
 | 13 | `KM-P3-T13` | آپدیت `WaveHudUI.cs` (نمایش `Shop/Ready` + `SetVisible`) | `KM-P3-T12` | `KM-P2-T12, KM-P3-T10` | `KM-P3-T14` | **DoD:** بدون هم‌پوشانی ۲ HUD • **AC:** در PvP فقط `DuelHudUI` باز | 5m | `Must` | `game-level-ui-design` | `⬜` |
@@ -332,7 +332,7 @@ flowchart TD
 
 | فاز | عنوان | سهم امیرمهدی (Track A) | سهم کامران (Track B) | وضعیت |
 |---|---|---|---|---|
-| **Phase 3 (Alpha)** | Pre-Duel Shop + 1v1 PvP + Combat Upgrade + 3 Enemy Types | ۲۰ میکروتسک (`AM-P3-T01..T20`): هسته آنلاین PvP + `3-Hit Combo` + `Block/Parry` + `Juice` | ۲۲ میکروتسک (`KM-P3-T01..T22`): منوی اصلی + لابی + شاپ + HUD دوئل + `Ranged`/`Horseman` | `🔵 Active (AM: T20 \| KM: T05)` |
+| **Phase 3 (Alpha)** | Pre-Duel Shop + 1v1 PvP + Combat Upgrade + 3 Enemy Types | ۲۰ میکروتسک (`AM-P3-T01..T20`): هسته آنلاین PvP + `3-Hit Combo` + `Block/Parry` + `Juice` | ۲۲ میکروتسک (`KM-P3-T01..T22`): منوی اصلی + لابی + شاپ + HUD دوئل + `Ranged`/`Horseman` | `🔵 Active (AM: T20 \| KM: T10)` |
 | **Phase 4 (Beta)** | Monster Assets, Viewmodel & Balance | مدل دست/شمشیر اول شخص، انیمیشن ضربه/دش، بالانس TTK PvP | مدل سه‌بعدی قوطی‌های مانستر، کارت‌ها، SFX/موسیقی، `CREDITS.md`، جدول بالانس | `⬜ Locked` |
 | **Phase 5** | Abilities, Juice & UI/UX Polish | پیاده‌سازی ابیلیتی‌های خاص، Hitstop، لرزش دوربین | آموزش بدون متن، Signposting، افکت Pickup و پولیش UI | `⬜ Locked` |
 | **Phase 6** | Online QA, Freeze & PC Build | Feature Freeze، تست ۲ PC واقعی روی اینترنت با Relay، بیلد نهایی Windows | چک‌لیست QA کور (P0–P3)، بالانس نهایی و پکیج ارائه | `⬜ Locked` |
@@ -430,3 +430,8 @@ flowchart TD
 | `2026-12-26` | `KM-P3-T02` (5 Shop Item Assets) | `Keep` | ۵ فایل آیتم شاپ در `Assets/_Project/Data/Shop/` (`Red 8`، `Gold 10`، `Blue 10`، `Silver 8`، `Purple 15`) مطابق `GDD 3.D` و رنگ‌های `STYLE_BIBLE.md` ساخته و تأیید شدند. |
 | `2026-12-26` | `KM-P3-T03` (ShopItemView) | `Keep` | `ShopItemView.cs` و `ShopItemView.prefab` ساخته شدند و هر ۳ حالت `Affordable`، `CannotAfford (5 Cans)` و `SoldOut` در `UI_Sandbox.unity` تأیید شدند. |
 | `2026-12-26` | `KM-P3-T04` (ShopPanelUI) | `Keep` | `ShopPanelUI.cs` و چیدمان ۵ آیتم شاپ با موجودی و دکمه `READY FOR DUEL` در `UI_Sandbox.unity` در هر دو رزولوشن `720p`/`1080p` تست و تأیید شدند. |
+| `2026-12-27` | `KM-P3-T05` (ShopTransactionController) | `Keep` | `ShopTransactionController.cs` (اعتبارسنجی Stock، کسر قوطی با `TrySpend`، اعمال بونوس روی `RuntimePlayerStats` و `ResetShopStock`) ساخته و با خرید `Red 8` از `10` (`→ 2` قوطی و `100 → 130` HP) تأیید شد. |
+| `2026-12-27` | `KM-P3-T06` (WaitingForOpponentUI) | `Keep` | `WaitingForOpponentUI.cs` و بنر جمع‌وجور بالا-وسط صفحه در `UI_Sandbox.unity` ساخته و با تست‌های وضعیت حریف (`Wave 2/3` → `In Shop` → `READY!`) تأیید شدند. |
+| `2026-12-27` | `KM-P3-T07` (MainMenuUI) | `Keep` | `MainMenuUI.cs` (کاملاً Canvas-محور بدون `OnGUI`) و `MainMenuPanel` در `UI_Sandbox.unity` ساخته و با تست کد خالی، ضد دوبار کلیک (`Busy`)، `Mute` و `Quit` تأیید شدند. |
+| `2026-12-27` | `KM-P3-T08` (LobbyRoomUI) | `Keep` | `LobbyRoomUI.cs` و `LobbyRoomPanel` در `UI_Sandbox.unity` ساخته و با تست کپی کلیپ‌بورد (`MK7X92`)، فعال شدن `START MATCH` با ۲ بازیکن برای هاست و مخفی شدن در نمای کلاینت تأیید شدند. |
+| `2026-12-27` | `KM-P3-T09` (PauseMenuUI) | `Keep` | `PauseMenuUI.cs` (بدون دستکاری `Time.timeScale`) و `PauseMenuPanel` در `UI_Sandbox.unity` ساخته و با اسلایدر `Volume`، بازگشت دقیق صدا بعد از `Mute/Unmute` و `Resume/Esc/Leave` تأیید شدند. |
