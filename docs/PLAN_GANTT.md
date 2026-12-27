@@ -6,6 +6,7 @@
 - قالب استاندارد کارت تسک: [TASK_TEMPLATE.md](./TASK_TEMPLATE.md)
 - کارت‌های کامل فاز ۲ (همراه `Guide + SoD + DoD + AC`): [PHASE_2_TASKS.md](./PHASE_2_TASKS.md)
 - کارت‌های کامل فاز ۳ (Alpha — همراه `Guide + SoD + DoD + AC`): [PHASE_3_TASKS.md](./PHASE_3_TASKS.md)
+- کارت‌های کامل فاز ۴ (Beta — است‌های آماده، VFX، صدا، بالانس + `Guide + SoD + DoD + AC`): [PHASE_4_TASKS.md](./PHASE_4_TASKS.md)
 - قانون اجرای تک‌به‌تک: [AGENTS.md](../AGENTS.md)
 - مشخصات قفل‌شده: **Unity 6 (`6000.5.2f1`)** | **PC (Windows)** | **3D First-Person** | **Online 2P رایگان (NGO + Unity Relay Join Code)** | **۲ آرنای مجزا → شاپ → دوئل 1v1 PvP مرکزی**
 - **قاعده میکرو بودن (Atomic):** هر تسک دقیقاً **۱ خروجی مشخص** (۱ تصمیم / ۱ پکیج / ۱ اسکریپت / ۱ Prefab / ۱ تنظیم) است و معمولاً **۳ تا ۱۰ دقیقه** طول می‌کشد.
@@ -21,6 +22,7 @@
 | **گیت ادغام فاز ۱ (Integration Gate)** | `SYNC-P1` | `✅ Merged in SYNC-P2` |
 | **گیت ادغام فاز ۲ (Integration Gate)** | `SYNC-P2` | `🟡 Ready to Sync (AM & KM هر دو فاز ۲ را تمام کردند!)` |
 | **گیت ادغام فاز ۳ (Alpha Complete Gate)** | `SYNC-P3` | `🟡 Waiting AM-P3-T20 (شاخه کامران ۲۲/۲۲ آماده است ✅)` |
+| **گیت ادغام فاز ۴ (Beta Complete Gate)** | `SYNC-P4` | `⬜ Locked (برنامه کامل فاز ۴ در docs/PHASE_4_TASKS.md آماده است)` |
 
 ---
 
@@ -40,7 +42,7 @@
 flowchart LR
     P1["Phase 1<br/>3D FPS Core + NGO Relay<br/>24 AM ✅ | 20 KM ✅"] --> P2["Phase 2<br/>Upgrades, Dash, SecondWind, Waves & HUD<br/>14 AM ✅ | 14 KM ✅ | SYNC-P2 🟡"]
     P2 --> P3["Phase 3 (Alpha)<br/>Pre-Duel Shop + 1v1 PvP + Rematch"]
-    P3 --> P4["Phase 4 (Beta)<br/>Monster Can Art, Viewmodel & Balance"]
+    P3 --> P4["Phase 4 (Beta)<br/>3D Assets, VFX, Audio & Balance<br/>18 AM + 18 KM + SYNC-P4"]
     P4 --> P5["Phase 5<br/>Abilities, Juice & Polish"]
     P5 --> P6["Phase 6<br/>Online QA, Freeze & PC Build"]
 ```
@@ -181,6 +183,61 @@ flowchart TD
 
 ---
 
+## بخش اول — ادامه (Track A): گانت‌چارت امیرمهدی — **فاز ۴ (Beta — است‌های 3D، VFX، صدا و بالانس)** (**۱۸ میکروتسک**)
+
+> کارت‌های کامل (همراه **لینک مستقیم است‌های رایگان تأییدشده**، `Guide`، `SoD`، `DoD` و **`Acceptance Criteria`**): [PHASE_4_TASKS.md](./PHASE_4_TASKS.md)  
+> *یادداشت:* قبل از شروع `AM-P4-T01`، ابتدا `AM-P3-T20` و `SYNC-P3` بسته می‌شوند تا پایه‌ی Alpha ۱۰۰٪ تثبیت باشد.
+
+### نمودار وابستگی خطی امیرمهدی فاز ۴ (`AM-P4-T01` → `AM-P4-T18`)
+
+```mermaid
+flowchart TD
+    S3["SYNC-P3"] --> A401["T01<br/>KayKit Adv"]
+    A401 --> A402["T02<br/>Knight 3D"]
+    A402 --> A403["T03<br/>Sword 3D"]
+    A403 --> A404["T04<br/>FP Shield"]
+    A404 --> A405["T05<br/>PvP Arena Art"]
+    A405 --> A406["T06<br/>Arena A/B Art"]
+    A406 --> A407["T07<br/>URP Volume"]
+    A407 --> A408["T08<br/>VFX+SFX Packs"]
+    A408 --> A409["T09<br/>Sword Trail+Glow"]
+    A409 --> A410["T10<br/>CombatVfxSpawner"]
+    A410 --> A411["T11<br/>CombatSfxPlayer"]
+    A411 --> A412["T12<br/>FootstepSfx"]
+    A412 --> A413["T13<br/>AudioMixer"]
+    A413 --> A414["T14<br/>SecondWind VFX"]
+    A414 --> A415["T15<br/>BALANCE_TABLE"]
+    A415 --> A416["T16<br/>Tune Assets"]
+    A416 --> A417["T17<br/>Perf Check"]
+    A417 --> A418["T18<br/>Beta 2P Test"]
+    A418 --> S4["SYNC-P4"]
+```
+
+### جدول گانت‌چارت امیرمهدی (Track A — Phase 4)
+
+| # | ID | میکروتسک (دقیقاً ۱ خروجی) | Prev | Depends On | Unlocks | DoD / AC (خلاصه) | تخمین | اولویت | اسکیل | وضعیت |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | `AM-P4-T01` | ایمپورت `KayKit Adventurers` (`CC0`) + `Human Melee Anims` + `CREDITS.md` | `SYNC-P3` | `SYNC-P3` | `AM-P4-T02` | **DoD:** بدون ارور/متریال صورتی • **AC:** مقیاس `~1.8–2.0m` | 8m | `Must` | `game-assets-pipeline` | `⬜` |
+| 2 | `AM-P4-T02` | جایگزینی `BodyVisual` در `Knight_FP.prefab` با مدل شوالیه ۳D | `AM-P4-T01` | `AM-P4-T01, AM-P3-T17, T18` | `AM-P4-T03` | **DoD:** بدون Collider اضافه • **AC:** رنگ P1/P2 و فلش Parry سالم | 8m | `Must` | `game-assets-pipeline` | `⬜` |
+| 3 | `AM-P4-T03` | جایگزینی `SwordVisual` مکعبی با شمشیر ۳D در `SwordPivot` | `AM-P4-T02` | `AM-P4-T01, AM-P3-T12, T14` | `AM-P4-T04` | **DoD:** بدون Clip با دوربین • **AC:** ۳ قوس کامبو و گارد خوانا | 7m | `Must` | `game-feel-juice` | `⬜` |
+| 4 | `AM-P4-T04` | ساخت `ShieldGuardVisual.cs` + سپر اول شخص هماهنگ با `Block/Parry` | `AM-P4-T03` | `AM-P4-T01, AM-P3-T13` | `AM-P4-T05` | **DoD:** دید کراس‌هیر باز • **AC:** راست‌کلیک سپر را نرم بالا می‌آورد | 8m | `Should` | `game-feel-juice` | `⬜` |
+| 5 | `AM-P4-T05` | دکور `Center_PvP_Arena` با `KayKit Dungeon` (`CC0`) | `AM-P4-T04` | `AM-P4-T01, AM-P2-T11` | `AM-P4-T06` | **DoD:** خط دید مرکزی `16m` باز • **AC:** حس کلوزیوم واقعی | 10m | `Must` | `game-level-ui-design` | `⬜` |
+| 6 | `AM-P4-T06` | دکور `Arena_A`/`Arena_B` + نشانه دروازه برای `EnemySpawn_01..04` | `AM-P4-T05` | `AM-P4-T05, AM-P2-T13` | `AM-P4-T07` | **DoD:** خوانایی کف تیره حفظ • **AC:** تشخیص سریع محل اسپاون | 8m | `Should` | `game-level-ui-design` | `⬜` |
+| 7 | `AM-P4-T07` | ساخت `URP Global Volume` (Bloom، ACES، Vignette ملایم) | `AM-P4-T06` | `AM-P4-T06, STYLE_BIBLE` | `AM-P4-T08` | **DoD:** FPS ثابت • **AC:** درخشش تمیز قوطی سبز و Parry طلایی | 7m | `Must` | `using-unity` | `⬜` |
+| 8 | `AM-P4-T08` | ایمپورت `Hit Impact VFX` + `Kenney Impact/RPG Audio` (`CC0`) + `CREDITS.md` | `AM-P4-T07` | `AM-P4-T07` | `AM-P4-T09` | **DoD:** SFXها `Mono` • **AC:** ذرات URP سالم پخش می‌شوند | 8m | `Must` | `game-assets-pipeline` | `⬜` |
+| 9 | `AM-P4-T09` | ساخت `SwordTrailAndGlow.cs` (رد شمشیر + فلش طلایی/گارد روی `SwordVisual`) | `AM-P4-T08` | `AM-P4-T03, AM-P3-T12, T13` | `AM-P4-T10` | **DoD:** صفر کپی متریال • **AC:** Parry روی شمشیر خودت در `Game View` می‌درخشد | 7m | `Must` | `game-feel-juice` | `⬜` |
+| 10 | `AM-P4-T10` | ساخت `CombatVfxSpawner.cs` (جرقه ضربه، Heavy، Block و انفجار Parry) | `AM-P4-T09` | `AM-P4-T08, AM-P3-T07, T14` | `AM-P4-T11` | **DoD:** پاکسازی خودکار • **AC:** جرقه دقیق در `hitPoint` | 8m | `Must` | `game-feel-juice` | `⬜` |
+| 11 | `AM-P4-T11` | ساخت `CombatSfxPlayer.cs` (صداهای مبارزه با تنوع Pitch `±8%`) | `AM-P4-T10` | `AM-P4-T08, AM-P2-T06, AM-P3-T11, T13` | `AM-P4-T12` | **DoD:** واریانت‌های `SerializeField` • **AC:** Swing/Hit/Parry/Dash همگی با صدا | 8m | `Must` | `game-feel-juice` | `⬜` |
+| 12 | `AM-P4-T12` | ساخت `FootstepSfx.cs` (صدای قدم مبتنی بر مسافت روی کف آرنا) | `AM-P4-T11` | `AM-P4-T08, AM-P1-T16, AM-P2-T06` | `AM-P4-T13` | **DoD:** خاموش در UI/Dash/Countdown • **AC:** ریتم طبیعی `~3/s` | 5m | `Should` | `game-feel-juice` | `⬜` |
+| 13 | `AM-P4-T13` | ساخت `MainAudioMixer.mixer` (`Master`/`SFX`/`Music`) و مسیریابی Track A | `AM-P4-T12` | `AM-P4-T11, T12` | `AM-P4-T14` | **DoD:** Exposed Params لگاریتمی • **AC:** `SfxVolume` مستقل کار می‌کند | 6m | `Must` | `using-unity` | `⬜` |
+| 14 | `AM-P4-T14` | ساخت `SecondWindVfxAudio.cs` (حلقه موج پوش‌بک + صدای احیا) | `AM-P4-T13` | `AM-P2-T09, AM-P4-T08, T13` | `AM-P4-T15` | **DoD:** خاموش در PvP • **AC:** همزمان با پوش‌بک موج و صدا پخش می‌شود | 6m | `Should` | `game-feel-juice` | `⬜` |
+| 15 | `AM-P4-T15` | ساخت `docs/BALANCE_TABLE.md` (فرمول `DPS` و هدف `TTK` دوئل `8–15s`) | `AM-P4-T14` | `AM-P3-T11, T13, GDD.md` | `AM-P4-T16` | **DoD:** ۳ بیلد مقایسه شده • **AC:** بدون Dominant Strategy | 8m | `Must` | `game-stats-balance` | `⬜` |
+| 16 | `AM-P4-T16` | اعمال بالانس روی `DefaultKnightStats`, `Combo`, `BlockParry`, `Knockback` | `AM-P4-T15` | `AM-P4-T15` | `AM-P4-T17` | **DoD:** صفر هاردکد عددی • **AC:** TTK واقعی نزدیک جدول | 7m | `Must` | `game-stats-balance` | `⬜` |
+| 17 | `AM-P4-T17` | چک پرفورمنس (`Draw Calls`, نشت Material/VFX/Audio در ۶۰ ثانیه) | `AM-P4-T16` | `AM-P4-T02..T14` | `AM-P4-T18` | **DoD:** صفر نشت آبجکت • **AC:** فریم روان در Heavy/Parry | 7m | `Should` | `game-qa-playtest` | `⬜` |
+| 18 | `AM-P4-T18` | تست کامل آنلاین Beta شاخه امیرمهدی (`Editor + Windows Build`) | `AM-P4-T17` | `AM-P4-T01..T17` | `SYNC-P4` | **DoD:** صفر `P0/P1` • **AC:** مدل+VFX+صدا+`3× Rematch` سالم در بیلد | 12m | `Must` | `game-qa-playtest` | `⬜` |
+
+---
+
 ## بخش دوم (Track B): گانت‌چارت کامران — فاز ۱ (**۲۰ میکروتسک — ۲۰/۲۰ انجام‌شده ✅**)
 
 | # | ID | میکروتسک (دقیقاً ۱ خروجی) | Prev | Depends On | Unlocks | SoD / DoD (خلاصه) | تخمین | اولویت | اسکیل | وضعیت |
@@ -318,6 +375,61 @@ flowchart TD
 
 ---
 
+## بخش دوم — ادامه (Track B): گانت‌چارت کامران — **فاز ۴ (Beta — قوطی ۳D، آیکون کارت، اسکلت/اسب، صدا و UI پولیش)** (**۱۸ میکروتسک — آماده شروع فوری!**)
+
+> کارت‌های کامل (همراه **لینک مستقیم است‌های رایگان تأییدشده**، `Guide`، `SoD`، `DoD` و **`Acceptance Criteria`**): [PHASE_4_TASKS.md](./PHASE_4_TASKS.md)  
+> چون **`KM-P3` (۲۲/۲۲ ✅)** تمام است، کامران می‌تواند همین الان از **`KM-P4-T01`** شروع کند!
+
+### نمودار وابستگی خطی کامران فاز ۴ (`KM-P4-T01` → `KM-P4-T18`)
+
+```mermaid
+flowchart TD
+    K322["KM-P3-T22 ✅"] --> K401["T01<br/>3D Can Import"]
+    K401 --> K402["T02<br/>6 Can Colors"]
+    K402 --> K403["T03<br/>Classic Pickup 3D"]
+    K403 --> K404["T04<br/>4 Card Sprites"]
+    K404 --> K405["T05<br/>Wire Card+Shop Icons"]
+    K405 --> K406["T06<br/>Skeletons+Horse"]
+    K406 --> K407["T07<br/>Basic+Ranged 3D"]
+    K407 --> K408["T08<br/>Horseman 3D"]
+    K408 --> K409["T09<br/>UI SFX+Music"]
+    K409 --> K410["T10<br/>MusicManager"]
+    K410 --> K411["T11<br/>UiSfxPlayer"]
+    K411 --> K412["T12<br/>Pickup/NPC VFX"]
+    K412 --> K413["T13<br/>Telegraph+Popup"]
+    K413 --> K414["T14<br/>7-Panel UI Polish"]
+    K414 --> K415["T15<br/>Mixer Volume"]
+    K415 --> K416["T16<br/>Wave+Shop Balance"]
+    K416 --> K417["T17<br/>CREDITS Audit"]
+    K417 --> K418["T18<br/>Beta Track B Test"]
+    K418 --> S4["SYNC-P4"]
+```
+
+### جدول گانت‌چارت کامران (Track B — Phase 4)
+
+| # | ID | میکروتسک (دقیقاً ۱ خروجی) | Prev | Depends On | Unlocks | DoD / AC (خلاصه) | تخمین | اولویت | اسکیل | وضعیت |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | `KM-P4-T01` | ایمپورت مدل قوطی ۳D (`Poly Pizza`/`Sketchfab`) + `CREDITS.md` | `KM-P3-T22` | `KM-P1-T13` | `KM-P4-T02` | **DoD:** مقیاس `~0.5–0.7m` بدون Collider • **AC:** در URP سالم | 6m | `Must` | `game-assets-pipeline` | `⬜` |
+| 2 | `KM-P4-T02` | ساخت ۶ متریال/مدل قوطی رنگی با `Emission` ملایم (`STYLE_BIBLE`) | `KM-P4-T01` | `KM-P4-T01, STYLE_BIBLE` | `KM-P4-T03` | **DoD:** ۶ رنگ قفل • **AC:** از فاصله `15m` متمایز | 8m | `Must` | `game-assets-pipeline` | `⬜` |
+| 3 | `KM-P4-T03` | ارتقای `Pickup_MonsterCan_Classic.prefab` به مدل ۳D + هاله سبز نئون | `KM-P4-T02` | `KM-P4-T02, KM-P2-T06` | `KM-P4-T04` | **DoD:** `BobRotate` و `+1` سالم • **AC:** خوانا در `0.5s` | 6m | `Must` | `game-feel-juice` | `⬜` |
+| 4 | `KM-P4-T04` | استانداردسازی و Rename ۴ آیکون `.png` داخل Unity به `spr_card_*.png` | `KM-P4-T03` | `STYLE_BIBLE (Sec 4)` | `KM-P4-T05` | **DoD:** GUID محفوظ، `Sprite (2D and UI)` • **AC:** شفافیت سالم | 6m | `Must` | `game-assets-pipeline` | `⬜` |
+| 5 | `KM-P4-T05` | اتصال ۴ آیکون کارت و شاپ به `Card_*.asset` و `Shop_*.asset` | `KM-P4-T04` | `KM-P4-T04, KM-P3-T02, T03` | `KM-P4-T06` | **DoD:** `Preserve Aspect = true` • **AC:** بدون کشیدگی در `720p/1080p` | 6m | `Must` | `game-level-ui-design` | `⬜` |
+| 6 | `KM-P4-T06` | ایمپورت `KayKit Skeletons` (`CC0`) + `Animals FREE` (اسب `ithappy`) | `KM-P4-T05` | `KM-P4-T05` | `KM-P4-T07` | **DoD:** ثبت در `CREDITS.md` • **AC:** متریال URP سالم | 8m | `Must` | `game-assets-pipeline` | `⬜` |
+| 7 | `KM-P4-T07` | جایگزینی `NPC_Basic` و `NPC_Ranged` با اسکلت‌ها + `Animator` ساده | `KM-P4-T06` | `KM-P4-T06, KM-P3-T19` | `KM-P4-T08` | **DoD:** `HitFlash` متصل • **AC:** تفکیک فوری Warrior/Mage | 10m | `Must` | `game-assets-pipeline` | `⬜` |
+| 8 | `KM-P4-T08` | جایگزینی `NPC_Horseman` با اسب واقعی `ithappy` + سوارکار اسکلت | `KM-P4-T07` | `KM-P4-T06, KM-P3-T20` | `KM-P4-T09` | **DoD:** اسپاون Rider سالم • **AC:** ۲ قوطی هنگام مرگ اسب | 10m | `Should` | `game-feel-juice` | `⬜` |
+| 9 | `KM-P4-T09` | ایمپورت `Kenney UI Audio` + موسیقی Loop (`OpenGameArt CC0`) | `KM-P4-T08` | `KM-P4-T08` | `KM-P4-T10` | **DoD:** `Streaming` + `CREDITS.md` • **AC:** Loop بدون پرش | 8m | `Must` | `game-assets-pipeline` | `⬜` |
+| 10 | `KM-P4-T10` | ساخت `MusicManager.cs` (Crossfade بین `Lobby/Waves/PvP/MatchOver`) | `KM-P4-T09` | `KM-P4-T09, AM-P3-T01, AM-P4-T13` | `KM-P4-T11` | **DoD:** متصل به `AudioMixer/Music` • **AC:** در `Rematch` دبل نمی‌شود | 8m | `Must` | `game-feel-juice` | `⬜` |
+| 11 | `KM-P4-T11` | ساخت `UiSfxPlayer.cs` (کلیک، کارت، خرید، خطا، `3-2-1-FIGHT!`) | `KM-P4-T10` | `KM-P4-T09, KM-P3-T14, AM-P4-T13` | `KM-P4-T12` | **DoD:** متصل به `AudioMixer/SFX` • **AC:** خرید ناموفق بازخورد دارد | 7m | `Must` | `game-feel-juice` | `⬜` |
+| 12 | `KM-P4-T12` | VFX پیکاپ قوطی، مرگ NPC، دنباله فایربال و انفجار مرگ اسب | `KM-P4-T11` | `AM-P4-T08, KM-P4-T03, T07, T08` | `KM-P4-T13` | **DoD:** پاکسازی خودکار • **AC:** مسیر فایربال کاملاً خوانا | 9m | `Should` | `game-feel-juice` | `⬜` |
+| 13 | `KM-P4-T13` | پولیش تلگراف حملات دشمن + پاپ‌آپ دمیج/`PARRY!` (اختیاری) | `KM-P4-T12` | `KM-P4-T07, KM-P3-T19` | `KM-P4-T14` | **DoD:** هیت‌باکس کور نمی‌شود • **AC:** هشدار `0.2s` قابل درک | 8m | `Should` | `game-level-ui-design` | `⬜` |
+| 14 | `KM-P4-T14` | پاس پولیش ظاهری ۷ پنل UI (تم Monster ذغالی + سبز نئون `#44FF1A`) | `KM-P4-T13` | `KM-P4-T05, KM-P3-T14` | `KM-P4-T15` | **DoD:** رنگ کادر مطابق قوطی • **AC:** بدون بریدگی در `720p/1080p` | 10m | `Must` | `game-level-ui-design` | `⬜` |
+| 15 | `KM-P4-T15` | اتصال `AudioVolumeController` به `MainAudioMixer` (`Master/SFX/Music`) | `KM-P4-T14` | `AM-P4-T13, KM-P3-T12` | `KM-P4-T16` | **DoD:** تبدیل لگاریتمی `dB` • **AC:** `Mute` مقدار قبلی را نگه می‌دارد | 5m | `Must` | `using-unity` | `⬜` |
+| 16 | `KM-P4-T16` | بالانس نهایی `Wave_01..03`, `EnemyStats` و شاپ (`18–26 Cans`) | `KM-P4-T15` | `AM-P4-T15, KM-P3-T21` | `KM-P4-T17` | **DoD:** بدون Bullet Sponge • **AC:** کافی برای خرید ۲ آیتم شاپ | 7m | `Must` | `game-stats-balance` | `⬜` |
+| 17 | `KM-P4-T17` | ممیزی نهایی لایسنس‌ها در `CREDITS.md` (تطبیق ۱۰۰٪ با `ThirdParty/`) | `KM-P4-T16` | `AM-P4-T01, T08, KM-P4-T01, T06, T09` | `KM-P4-T18` | **DoD:** هیچ فایل بی‌منبع نماند • **AC:** URL و لایسنس کامل | 5m | `Must` | `game-assets-pipeline` | `⬜` |
+| 18 | `KM-P4-T18` | تست کامل مستقل Beta Track B (۳D، آیکون، VFX، صدا، UI، `720p/1080p`) | `KM-P4-T17` | `KM-P4-T01..T17` | `SYNC-P4` | **DoD:** صفر `NullRef` و Placeholder `Must` • **AC:** چرخه کامل روان | 10m | `Must` | `game-qa-playtest` | `⬜` |
+
+---
+
 ## گیت‌های ادغام مشترک (`SYNC-P1` / `SYNC-P2` / `SYNC-P3`)
 
 | ID | مالک | تسک | Depends On | Unlocks | DoD / AC (خلاصه) | تخمین | اسکیل | وضعیت |
@@ -325,6 +437,7 @@ flowchart TD
 | `SYNC-P1` | **امیرمهدی + کامران** | *(اختیاری اگر جدا خواستی)* ادغام سریع فاز ۱ پس از `KM-P1-T20` | `AM-P1-T01..T22b`, `KM-P1-T01..T20` | *(اختیاری)* | قابل ادغام مستقیم داخل `SYNC-P2` تا کار امیرمهدی متوقف نشود | 15m | `game-critical-review` | `✅ Merged in SYNC-P2` |
 | `SYNC-P2` | **امیرمهدی + کامران** | اتصال کامل Track A + Track B فاز ۲ در `Main_Game.unity` + نقد `Keep / Fix / Cut` | `AM-P2-T01..T14`, `KM-P2-T01..T14` | *(Alpha)* | **AC:** دو بازیکن آنلاین همزمان ۳ ویو مستقل می‌زنند، قوطی/آپگرید می‌گیرند، `Second Wind` کار می‌کند و `Opponent: Wave X/3` زنده است | 25m | `game-critical-review` | `🟡 Ready to Sync` |
 | `SYNC-P3` | **امیرمهدی + کامران** | ادغام کامل **Alpha** در `Main_Game.unity` (حذف `NetworkTestUI`، اتصال منو+لابی+شاپ+دوئل+۳ دشمن) + نقد `Keep / Fix / Cut` | `AM-P3-T01..T20`, `KM-P3-T01..T22` | `Phase 4 (Beta)` | **AC:** چرخه کامل آنلاین ۲ PC (`Menu → Lobby → Waves → Shop → PvP → Winner → 3× Rematch`) بدون باگ `P0/P1` | 30m | `game-critical-review` | `🟡 Waiting AM-P3-T20 (KM ✅)` |
+| `SYNC-P4` | **امیرمهدی + کامران** | ادغام کامل **Beta** در `Main_Game.unity` (مدل‌های ۳D، قوطی ۶ رنگ، آیکون کارت‌ها، VFX، `AudioMixer`، موسیقی و `BALANCE_TABLE.md`) + نقد `Keep / Fix / Cut` | `AM-P4-T01..T18`, `KM-P4-T01..T18` | `Phase 5` | **AC:** تجربه کامل آنلاین ۲ Build با آرت/صدا/بالانس واقعی و صفر باگ `P0/P1` | 30m | `game-critical-review` | `⬜ Locked` |
 
 ---
 
@@ -333,7 +446,7 @@ flowchart TD
 | فاز | عنوان | سهم امیرمهدی (Track A) | سهم کامران (Track B) | وضعیت |
 |---|---|---|---|---|
 | **Phase 3 (Alpha)** | Pre-Duel Shop + 1v1 PvP + Combat Upgrade + 3 Enemy Types | ۲۰ میکروتسک (`AM-P3-T01..T20`): هسته آنلاین PvP + `3-Hit Combo` + `Block/Parry` + `Juice` | ۲۲ میکروتسک (`KM-P3-T01..T22`): منوی اصلی + لابی + شاپ + HUD دوئل + `Ranged`/`Horseman` | `🔵 Active (AM: T20 \| KM: 22/22 ✅)` |
-| **Phase 4 (Beta)** | Monster Assets, Viewmodel & Balance | مدل دست/شمشیر اول شخص، انیمیشن ضربه/دش، بالانس TTK PvP | مدل سه‌بعدی قوطی‌های مانستر، کارت‌ها، SFX/موسیقی، `CREDITS.md`، جدول بالانس | `⬜ Locked` |
+| **Phase 4 (Beta)** | Monster Assets, Viewmodel, VFX, Audio & Balance | ۱۸ میکروتسک (`AM-P4-T01..T18`): `KayKit` شوالیه/شمشیر/سپر/آرنا + URP Bloom + VFX/SFX + `AudioMixer` + `BALANCE_TABLE` | ۱۸ میکروتسک (`KM-P4-T01..T18`): قوطی ۶ رنگ + ۴ آیکون کارت + `Skeletons`/`Horse` + موسیقی/UI SFX + پولیش ۷ پنل | `📋 Planned (Ready After SYNC-P3)` |
 | **Phase 5** | Abilities, Juice & UI/UX Polish | پیاده‌سازی ابیلیتی‌های خاص، Hitstop، لرزش دوربین | آموزش بدون متن، Signposting، افکت Pickup و پولیش UI | `⬜ Locked` |
 | **Phase 6** | Online QA, Freeze & PC Build | Feature Freeze، تست ۲ PC واقعی روی اینترنت با Relay، بیلد نهایی Windows | چک‌لیست QA کور (P0–P3)، بالانس نهایی و پکیج ارائه | `⬜ Locked` |
 
@@ -411,6 +524,7 @@ flowchart TD
 | `2026-12-27` | `AM-P3-T17` (NetworkRemoteVisualSync) | `Keep` | `NetworkRemoteVisualSync.cs` (فلش قرمز/آبی/طلایی Parry `#FFB800` + تنت گارد از `SyncedIsBlocking` با `MaterialPropertyBlock`) روی `Knight_FP.prefab` تأیید شد. |
 | `2026-12-27` | `AM-P3-T18` (PlayerColorIdentity) | `Keep` | `PlayerColorIdentity.cs` (`P1 = Mat_Can_Classic #44FF1A`, `P2 = Mat_Can_Blue #00B4FF` با `sharedMaterial`) روی `Knight_FP.prefab` ذخیره و در Game View تأیید شد. |
 | `2026-12-27` | `AM-P3-T19` (WaitingRoomDummy) | `Keep` | `WaitingRoomDummy.cs` روی `WaitingDummySlot_A`/`B` با نمونه `TrainingDummy.prefab` در `Arena_Combat.unity` ذخیره و DoD (ظاهر فقط در `WaitingForOpponent` + ریست ۱ ثانیه‌ای) تأیید شد. |
+| `2026-12-27` | `Phase 4 Expansion` (AM + KM) | `Keep` | طبق درخواست کاربر، **۳۶ میکروتسک فاز ۴ (Beta)** (`18` AM + `18` KM + `SYNC-P4`) همراه کاتالوگ است‌های رایگان تأییدشده (`KayKit CC0`, `ithappy Horse`, `Poly Pizza`/`Sketchfab` Cans, `Kenney CC0 Audio`, `OpenGameArt CC0`, `Asset Store VFX/Anims`) در `docs/PHASE_4_TASKS.md` و `docs/PLAN_GANTT.md` اضافه شد. `CURRENT_TASK_AMIRMAHDI` همچنان روی `AM-P3-T20` باقی ماند. |
 | `2026-12-25` | `KM-P1-T16..T20` (Track B Phase 1 End) | `Keep` | **پایان کامل Phase 1 شاخه کامران (`Track B` — ۲۰/۲۰):** `LootDropper`، `UI_Sandbox` + `UpgradeCardView`، `DraftPanelUI`، و `WaveSpawner` (حلقه ۱→۲→۳ + ایونت‌ها) همگی تأیید شدند. |
 | `2026-12-26` | `KM-P2-T01` (Health + Flash on NPCs) | `Keep` | کامپوننت‌های `HealthComponent` (`100`/`60`) و `HitFlashFeedback` (`80ms` سفید) روی `TrainingDummy.prefab` و `NPC_Basic.prefab` وصل و تأیید شدند. |
 | `2026-12-26` | `KM-P2-T02` (EnemyUnit) | `Keep` | `EnemyUnit.cs` (`ApplyStats`, `OnEnemyDied`, اتصال `HealthComponent` و `LootDropper`) ساخته و با تست ۳ ضربه‌ای روی `NPC_Basic` تأیید شد. |
