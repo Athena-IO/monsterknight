@@ -13,6 +13,19 @@ MonoBehaviour:
   m_Name: Wave_03
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Enemies.WaveConfig
   waveName: Wave 3
+  entries:
+  - enemyPrefab: {fileID: 930100, guid: e4d5f6a7b8c94012d3e4f5a6b7c8d933, type: 3}
+    enemyStats: {fileID: 11400000, guid: e2b3c4d5f6a74890b1c2d3e4f5a6b711, type: 2}
+    count: 1
+    spawnInterval: 0.65
+  - enemyPrefab: {fileID: 200100, guid: 97ec27c58c4067f409438369e982ba29, type: 3}
+    enemyStats: {fileID: 11400000, guid: e521682d3bfeca641830490e064ed185, type: 2}
+    count: 2
+    spawnInterval: 0.65
+  - enemyPrefab: {fileID: 920100, guid: 9d6f3c45b2344eaad4321055632d6e33, type: 3}
+    enemyStats: {fileID: 11400000, guid: 7b4f1a2390124c88b2109e33410b4c11, type: 2}
+    count: 1
+    spawnInterval: 0.65
   enemyPrefab: {fileID: 200100, guid: 97ec27c58c4067f409438369e982ba29, type: 3}
   enemyStats: {fileID: 11400000, guid: e521682d3bfeca641830490e064ed185, type: 2}
   enemyCount: 7

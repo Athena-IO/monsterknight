@@ -1494,7 +1494,7 @@ MonoBehaviour:
   draftPanelUI: {fileID: 500205}
   upgradeReceiver: {fileID: 0}
   currencyWallet: {fileID: 827344148}
-  autoStartFlow: 0
+  autoStartFlow: 1
 --- !u!114 &700504
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -40,6 +40,7 @@ namespace MonsterKnight.Enemies
 
         private readonly List<GameObject> _spawnedEnemies = new List<GameObject>();
         private readonly List<EnemyUnit> _subscribedUnits = new List<EnemyUnit>();
+        private readonly List<HorsemanMount> _subscribedMounts = new List<HorsemanMount>();
         private readonly List<WaveEnemyEntry> _resolvedEntries = new List<WaveEnemyEntry>();
         private Coroutine _spawnRoutine;
         private int _currentWaveIndex = -1;
@@ -117,9 +118,19 @@ namespace MonsterKnight.Enemies
             for (int i = 0; i < _spawnedEnemies.Count; i++)
             {
                 GameObject enemy = _spawnedEnemies[i];
-                if (enemy != null && enemy.TryGetComponent(out EnemyChaseAI chaseAI))
+                if (enemy == null)
+                {
+                    continue;
+                }
+
+                if (enemy.TryGetComponent(out EnemyChaseAI chaseAI))
                 {
                     chaseAI.SetTarget(playerTarget);
+                }
+
+                if (enemy.TryGetComponent(out EnemyRangedAI rangedAI))
+                {
+                    rangedAI.SetTarget(playerTarget);
                 }
             }
         }
@@ -301,9 +312,20 @@ namespace MonsterKnight.Enemies
                 _subscribedUnits.Add(enemyUnit);
             }
 
+            if (enemy.TryGetComponent(out HorsemanMount horsemanMount))
+            {
+                horsemanMount.OnRiderSpawned += HandleRiderSpawned;
+                _subscribedMounts.Add(horsemanMount);
+            }
+
             if (enemy.TryGetComponent(out EnemyChaseAI chaseAI))
             {
                 chaseAI.SetTarget(playerTarget);
+            }
+
+            if (enemy.TryGetComponent(out EnemyRangedAI rangedAI))
+            {
+                rangedAI.SetTarget(playerTarget);
             }
         }
 
@@ -311,12 +333,38 @@ namespace MonsterKnight.Enemies
         {
             if (deadUnit != null)
             {
+                if (deadUnit.TryGetComponent(out HorsemanMount horsemanMount))
+                {
+                    if (!horsemanMount.HasSpawnedRider)
+                    {
+                        horsemanMount.SpawnRiderNow();
+                    }
+
+                    horsemanMount.OnRiderSpawned -= HandleRiderSpawned;
+                    _subscribedMounts.Remove(horsemanMount);
+                }
+
                 deadUnit.OnEnemyDied -= HandleEnemyDied;
                 _subscribedUnits.Remove(deadUnit);
                 _spawnedEnemies.Remove(deadUnit.gameObject);
             }
 
             TryCompleteActiveWave();
+        }
+
+        private void HandleRiderSpawned(GameObject riderObj, EnemyStats riderStats)
+        {
+            if (riderObj == null)
+            {
+                return;
+            }
+
+            if (!_spawnedEnemies.Contains(riderObj))
+            {
+                _spawnedEnemies.Add(riderObj);
+            }
+
+            RegisterSpawnedEnemy(riderObj, riderStats);
         }
 
         private void TryCompleteActiveWave()
@@ -346,6 +394,17 @@ namespace MonsterKnight.Enemies
             }
 
             _subscribedUnits.Clear();
+
+            for (int i = 0; i < _subscribedMounts.Count; i++)
+            {
+                HorsemanMount mount = _subscribedMounts[i];
+                if (mount != null)
+                {
+                    mount.OnRiderSpawned -= HandleRiderSpawned;
+                }
+            }
+
+            _subscribedMounts.Clear();
         }
 
         private Transform GetSpawnPoint(int spawnIndex)
@@ -472,6 +531,53 @@ namespace MonsterKnight.Enemies
             _currentWaveIndex = 0;
             Debug.Log($"[WaveSpawner] Mixed wave total={mixedWave.GetTotalEnemyCount()} (2 + 1). Kill all 3 to verify OnWaveCleared fires only once at 0 alive.", this);
             SpawnWave(mixedWave);
+        }
+
+        [ContextMenu("Test/AC: Spawn Horseman 2-Phase Wave")]
+        private void DebugSpawnHorsemanWaveTest()
+        {
+            GameObject horsemanPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Enemies/NPC_Horseman.prefab");
+            EnemyStats horseStats = UnityEditor.AssetDatabase.LoadAssetAtPath<EnemyStats>("Assets/_Project/Data/Enemies/EnemyStats_Horse.asset");
+            if (horsemanPrefab == null)
+            {
+                Debug.LogWarning("[WaveSpawner] NPC_Horseman.prefab not found.", this);
+                return;
+            }
+
+            WaveConfig bossWave = ScriptableObject.CreateInstance<WaveConfig>();
+            bossWave.waveName = "Horseman 2-Phase Test";
+            bossWave.startDelay = 0.25f;
+            bossWave.entries.Add(new WaveEnemyEntry
+            {
+                enemyPrefab = horsemanPrefab,
+                enemyStats = horseStats,
+                count = 1,
+                spawnInterval = 0.5f
+            });
+
+            autoAdvanceOnClear = false;
+            _currentWaveIndex = 0;
+            Debug.Log("[WaveSpawner] Spawned 1 NPC_Horseman! Kill Mount -> 2 Cans + NPC_Rider spawns -> Wave clears ONLY after NPC_Rider dies.", this);
+            SpawnWave(bossWave);
+        }
+
+        [ContextMenu("Test/Kill Active Snapshot (Phase-Safe)")]
+        private void DebugKillActiveSnapshot()
+        {
+            PruneDestroyedEnemies();
+            List<GameObject> snapshot = new List<GameObject>(_spawnedEnemies);
+            int killedCount = 0;
+            for (int i = 0; i < snapshot.Count; i++)
+            {
+                GameObject enemy = snapshot[i];
+                if (enemy != null && enemy.TryGetComponent(out MonsterKnight.Combat.HealthComponent hp) && hp.IsAlive)
+                {
+                    hp.TakeDamage(9999f, enemy.transform.position);
+                    killedCount++;
+                }
+            }
+
+            Debug.Log($"[WaveSpawner] Damaged {killedCount} snapshot enemy(s). AliveCount={AliveCount}", this);
         }
 #endif
     }

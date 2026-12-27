@@ -17,10 +17,10 @@
 | مالک | تسک فعال فعلی | وضعیت |
 |---|---|---|
 | **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P3-T20` | `🟡 Waiting Approval (Pre-Gate)` *(۱۹/۲۰ فاز ۳ تمام ✅ — تست نهایی آنلاین ۲ نفره!)* |
-| **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: KM-P3-T19` | `🟡 Waiting Approval (Pre-Gate)` *(بخش Must تمام ✅ — بلوک Should دشمن‌ها در حال اجرا)* |
+| **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: NONE (Phase 3 Complete)` | `✅ Track B Phase 3 Complete (۲۲/۲۲ تمام — آماده SYNC-P3!)` |
 | **گیت ادغام فاز ۱ (Integration Gate)** | `SYNC-P1` | `✅ Merged in SYNC-P2` |
 | **گیت ادغام فاز ۲ (Integration Gate)** | `SYNC-P2` | `🟡 Ready to Sync (AM & KM هر دو فاز ۲ را تمام کردند!)` |
-| **گیت ادغام فاز ۳ (Alpha Complete Gate)** | `SYNC-P3` | `⬜ Locked (منتظر AM-P3-T20 و KM-P3-T22)` |
+| **گیت ادغام فاز ۳ (Alpha Complete Gate)** | `SYNC-P3` | `🟡 Waiting AM-P3-T20 (شاخه کامران ۲۲/۲۲ آماده است ✅)` |
 
 ---
 
@@ -311,10 +311,10 @@ flowchart TD
 | 16 | `KM-P3-T16` | تست کامل جریان UI فاز ۳ در `UI_Sandbox.unity` | `KM-P3-T15` | `KM-P3-T01..T15` | `KM-P3-T17` | **DoD:** صفر `NullRef` • **AC:** گذار منو تا Rematch کامل | 8m | `Must` | `game-qa-playtest` | `✅` |
 | 17 | `KM-P3-T17` | ارتقای `WaveConfig.cs` به لیست چند نوع دشمن (سازگار با قبل) | `KM-P3-T16` | `KM-P1-T09, KM-P2-T08` | `KM-P3-T18` | **DoD:** `Wave_01..03` قبلی سالم • **AC:** ویو ترکیبی کامل | 7m | `Should` | `game-architecture-coding` | `✅` |
 | 18 | `KM-P3-T18` | ساخت `FireballProjectile.cs` + Prefab (با متد `Deflect`) | `KM-P3-T17` | `AM-P1-T17` | `KM-P3-T19` | **DoD:** تخریب با دیوار • **AC:** هوک برگرداندن فایربال سالم | 8m | `Should` | `game-feel-juice` | `✅` |
-| 19 | `KM-P3-T19` | ساخت `EnemyRangedAI.cs` + `NPC_Ranged.prefab` (تلگراف `0.6s`) | `KM-P3-T18` | `KM-P2-T02, KM-P3-T18` | `KM-P3-T20` | **DoD:** ظاهر متمایز • **AC:** با دش جانبی جاخالی‌پذیر | 10m | `Should` | `game-feel-juice` | `🟡` |
-| 20 | `KM-P3-T20` | ساخت `HorsemanMount.cs` + `NPC_Horseman.prefab` (مینی‌باس ۲ فازی) | `KM-P3-T19` | `KM-P2-T05, T08` | `KM-P3-T21` | **DoD:** `WaveSpawner` مرگ Rider را می‌شمارد • **AC:** مرگ اسب → ۲ قوطی + پیاده شدن Rider | 10m | `Should` | `game-feel-juice` | `⬜` |
-| 21 | `KM-P3-T21` | بازبالانس `Wave_01..03` با هر ۳ نوع دشمن + `EnemyStats` جدید | `KM-P3-T20` | `KM-P3-T17, T19, T20` | `KM-P3-T22` | **DoD:** اقتصاد `18–26 Cans` • **AC:** `W1` Melee / `W2` +Ranged / `W3` +Horseman | 5m | `Should` | `game-stats-balance` | `⬜` |
-| 22 | `KM-P3-T22` | تست کامل ۳ تایپ دشمن در موج‌های ۱ تا ۳ (`Track B`) | `KM-P3-T21` | `KM-P3-T17..T21` | `SYNC-P3` | **DoD:** صفر Soft-Lock • **AC:** اتمام `Wave 3` فقط پس از مرگ `Rider` | 10m | `Should` | `game-qa-playtest` | `⬜` |
+| 19 | `KM-P3-T19` | ساخت `EnemyRangedAI.cs` + `NPC_Ranged.prefab` (تلگراف `0.6s`) | `KM-P3-T18` | `KM-P2-T02, KM-P3-T18` | `KM-P3-T20` | **DoD:** ظاهر متمایز • **AC:** با دش جانبی جاخالی‌پذیر | 10m | `Should` | `game-feel-juice` | `✅` |
+| 20 | `KM-P3-T20` | ساخت `HorsemanMount.cs` + `NPC_Horseman.prefab` (مینی‌باس ۲ فازی) | `KM-P3-T19` | `KM-P2-T05, T08` | `KM-P3-T21` | **DoD:** `WaveSpawner` مرگ Rider را می‌شمارد • **AC:** مرگ اسب → ۲ قوطی + پیاده شدن Rider | 10m | `Should` | `game-feel-juice` | `✅` |
+| 21 | `KM-P3-T21` | بازبالانس `Wave_01..03` با هر ۳ نوع دشمن + `EnemyStats` جدید | `KM-P3-T20` | `KM-P3-T17, T19, T20` | `KM-P3-T22` | **DoD:** اقتصاد `18–26 Cans` • **AC:** `W1` Melee / `W2` +Ranged / `W3` +Horseman | 5m | `Should` | `game-stats-balance` | `✅` |
+| 22 | `KM-P3-T22` | تست کامل ۳ تایپ دشمن در موج‌های ۱ تا ۳ (`Track B`) | `KM-P3-T21` | `KM-P3-T17..T21` | `SYNC-P3` | **DoD:** صفر Soft-Lock • **AC:** اتمام `Wave 3` فقط پس از مرگ `Rider` | 10m | `Should` | `game-qa-playtest` | `✅` |
 
 ---
 
@@ -324,7 +324,7 @@ flowchart TD
 |---|---|---|---|---|---|---|---|---|
 | `SYNC-P1` | **امیرمهدی + کامران** | *(اختیاری اگر جدا خواستی)* ادغام سریع فاز ۱ پس از `KM-P1-T20` | `AM-P1-T01..T22b`, `KM-P1-T01..T20` | *(اختیاری)* | قابل ادغام مستقیم داخل `SYNC-P2` تا کار امیرمهدی متوقف نشود | 15m | `game-critical-review` | `✅ Merged in SYNC-P2` |
 | `SYNC-P2` | **امیرمهدی + کامران** | اتصال کامل Track A + Track B فاز ۲ در `Main_Game.unity` + نقد `Keep / Fix / Cut` | `AM-P2-T01..T14`, `KM-P2-T01..T14` | *(Alpha)* | **AC:** دو بازیکن آنلاین همزمان ۳ ویو مستقل می‌زنند، قوطی/آپگرید می‌گیرند، `Second Wind` کار می‌کند و `Opponent: Wave X/3` زنده است | 25m | `game-critical-review` | `🟡 Ready to Sync` |
-| `SYNC-P3` | **امیرمهدی + کامران** | ادغام کامل **Alpha** در `Main_Game.unity` (حذف `NetworkTestUI`، اتصال منو+لابی+شاپ+دوئل+۳ دشمن) + نقد `Keep / Fix / Cut` | `AM-P3-T01..T20`, `KM-P3-T01..T22` | `Phase 4 (Beta)` | **AC:** چرخه کامل آنلاین ۲ PC (`Menu → Lobby → Waves → Shop → PvP → Winner → 3× Rematch`) بدون باگ `P0/P1` | 30m | `game-critical-review` | `⬜ Locked` |
+| `SYNC-P3` | **امیرمهدی + کامران** | ادغام کامل **Alpha** در `Main_Game.unity` (حذف `NetworkTestUI`، اتصال منو+لابی+شاپ+دوئل+۳ دشمن) + نقد `Keep / Fix / Cut` | `AM-P3-T01..T20`, `KM-P3-T01..T22` | `Phase 4 (Beta)` | **AC:** چرخه کامل آنلاین ۲ PC (`Menu → Lobby → Waves → Shop → PvP → Winner → 3× Rematch`) بدون باگ `P0/P1` | 30m | `game-critical-review` | `🟡 Waiting AM-P3-T20 (KM ✅)` |
 
 ---
 
@@ -332,7 +332,7 @@ flowchart TD
 
 | فاز | عنوان | سهم امیرمهدی (Track A) | سهم کامران (Track B) | وضعیت |
 |---|---|---|---|---|
-| **Phase 3 (Alpha)** | Pre-Duel Shop + 1v1 PvP + Combat Upgrade + 3 Enemy Types | ۲۰ میکروتسک (`AM-P3-T01..T20`): هسته آنلاین PvP + `3-Hit Combo` + `Block/Parry` + `Juice` | ۲۲ میکروتسک (`KM-P3-T01..T22`): منوی اصلی + لابی + شاپ + HUD دوئل + `Ranged`/`Horseman` | `🔵 Active (AM: T20 \| KM: T19)` |
+| **Phase 3 (Alpha)** | Pre-Duel Shop + 1v1 PvP + Combat Upgrade + 3 Enemy Types | ۲۰ میکروتسک (`AM-P3-T01..T20`): هسته آنلاین PvP + `3-Hit Combo` + `Block/Parry` + `Juice` | ۲۲ میکروتسک (`KM-P3-T01..T22`): منوی اصلی + لابی + شاپ + HUD دوئل + `Ranged`/`Horseman` | `🔵 Active (AM: T20 \| KM: 22/22 ✅)` |
 | **Phase 4 (Beta)** | Monster Assets, Viewmodel & Balance | مدل دست/شمشیر اول شخص، انیمیشن ضربه/دش، بالانس TTK PvP | مدل سه‌بعدی قوطی‌های مانستر، کارت‌ها، SFX/موسیقی، `CREDITS.md`، جدول بالانس | `⬜ Locked` |
 | **Phase 5** | Abilities, Juice & UI/UX Polish | پیاده‌سازی ابیلیتی‌های خاص، Hitstop، لرزش دوربین | آموزش بدون متن، Signposting، افکت Pickup و پولیش UI | `⬜ Locked` |
 | **Phase 6** | Online QA, Freeze & PC Build | Feature Freeze، تست ۲ PC واقعی روی اینترنت با Relay، بیلد نهایی Windows | چک‌لیست QA کور (P0–P3)، بالانس نهایی و پکیج ارائه | `⬜ Locked` |
@@ -444,3 +444,7 @@ flowchart TD
 | `2026-12-27` | `KM-P3-T16` (Phase 3 UI E2E Flow) | `Keep` | **پایان کامل بخش `Must` بلوک B1:** `Phase3UiFlowTester.cs` به `UI_Sandbox.unity` اضافه و کل چرخه واقعی `MainMenu → Lobby → WaveHUD (20 Cans) → Shop (خرید ارتقا) → Waiting → DuelHUD (3-2-1-FIGHT!) → VICTORY → Rematch` بدون حتی یک `NullRef` تأیید شد. |
 | `2026-12-27` | `KM-P3-T17` (Multi-Enemy WaveConfig) | `Keep` | `WaveConfig.cs` (`WaveEnemyEntry` با حفظ سازگاری عقب‌رو) و `WaveSpawner.cs` ارتقا یافتند و هر دو تست `Wave_01` قبلی و ویو ترکیبی `2 + 1` با صدور `OnWaveCleared` پس از مرگ هر ۳ دشمن تأیید شدند. |
 | `2026-12-27` | `KM-P3-T18` (FireballProjectile) | `Keep` | `FireballProjectile.cs` (`9 m/s`, `4s`, تخریب با مانع، دمیج تک‌باره و متد `Deflect` + اتصال خودکار به `Perfect Parry`)، `Mat_Fireball.mat` و `Projectile_Fireball.prefab` ساخته و تست شدند (`Deflected=True`, `21.0 dmg`). |
+| `2026-12-27` | `KM-P3-T19` (EnemyRangedAI) | `Keep` | `EnemyRangedAI.cs` (فاصله `6–10m`، تلگراف `0.6s`، کایت/عقب‌رفتن حین شارژ و قفل جهت برای جاخالی با Dash)، `EnemyStats_Ranged.asset` و `NPC_Ranged.prefab` ساخته و تأیید شدند. |
+| `2026-12-27` | `KM-P3-T20` (Horseman 2-Phase) | `Keep` | `HorsemanMount.cs`، `NPC_Horseman.prefab`، `EnemyStats_Horse.asset` و `EnemyStats_Rider.asset` ساخته و با `WaveSpawner` تأیید شدند: مرگ اسب ۲ قوطی کلاسیک می‌اندازد، `NPC_Rider` روی زمین ظاهر می‌شود و `OnWaveCleared` فقط پس از مرگ `Rider` شلیک می‌شود. |
+| `2026-12-27` | `KM-P3-T21` (Wave_01..03 Balance) | `Keep` | `Wave_01..03.asset` با چیدمان ۳ تایپ دشمن (`W1: 3 Basic`, `W2: 3 Basic + 2 Ranged`, `W3: 1 Horseman + 2 Basic + 1 Ranged`) و مجموع اقتصاد `26 Cans` در Inspector تأیید شدند. |
+| `2026-12-27` | `KM-P3-T22` (Track B Phase 3 End) | `Keep` | **پایان کامل Phase 3 شاخه کامران (`Track B` — ۲۲/۲۲):** تست کامل موج‌های ۱ تا ۳ با هر ۳ تایپ دشمن (`Basic`, `Ranged`, `Horseman` دو فازی)، دراپ و جذب ۲۶ قوطی، `DraftPanelUI` و شلیک `OnAllWavesCompleted` فقط پس از مرگ `NPC_Rider` در `UI_Sandbox.unity` بدون هیچ `NullRef` یا Soft-Lock تأیید شد. |
