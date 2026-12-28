@@ -202,6 +202,7 @@ namespace MonsterKnight.UI
             }
 
             _readyClicked = true;
+            UiSfxPlayer.Instance?.PlayCardPick();
             if (readyButton != null)
             {
                 readyButton.interactable = false;

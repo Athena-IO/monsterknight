@@ -293,6 +293,7 @@ namespace MonsterKnight.UI
             {
                 countdownText.text = "FIGHT!";
                 countdownText.color = fightTextColor;
+                UiSfxPlayer.Instance?.PlayFightHorn();
                 if (gameObject.activeInHierarchy)
                 {
                     _hideFightRoutine = StartCoroutine(HideCountdownAfterDelay());
@@ -302,6 +303,7 @@ namespace MonsterKnight.UI
             {
                 countdownText.text = secondsRemaining.ToString();
                 countdownText.color = countdownNumberColor;
+                UiSfxPlayer.Instance?.PlayCountdownTick();
             }
         }
 

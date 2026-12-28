@@ -25,6 +25,10 @@ namespace MonsterKnight.Enemies
         [SerializeField] private Transform visorTransform;
         [SerializeField] private Vector3 telegraphScaleMultiplier = new Vector3(1.15f, 0.9f, 1.15f);
         [SerializeField] private Vector3 telegraphVisorOffset = new Vector3(0f, 0f, 0.16f);
+        [SerializeField] private Color telegraphWarnColor = new Color(1f, 0.36f, 0.12f, 1f);
+
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        private static readonly int ColorId = Shader.PropertyToID("_Color");
 
         private EnemyUnit _enemyUnit;
         private EnemyChaseAI _chaseAI;
@@ -35,6 +39,8 @@ namespace MonsterKnight.Enemies
 
         private Vector3 _defaultVisualScale = Vector3.one;
         private Vector3 _defaultVisorLocalPos = Vector3.zero;
+        private Renderer[] _telegraphRenderers;
+        private MaterialPropertyBlock _telegraphBlock;
         private bool _hasCachedDefaults;
 
         public bool IsAttacking => _isAttacking;
@@ -239,6 +245,12 @@ namespace MonsterKnight.Enemies
                 _defaultVisorLocalPos = visorTransform.localPosition;
             }
 
+            if (visualRoot != null)
+            {
+                _telegraphRenderers = visualRoot.GetComponentsInChildren<Renderer>(true);
+            }
+
+            _telegraphBlock = new MaterialPropertyBlock();
             _hasCachedDefaults = true;
         }
 
@@ -257,6 +269,8 @@ namespace MonsterKnight.Enemies
                     _defaultVisorLocalPos + telegraphVisorOffset,
                     progress);
             }
+
+            ApplyTelegraphTint(progress);
         }
 
         private void ResetVisualPose()
@@ -274,6 +288,46 @@ namespace MonsterKnight.Enemies
             if (visorTransform != null)
             {
                 visorTransform.localPosition = _defaultVisorLocalPos;
+            }
+
+            ClearTelegraphTint();
+        }
+
+        private void ApplyTelegraphTint(float progress)
+        {
+            if (_telegraphRenderers == null || _telegraphBlock == null || progress <= 0.001f)
+            {
+                return;
+            }
+
+            Color tint = Color.Lerp(Color.white, telegraphWarnColor, Mathf.Clamp01(progress * 1.25f));
+            for (int i = 0; i < _telegraphRenderers.Length; i++)
+            {
+                Renderer r = _telegraphRenderers[i];
+                if (r == null)
+                    continue;
+
+                r.GetPropertyBlock(_telegraphBlock);
+                Material mat = r.sharedMaterial;
+                if (mat != null && mat.HasProperty(BaseColorId))
+                    _telegraphBlock.SetColor(BaseColorId, tint);
+                else
+                    _telegraphBlock.SetColor(ColorId, tint);
+                r.SetPropertyBlock(_telegraphBlock);
+            }
+        }
+
+        private void ClearTelegraphTint()
+        {
+            if (_telegraphRenderers == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _telegraphRenderers.Length; i++)
+            {
+                if (_telegraphRenderers[i] != null)
+                    _telegraphRenderers[i].SetPropertyBlock(null);
             }
         }
 

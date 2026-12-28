@@ -1,0 +1,15 @@
+# Materials for SodaCan_jeremy.obj
+newmtl Mat_SodaCan_Rim
+Kd 0.68 0.73 0.78
+Ks 0.5 0.5 0.5
+d 1.0
+
+newmtl Mat_SodaCan_Body
+Kd 0.27 1.0 0.10
+Ks 0.4 0.4 0.4
+d 1.0
+
+newmtl Mat_SodaCan_Stripe
+Kd 0.92 0.95 0.97
+Ks 0.3 0.3 0.3
+d 1.0

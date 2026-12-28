@@ -41,6 +41,7 @@ namespace MonsterKnight.Enemies
         private float _telegraphTimer;
         private float _cooldownTimer;
         private Vector3 _lockedAimPoint;
+        private Light _chargeLight;
 
         private void Awake()
         {
@@ -49,6 +50,7 @@ namespace MonsterKnight.Enemies
                 enemyUnit = GetComponent<EnemyUnit>();
             }
 
+            EnsureChargeLight();
             SetChargeOrbVisible(false);
         }
 
@@ -222,7 +224,32 @@ namespace MonsterKnight.Enemies
         {
             if (chargeOrbVisual != null)
             {
-                chargeOrbVisual.transform.localScale = Vector3.Lerp(chargeOrbStartScale, chargeOrbMaxScale, t);
+                float pulse = 1f + 0.08f * Mathf.Sin(t * 24f);
+                chargeOrbVisual.transform.localScale = Vector3.Lerp(chargeOrbStartScale, chargeOrbMaxScale, t) * pulse;
+            }
+
+            if (_chargeLight != null)
+            {
+                _chargeLight.intensity = Mathf.Lerp(0.6f, 3.4f, t);
+            }
+        }
+
+        private void EnsureChargeLight()
+        {
+            if (chargeOrbVisual == null)
+                return;
+
+            _chargeLight = chargeOrbVisual.GetComponentInChildren<Light>(true);
+            if (_chargeLight == null)
+            {
+                GameObject lightGo = new GameObject("ChargeTelegraphLight");
+                lightGo.transform.SetParent(chargeOrbVisual.transform, false);
+                _chargeLight = lightGo.AddComponent<Light>();
+                _chargeLight.type = LightType.Point;
+                _chargeLight.color = new Color(1f, 0.45f, 0.08f, 1f);
+                _chargeLight.range = 3.2f;
+                _chargeLight.intensity = 0.6f;
+                _chargeLight.shadows = LightShadows.None;
             }
         }
 

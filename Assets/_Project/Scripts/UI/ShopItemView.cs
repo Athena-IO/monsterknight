@@ -1,6 +1,7 @@
 using System;
 using MonsterKnight.Economy;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace MonsterKnight.UI
@@ -9,10 +10,11 @@ namespace MonsterKnight.UI
     /// Displays a single pre-duel <see cref="ShopItemData"/> entry with Classic Green can price,
     /// remaining stock, and Buy button state (Affordable / CannotAfford / SoldOut).
     /// </summary>
-    public class ShopItemView : MonoBehaviour
+    public class ShopItemView : MonoBehaviour, IPointerClickHandler
     {
         [Header("Card Visuals")]
         [SerializeField] private Image cardBackground;
+        [SerializeField] private Outline cardOutline;
         [SerializeField] private Image canAccentBar;
         [SerializeField] private Image canIconImage;
         [SerializeField] private Text titleText;
@@ -107,6 +109,17 @@ namespace MonsterKnight.UI
                 canAccentBar.color = itemData.canColorTint;
             }
 
+            if (cardOutline == null && cardBackground != null)
+            {
+                cardOutline = cardBackground.GetComponent<Outline>();
+            }
+
+            if (cardOutline != null)
+            {
+                Color c = itemData.canColorTint;
+                cardOutline.effectColor = new Color(c.r, c.g, c.b, 0.82f);
+            }
+
             if (canIconImage != null)
             {
                 Sprite chosenSprite = itemData.canIcon != null ? itemData.canIcon : itemData.itemIcon;
@@ -133,7 +146,7 @@ namespace MonsterKnight.UI
 
             if (priceCanIconImage != null)
             {
-                priceCanIconImage.color = affordablePriceColor;
+                priceCanIconImage.color = priceCanIconImage.sprite != null ? Color.white : affordablePriceColor;
             }
 
             if (priceText != null)
@@ -208,6 +221,29 @@ namespace MonsterKnight.UI
             if (_boundItem != null && IsBuyInteractable)
             {
                 _onBuyClicked?.Invoke(_boundItem);
+            }
+            else
+            {
+                UiSfxPlayer.Instance?.PlayErrorBuzz();
+            }
+        }
+
+        /// <summary>
+        /// Plays an error buzz when the player clicks the disabled Buy button (insufficient cans / sold out).
+        /// </summary>
+        public void OnPointerClick(PointerEventData eventData)
+        {
+            if (buyButton == null || buyButton.interactable || eventData == null)
+            {
+                return;
+            }
+
+            if (RectTransformUtility.RectangleContainsScreenPoint(
+                (RectTransform)buyButton.transform,
+                eventData.position,
+                eventData.pressEventCamera))
+            {
+                UiSfxPlayer.Instance?.PlayErrorBuzz();
             }
         }
 

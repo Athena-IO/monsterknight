@@ -22,5 +22,5 @@ MonoBehaviour:
   isReservedPlaceholder: 0
   canColor: 3
   canColorTint: {r: 0.8627, g: 0.8902, b: 0.9255, a: 1}
-  canIcon: {fileID: 0}
-  itemIcon: {fileID: 0}
+  canIcon: {fileID: 21300000, guid: eba747dede09c2f40ad835bb4b26c6e1, type: 3}
+  itemIcon: {fileID: 21300000, guid: eba747dede09c2f40ad835bb4b26c6e1, type: 3}

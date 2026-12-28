@@ -18,6 +18,11 @@ namespace MonsterKnight.Enemies
         [SerializeField] private HealthComponent healthComponent;
         [SerializeField] private LootDropper lootDropper;
 
+        [Header("VFX & Feedback")]
+        [SerializeField] private GameObject deathVfxPrefab;
+        [SerializeField] private float deathVfxYOffset = 0.9f;
+        [SerializeField] private bool showDamagePopup = true;
+
         /// <summary>
         /// Fired once when this enemy's HP reaches zero, right before the object is destroyed.
         /// </summary>
@@ -61,6 +66,7 @@ namespace MonsterKnight.Enemies
             if (healthComponent != null)
             {
                 healthComponent.OnDied += HandleDied;
+                healthComponent.OnDamaged += HandleDamaged;
             }
         }
 
@@ -77,6 +83,7 @@ namespace MonsterKnight.Enemies
             if (healthComponent != null)
             {
                 healthComponent.OnDied -= HandleDied;
+                healthComponent.OnDamaged -= HandleDamaged;
             }
         }
 
@@ -105,6 +112,21 @@ namespace MonsterKnight.Enemies
             }
         }
 
+        private void HandleDamaged(float amount, Vector3 hitPoint)
+        {
+            if (!showDamagePopup || amount <= 0f)
+            {
+                return;
+            }
+
+            Vector3 popupPos = hitPoint.sqrMagnitude > 0.001f
+                ? hitPoint + Vector3.up * 0.55f
+                : transform.position + Vector3.up * 1.6f;
+            bool isHeavy = amount >= 25f;
+            Color color = isHeavy ? new Color(1f, 0.72f, 0.1f, 1f) : Color.white;
+            FloatingTextPopup.Spawn($"-{Mathf.RoundToInt(amount)}", popupPos, color, isHeavy ? 1.25f : 1f);
+        }
+
         private void HandleDied()
         {
             if (_isDead)
@@ -119,6 +141,7 @@ namespace MonsterKnight.Enemies
                 lootDropper.DropLoot();
             }
 
+            VfxAutoDestroy.Spawn(deathVfxPrefab, transform.position + Vector3.up * deathVfxYOffset, Quaternion.identity, 1.6f);
             Debug.Log($"[EnemyUnit] {name} died.", this);
             OnEnemyDied?.Invoke(this);
             Destroy(gameObject);

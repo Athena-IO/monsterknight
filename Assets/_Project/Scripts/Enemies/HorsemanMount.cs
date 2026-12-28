@@ -26,6 +26,10 @@ namespace MonsterKnight.Enemies
         [SerializeField] private float fallbackGroundY = 0f;
         [SerializeField] private LayerMask groundMask = ~(1 << 6);
 
+        [Header("VFX")]
+        [SerializeField] private GameObject mountDeathVfxPrefab;
+        [SerializeField] private float mountDeathVfxYOffset = 0.55f;
+
         public bool HasSpawnedRider => _hasSpawnedRider;
 
         /// <summary>
@@ -90,6 +94,7 @@ namespace MonsterKnight.Enemies
             }
 
             Vector3 spawnPos = ResolveGroundedPosition(transform.position);
+            VfxAutoDestroy.Spawn(mountDeathVfxPrefab, spawnPos + Vector3.up * mountDeathVfxYOffset, Quaternion.identity, 1.8f);
             GameObject riderObj = Instantiate(riderPrefab, spawnPos, transform.rotation);
             riderObj.name = string.IsNullOrEmpty(riderName) ? "NPC_Rider" : riderName;
             riderObj.transform.localScale = riderScale;

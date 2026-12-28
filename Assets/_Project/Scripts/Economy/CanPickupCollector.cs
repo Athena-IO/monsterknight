@@ -1,4 +1,5 @@
 using MonsterKnight.Combat;
+using MonsterKnight.Enemies;
 using UnityEngine;
 
 namespace MonsterKnight.Economy
@@ -15,6 +16,9 @@ namespace MonsterKnight.Economy
 
         [Header("Reward")]
         [SerializeField, Min(1)] private int canValue = 1;
+
+        [Header("VFX")]
+        [SerializeField] private GameObject pickupVfxPrefab;
 
         [Header("Magnet Pull (Set Radius to 0 to Disable)")]
         [SerializeField, Min(0f)] private float magnetRadius = 2.5f;
@@ -154,6 +158,7 @@ namespace MonsterKnight.Economy
             }
 
             wallet.Add(canValue);
+            VfxAutoDestroy.Spawn(pickupVfxPrefab, transform.position, Quaternion.identity, 1.2f);
             Destroy(gameObject);
         }
 

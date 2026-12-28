@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &890100
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 890101}
+  - component: {fileID: 890102}
+  m_Layer: 0
+  m_Name: UiSfxPlayer
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &890101
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 890100}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &890102
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 890100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f201000011114aaa8888000000000254, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.UI.UiSfxPlayer
+  clickClip: {fileID: 8300000, guid: 1ec637c713e25d14fa3af47474e42e71, type: 3}
+  hoverClip: {fileID: 8300000, guid: 1ed2d0974010b4e408dd3ed7fc143a30, type: 3}
+  cardPickClip: {fileID: 8300000, guid: 167693e1e3083cb44bb24f973cb8c82f, type: 3}
+  shopBuyClip: {fileID: 8300000, guid: 8134c806c9ab15d4194ef9b9ebf7d252, type: 3}
+  errorBuzzClip: {fileID: 8300000, guid: 8d6c6c79415eee64882a501386487d8a, type: 3}
+  countdownTickClip: {fileID: 8300000, guid: fa1e5cba5d99d28408b292de32680cb5, type: 3}
+  fightHornClip: {fileID: 8300000, guid: 5a5b212c1d0f15649baac819e575b0cb, type: 3}
+  victoryClip: {fileID: 8300000, guid: ae98963532812c049b2282339a366a08, type: 3}
+  defeatClip: {fileID: 8300000, guid: 8a331e21d3ef4d442a6185b25e4d0fb5, type: 3}
+  drawClip: {fileID: 8300000, guid: fa1e5cba5d99d28408b292de32680cb5, type: 3}
+  sfxMixerGroup: {fileID: 0}
+  sfxVolume: 1
+  clickPitchJitter: 0.05
+  persistAcrossScenes: 1

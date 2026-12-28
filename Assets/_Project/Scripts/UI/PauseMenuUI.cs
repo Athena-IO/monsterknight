@@ -325,6 +325,7 @@ namespace MonsterKnight.UI
 
         private void HandleResumeClicked()
         {
+            UiSfxPlayer.Instance?.PlayClick();
             Resume();
         }
 
@@ -356,11 +357,13 @@ namespace MonsterKnight.UI
 
         private void HandleMuteClicked()
         {
+            UiSfxPlayer.Instance?.PlayClick();
             SetMuted(!_isMuted);
         }
 
         private void HandleLeaveMatchClicked()
         {
+            UiSfxPlayer.Instance?.PlayClick();
             SetStatus("Leaving match requested...");
             Debug.Log("[PauseMenuUI] LEAVE MATCH clicked.", this);
             OnLeaveMatchRequested?.Invoke();
