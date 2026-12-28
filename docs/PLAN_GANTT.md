@@ -17,7 +17,7 @@
 
 | مالک | تسک فعال فعلی | وضعیت |
 |---|---|---|
-| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P4-T05` | `🟡 Waiting Approval (Pre-Gate)` *(فاز ۴ Beta — `AM-P3-T20` موکول به بعد)* |
+| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P4-T06` | `🟡 Waiting Approval (Pre-Gate)` *(فاز ۴ Beta — `AM-P3-T20` موکول به بعد)* |
 | **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: NONE (Phase 4 Track B Complete ✅)` | `✅ ۱۸/۱۸ فاز ۴ تمام (منتظر Track A و SYNC-P3/SYNC-P4)` |
 | **گیت ادغام فاز ۱ (Integration Gate)** | `SYNC-P1` | `✅ Merged in SYNC-P2` |
 | **گیت ادغام فاز ۲ (Integration Gate)** | `SYNC-P2` | `🟡 Ready to Sync (AM & KM هر دو فاز ۲ را تمام کردند!)` |
@@ -221,8 +221,8 @@ flowchart TD
 | 2 | `AM-P4-T02` | جایگزینی `BodyVisual` در `Knight_FP.prefab` با مدل شوالیه ۳D | `AM-P4-T01` | `AM-P4-T01, AM-P3-T17, T18` | `AM-P4-T03` | **DoD:** بدون Collider اضافه • **AC:** رنگ P1/P2 و فلش Parry سالم | 8m | `Must` | `game-assets-pipeline` | `✅ Done` |
 | 3 | `AM-P4-T03` | جایگزینی `SwordVisual` مکعبی با شمشیر ۳D در `SwordPivot` | `AM-P4-T02` | `AM-P4-T01, AM-P3-T12, T14` | `AM-P4-T04` | **DoD:** بدون Clip با دوربین • **AC:** ۳ قوس کامبو و گارد خوانا | 7m | `Must` | `game-feel-juice` | `✅ Done` |
 | 4 | `AM-P4-T04` | ساخت `ShieldGuardVisual.cs` + سپر اول شخص هماهنگ با `Block/Parry` | `AM-P4-T03` | `AM-P4-T01, AM-P3-T13` | `AM-P4-T05` | **DoD:** دید کراس‌هیر باز • **AC:** راست‌کلیک سپر را نرم بالا می‌آورد | 8m | `Should` | `game-feel-juice` | `✅ Done` |
-| 5 | `AM-P4-T05` | دکور `Center_PvP_Arena` با `KayKit Dungeon` (`CC0`) | `AM-P4-T04` | `AM-P4-T01, AM-P2-T11` | `AM-P4-T06` | **DoD:** خط دید مرکزی `16m` باز • **AC:** حس کلوزیوم واقعی | 10m | `Must` | `game-level-ui-design` | `🟡` |
-| 6 | `AM-P4-T06` | دکور `Arena_A`/`Arena_B` + نشانه دروازه برای `EnemySpawn_01..04` | `AM-P4-T05` | `AM-P4-T05, AM-P2-T13` | `AM-P4-T07` | **DoD:** خوانایی کف تیره حفظ • **AC:** تشخیص سریع محل اسپاون | 8m | `Should` | `game-level-ui-design` | `⬜` |
+| 5 | `AM-P4-T05` | دکور `Center_PvP_Arena` با `Modular Arenas` (Loafbrr — URP رایگان) | `AM-P4-T04` | `AM-P4-T01, AM-P2-T11` | `AM-P4-T06` | **DoD:** خط دید مرکزی `16m` باز • **AC:** حس میدان دوئل حرفه‌ای | 10m | `Must` | `game-level-ui-design` | `✅ Done` |
+| 6 | `AM-P4-T06` | دکور `Arena_A`/`Arena_B` + نشانه دروازه برای `EnemySpawn_01..04` (`Modular Arenas`) | `AM-P4-T05` | `AM-P4-T05, AM-P2-T13` | `AM-P4-T07` | **DoD:** خوانایی کف تیره حفظ • **AC:** تشخیص سریع محل اسپاون | 8m | `Should` | `game-level-ui-design` | `🟡` |
 | 7 | `AM-P4-T07` | ساخت `URP Global Volume` (Bloom، ACES، Vignette ملایم) | `AM-P4-T06` | `AM-P4-T06, STYLE_BIBLE` | `AM-P4-T08` | **DoD:** FPS ثابت • **AC:** درخشش تمیز قوطی سبز و Parry طلایی | 7m | `Must` | `using-unity` | `⬜` |
 | 8 | `AM-P4-T08` | ایمپورت `Hit Impact VFX` + `Kenney Impact/RPG Audio` (`CC0`) + `CREDITS.md` | `AM-P4-T07` | `AM-P4-T07` | `AM-P4-T09` | **DoD:** SFXها `Mono` • **AC:** ذرات URP سالم پخش می‌شوند | 8m | `Must` | `game-assets-pipeline` | `⬜` |
 | 9 | `AM-P4-T09` | ساخت `SwordTrailAndGlow.cs` (رد شمشیر + فلش طلایی/گارد روی `SwordVisual`) | `AM-P4-T08` | `AM-P4-T03, AM-P3-T12, T13` | `AM-P4-T10` | **DoD:** صفر کپی متریال • **AC:** Parry روی شمشیر خودت در `Game View` می‌درخشد | 7m | `Must` | `game-feel-juice` | `⬜` |
@@ -446,7 +446,7 @@ flowchart TD
 | فاز | عنوان | سهم امیرمهدی (Track A) | سهم کامران (Track B) | وضعیت |
 |---|---|---|---|---|
 | **Phase 3 (Alpha)** | Pre-Duel Shop + 1v1 PvP + Combat Upgrade + 3 Enemy Types | ۲۰ میکروتسک (`AM-P3-T01..T20`): هسته آنلاین PvP + `3-Hit Combo` + `Block/Parry` + `Juice` | ۲۲ میکروتسک (`KM-P3-T01..T22`): منوی اصلی + لابی + شاپ + HUD دوئل + `Ranged`/`Horseman` | `🔵 Active (AM: T20 \| KM: 22/22 ✅)` |
-| **Phase 4 (Beta)** | Monster Assets, Viewmodel, VFX, Audio & Balance | ۱۸ میکروتسک (`AM-P4-T01..T18`): `KayKit` شوالیه/شمشیر/سپر/آرنا + URP Bloom + VFX/SFX + `AudioMixer` + `BALANCE_TABLE` | ۱۸ میکروتسک (`KM-P4-T01..T18`): قوطی ۶ رنگ + ۴ آیکون کارت + `Skeletons`/`Horse` + موسیقی/UI SFX + پولیش ۷ پنل | `🔵 Active (AM: T05 \| KM: 18/18 ✅)` |
+| **Phase 4 (Beta)** | Monster Assets, Viewmodel, VFX, Audio & Balance | ۱۸ میکروتسک (`AM-P4-T01..T18`): `KayKit` شوالیه/شمشیر/سپر/آرنا + URP Bloom + VFX/SFX + `AudioMixer` + `BALANCE_TABLE` | ۱۸ میکروتسک (`KM-P4-T01..T18`): قوطی ۶ رنگ + ۴ آیکون کارت + `Skeletons`/`Horse` + موسیقی/UI SFX + پولیش ۷ پنل | `🔵 Active (AM: T06 \| KM: 18/18 ✅)` |
 | **Phase 5** | Abilities, Juice & UI/UX Polish | پیاده‌سازی ابیلیتی‌های خاص، Hitstop، لرزش دوربین | آموزش بدون متن، Signposting، افکت Pickup و پولیش UI | `⬜ Locked` |
 | **Phase 6** | Online QA, Freeze & PC Build | Feature Freeze، تست ۲ PC واقعی روی اینترنت با Relay، بیلد نهایی Windows | چک‌لیست QA کور (P0–P3)، بالانس نهایی و پکیج ارائه | `⬜ Locked` |
 
@@ -531,6 +531,8 @@ flowchart TD
 | `2026-12-28` | `AM-P4-T02` (3D Knight BodyVisual) | `Keep` | `Knight.fbx` جایگزین کپسول `BodyVisual` شد، `PlayerColorIdentity` با `Preserve Body Texture` و `TeamRing` (`Mat_Can_Classic #44FF1A` برای P1 و `Mat_Can_Blue #00B4FF` برای P2) اصلاح و DoD تأیید شد. |
 | `2026-12-28` | `AM-P4-T03` (3D SwordVisual) | `Keep` | شمشیر سه‌بعدی `KayKit` داخل `SwordVisual` (`Scale 1,1,1`) جایگزین و DoD تأیید شد. یادداشت پولیش: موقع دفاع، `Guard Position Offset` جلوتر و کمی چپ‌تر تنظیم شود (`Z` مثبت، نه منفی). |
 | `2026-12-28` | `AM-P4-T04` (ShieldGuardVisual) | `Keep` | `ShieldGuardVisual.cs` + `ShieldPivot` (سپر KayKit پایین-چپ با لگد و فلش طلایی Parry `#FFB800`) + اصلاح `Guard Position Offset` شمشیر تأیید شد. |
+| `2026-12-28` | `AM-P4-T05` (Arena Asset Swap) | `Fix` | کاربر `KayKit Dungeon` را بیش از حد کارتونی دانست و **`Modular Arenas` (Loafbrr, ID `376424`, Free/URP)** را انتخاب کرد. `CREDITS.md`، `PHASE_4_TASKS.md` و `PLAN_GANTT.md` به‌روزرسانی شدند. |
+| `2026-12-28` | `AM-P4-T05` (Center_PvP_Arena Decor) | `Keep` | `Modular Arenas` در `Assets/LoafbrrAssets/ModularArena/` ایمپورت، دکور `Center_PvP_Arena/Visuals` چیده و DoD تأیید شد. |
 | `2026-12-25` | `KM-P1-T16..T20` (Track B Phase 1 End) | `Keep` | **پایان کامل Phase 1 شاخه کامران (`Track B` — ۲۰/۲۰):** `LootDropper`، `UI_Sandbox` + `UpgradeCardView`، `DraftPanelUI`، و `WaveSpawner` (حلقه ۱→۲→۳ + ایونت‌ها) همگی تأیید شدند. |
 | `2026-12-26` | `KM-P2-T01` (Health + Flash on NPCs) | `Keep` | کامپوننت‌های `HealthComponent` (`100`/`60`) و `HitFlashFeedback` (`80ms` سفید) روی `TrainingDummy.prefab` و `NPC_Basic.prefab` وصل و تأیید شدند. |
 | `2026-12-26` | `KM-P2-T02` (EnemyUnit) | `Keep` | `EnemyUnit.cs` (`ApplyStats`, `OnEnemyDied`, اتصال `HealthComponent` و `LootDropper`) ساخته و با تست ۳ ضربه‌ای روی `NPC_Basic` تأیید شد. |

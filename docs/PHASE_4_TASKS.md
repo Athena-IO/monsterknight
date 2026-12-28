@@ -25,7 +25,7 @@
 |---|---|---|---|---|
 | **شوالیه / قهرمان 3D + سلاح‌ها** | **KayKit — Character Pack: Adventurers** *(Kay Lousberg)* | https://kaylousberg.itch.io/kaykit-adventurers | **CC0** *(رایگان، بدون نیاز به ذکر نام، استفاده تجاری مجاز)* | سبک Low-Poly یکدست با انیمیشن و ۲۵+ شمشیر/سپر، دقیقاً هم‌سبک `STYLE_BIBLE.md` |
 | **دشمنان اسکلت 3D (`Basic` / `Ranged` / `Rider`)** | **KayKit — Character Pack: Skeletons** *(Kay Lousberg)* | https://kaylousberg.itch.io/kaykit-character-pack-skeletons | **CC0** | واریانت‌های Warrior، Mage و Archer آماده — تفکیک فوری دشمن از شوالیه‌ها |
-| **دکور آرناها (`Arena_A/B`, `Center_PvP`)** | **KayKit — Dungeon Pack** *(Kay Lousberg)* | https://kaylousberg.itch.io/kaykit-dungeon-pack | **CC0** | ستون‌ها، دیوارها، مشعل‌ها و پراپ‌های ماژولار هم‌سبک دقیق با کاراکترها |
+| **دکور آرناها (`Arena_A/B`, `Center_PvP`)** | **Modular Arenas** *(Loafbrr)* | https://assetstore.unity.com/packages/3d/environments/modular-arenas-376424 | **Unity Asset Store Standard EULA** *(رایگان)* | قطعات ماژولار ساخته‌شده دقیقاً برای آرناهای مبارزه با پشتیبانی **URP** (جدی‌تر از `KayKit Dungeon`!) |
 | **اسب 3D (`NPC_Horseman` Mount)** | **Animals FREE — Low Poly Asset Pack** *(ithappy)* | https://assetstore.unity.com/packages/3d/characters/animals/animals-free-low-poly-asset-pack-by-ithappy-260727 | **Unity Asset Store Standard EULA** *(رایگان)* | شامل **اسب Rigged با انیمیشن Idle/Walk/Run** و سازگار با **URP** |
 | **قوطی نوشیدنی / انرژی‌زا 3D** | **Soda Can** *(jeremy — Poly Pizza)* | https://poly.pizza/m/1be087d0-ab82-47b6-84c8-9f9ea9060fd9 | **CC0 / Public Domain** *(چک تگ صفحه هنگام دانلود)* | سبک Low-Poly بسیار سبک و بهینه، مناسب رنگ‌آمیزی به ۶ طعم مانستر |
 | **جایگزین قوطی انرژی‌زا 3D** | **Low Poly Soda Can** *(RandomOwl — Sketchfab)* | https://sketchfab.com/3d-models/low-poly-soda-can-112-verts-84-faces-ee6b91ea9b6145df9e19c0bc9f8cb6e2 | **CC-BY** *(ثبت نام سازنده در `CREDITS.md` الزامی)* | فقط `112` ورتکس — عالی برای دراپ زیاد |
@@ -92,13 +92,13 @@
 
 ---
 
-### [AM-P4-T05] دکور و لباس آرنای مرکزی (`Center_PvP_Arena`) با `KayKit Dungeon`
+### [AM-P4-T05] دکور و لباس آرنای مرکزی (`Center_PvP_Arena`) با `Modular Arenas` (Loafbrr)
 - **فایل:** `Assets/_Project/Scenes/Arena_Combat.unity` *(فقط زیرشاخه `Center_PvP_Arena/Visuals`)*
 - **Prev:** `AM-P4-T04` | **Depends On:** `AM-P4-T01`, `AM-P2-T11` | **Unlocks:** `AM-P4-T06`
 - **تخمین:** `10 min` | **اولویت:** `Must` | **اسکیل:** `game-level-ui-design`, `game-assets-pipeline`
-- **SoD:** دانلود و ایمپورت `KayKit Dungeon Pack` (`CC0`) + ثبت در `CREDITS.md` و چیدن ستون‌ها، دیوارهای اطراف، بنرها و مشعل‌های دکوری **بیرون یا روی لبه دیوارهای موجود** (بدون تغییر اندازه کف `24m × 24m` یا `PvP_Spawn_P1/P2`!).
+- **SoD:** دانلود و ایمپورت `Modular Arenas` (سازنده: Loafbrr — https://assetstore.unity.com/packages/3d/environments/modular-arenas-376424 — **رایگان / URP**) + ثبت در `CREDITS.md` و چیدن قطعات ماژولار آرنا **روی لبه یا بیرون از دیوارهای موجود** (بدون تغییر اندازه کف `24m × 24m` یا `PvP_Spawn_P1/P2`!).
 - **DoD:** صفر مانع مزاحم در خط دید مرکزی `16m` بین `P1` و `P2` و صفر باگ گیر کردن با `CharacterController`.
-- **AC:** **Given** دو بازیکن در `PvP_Spawn_P1` و `PvP_Spawn_P2` اسپاون می‌شوند → **Then** بدون مانع مستقیم همدیگر را می‌بینند و حس یک کلوزیوم واقعی حس می‌شود.
+- **AC:** **Given** دو بازیکن در `PvP_Spawn_P1` و `PvP_Spawn_P2` اسپاون می‌شوند → **Then** بدون مانع مستقیم همدیگر را می‌بینند و آرنا حس یک میدان دوئل حرفه‌ای دارد.
 
 ---
 
@@ -106,7 +106,7 @@
 - **فایل:** `Assets/_Project/Scenes/Arena_Combat.unity` *(فقط زیرشاخه `Visuals`)*
 - **Prev:** `AM-P4-T05` | **Depends On:** `AM-P4-T05`, `AM-P2-T13` | **Unlocks:** `AM-P4-T07`
 - **تخمین:** `8 min` | **اولویت:** `Should` | **اسکیل:** `game-level-ui-design`
-- **SoD:** افزودن دیوارها، مشعل‌ها و پراپ‌های `KayKit Dungeon` به `Arena_A` و `Arena_B` به‌همراه نشانه/دروازه کم‌نور روی هر ۴ نقطه `EnemySpawn_01..04` تا بازیکن قبل از ورود دشمن بداند از کجا اسپاون می‌شوند! (بدون تغییر کف `20m × 20m` یا رنگ‌آمیزی شلوغ.)
+- **SoD:** افزودن قطعات `Modular Arenas` به `Arena_A` و `Arena_B` به‌همراه نشانه/دروازه روی هر ۴ نقطه `EnemySpawn_01..04` تا بازیکن قبل از ورود دشمن بداند از کجا اسپاون می‌شوند! (بدون تغییر کف `20m × 20m` یا رنگ‌آمیزی شلوغ.)
 - **DoD:** خوانایی رنگ‌های نئونی قوطی‌ها (`#44FF1A` و غیره) روی کف تیره حفظ می‌شود.
 - **AC:** **Given** بازیکن در `Arena_A` می‌چرخد → **Then** در کمتر از `0.5s` مرز دیوارها و هر ۴ دروازه اسپاون را تشخیص می‌دهد.
 
