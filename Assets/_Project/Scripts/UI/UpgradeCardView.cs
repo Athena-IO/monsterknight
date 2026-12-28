@@ -14,6 +14,7 @@ namespace MonsterKnight.UI
         [Header("UI References")]
         [SerializeField] private Button selectButton;
         [SerializeField] private Image cardBackground;
+        [SerializeField] private Outline cardOutline;
         [SerializeField] private Image canAccentBar;
         [SerializeField] private Image canIconImage;
         [SerializeField] private Text titleText;
@@ -83,6 +84,17 @@ namespace MonsterKnight.UI
             if (canAccentBar != null)
             {
                 canAccentBar.color = cardData.canColorTint;
+            }
+
+            if (cardOutline == null && cardBackground != null)
+            {
+                cardOutline = cardBackground.GetComponent<Outline>();
+            }
+
+            if (cardOutline != null)
+            {
+                Color c = cardData.canColorTint;
+                cardOutline.effectColor = new Color(c.r, c.g, c.b, 0.82f);
             }
 
             if (canIconImage != null)

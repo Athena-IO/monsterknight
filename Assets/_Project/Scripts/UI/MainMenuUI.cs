@@ -211,6 +211,7 @@ namespace MonsterKnight.UI
                 return;
             }
 
+            UiSfxPlayer.Instance?.PlayClick();
             OnHostRequested?.Invoke();
 
             if (relayHostJoin == null)
@@ -246,12 +247,14 @@ namespace MonsterKnight.UI
             string code = joinCodeInput != null ? joinCodeInput.text.Trim().ToUpperInvariant() : string.Empty;
             if (string.IsNullOrEmpty(code))
             {
+                UiSfxPlayer.Instance?.PlayErrorBuzz();
                 SetBusy(false);
                 SetStatus("Please enter a Join Code before clicking Join Match.", isError: true);
                 Debug.LogWarning("[MainMenuUI] Join Match blocked: Join Code is empty.", this);
                 return;
             }
 
+            UiSfxPlayer.Instance?.PlayClick();
             OnJoinRequested?.Invoke(code);
 
             if (relayHostJoin == null)
@@ -279,6 +282,7 @@ namespace MonsterKnight.UI
 
         private void HandleMuteClicked()
         {
+            UiSfxPlayer.Instance?.PlayClick();
             _isMuted = !_isMuted;
             AudioListener.pause = _isMuted;
             UpdateMuteVisuals();
@@ -288,6 +292,7 @@ namespace MonsterKnight.UI
 
         private void HandleQuitClicked()
         {
+            UiSfxPlayer.Instance?.PlayClick();
             Debug.Log("[MainMenuUI] Quit Match requested.", this);
             OnQuitRequested?.Invoke();
             Application.Quit();

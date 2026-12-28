@@ -23,6 +23,9 @@ namespace MonsterKnight.Enemies
         [SerializeField, Min(1f)] private float deflectDamageMultiplier = 1.5f;
         [SerializeField] private LayerMask hitLayers = ~0;
 
+        [Header("VFX")]
+        [SerializeField] private GameObject impactVfxPrefab;
+
         public bool IsDeflected => _isDeflected;
         public bool HasImpacted => _hasHit;
         public Vector3 CurrentDirection => _direction;
@@ -35,6 +38,7 @@ namespace MonsterKnight.Enemies
         private Transform _ownerRoot;
         private bool _isLaunched;
         private bool _isDeflected;
+        private bool _firedByEnemy;
         private bool _hasHit;
 
         private void Awake()
@@ -56,6 +60,8 @@ namespace MonsterKnight.Enemies
             _currentDamage = Mathf.Max(0f, projectileDamage);
             _currentSpeed = projectileSpeed > 0f ? projectileSpeed : speed;
             _ownerRoot = owner != null ? owner.root : null;
+            _firedByEnemy = owner != null &&
+                (owner.GetComponentInParent<EnemyUnit>() != null || owner.GetComponentInParent<HorsemanMount>() != null);
             _age = 0f;
             _hasHit = false;
             _isDeflected = false;
@@ -88,6 +94,7 @@ namespace MonsterKnight.Enemies
             }
 
             transform.rotation = Quaternion.LookRotation(_direction);
+            FloatingTextPopup.Spawn("PARRY!", transform.position + Vector3.up * 0.4f, new Color(1f, 0.85f, 0.15f, 1f), 1.35f);
             Debug.Log($"[FireballProjectile] Deflected! NewDir={_direction}, NewOwner={(_ownerRoot != null ? _ownerRoot.name : "None")}", this);
         }
 
@@ -150,7 +157,19 @@ namespace MonsterKnight.Enemies
                 return true;
             }
 
-            return _ownerRoot != null && col.transform.root == _ownerRoot;
+            if (_ownerRoot != null && col.transform.root == _ownerRoot)
+            {
+                return true;
+            }
+
+            // Enemy-fired fireballs pass through allied enemies unless deflected back by the player.
+            if (!_isDeflected && _firedByEnemy &&
+                (col.GetComponentInParent<EnemyUnit>() != null || col.GetComponentInParent<HorsemanMount>() != null))
+            {
+                return true;
+            }
+
+            return false;
         }
 
         private void HandleCollision(Collider col, Vector3 hitPoint)
@@ -179,6 +198,7 @@ namespace MonsterKnight.Enemies
                     Debug.Log($"[FireballProjectile] Hit {col.name} (Blocked={evaluated:0.0} dmg).", this);
                 }
 
+                VfxAutoDestroy.Spawn(impactVfxPrefab, hitPoint, Quaternion.identity, 1.0f);
                 Destroy(gameObject);
                 return;
             }
@@ -195,6 +215,7 @@ namespace MonsterKnight.Enemies
                 Debug.Log($"[FireballProjectile] Destroyed on obstacle '{col.name}'.", this);
             }
 
+            VfxAutoDestroy.Spawn(impactVfxPrefab, hitPoint, Quaternion.identity, 1.0f);
             Destroy(gameObject);
         }
 

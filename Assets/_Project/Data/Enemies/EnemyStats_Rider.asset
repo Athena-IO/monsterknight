@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f6cf6bc60b117d847b6392f2146276f6, type: 3}
   m_Name: EnemyStats_Rider
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Enemies.EnemyStats
-  maxHp: 90
+  maxHp: 60
   moveSpeed: 4.2
   attackDamage: 16
   attackSpeed: 1.15

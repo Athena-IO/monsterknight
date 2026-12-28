@@ -26,6 +26,7 @@ namespace MonsterKnight.UI
 
         [Header("UI References")]
         [SerializeField] private Image accentStripeImage;
+        [SerializeField] private Outline cardOutline;
         [SerializeField] private Text resultTitleText;
         [SerializeField] private Text subtitleText;
         [SerializeField] private Text rematchVoteText;
@@ -130,6 +131,19 @@ namespace MonsterKnight.UI
 
             ApplyResultVisuals(result, customSubtitle);
             ResetButtonsForFreshOutcome();
+
+            switch (result)
+            {
+                case ResultType.Victory:
+                    UiSfxPlayer.Instance?.PlayVictory();
+                    break;
+                case ResultType.Defeat:
+                    UiSfxPlayer.Instance?.PlayDefeat();
+                    break;
+                default:
+                    UiSfxPlayer.Instance?.PlayDraw();
+                    break;
+            }
         }
 
         public void Hide()
@@ -211,6 +225,18 @@ namespace MonsterKnight.UI
                 accentStripeImage.color = themeColor;
             }
 
+            if (cardOutline == null)
+            {
+                Transform cardTf = transform.Find("WinnerCard");
+                if (cardTf != null)
+                    cardOutline = cardTf.GetComponent<Outline>();
+            }
+
+            if (cardOutline != null)
+            {
+                cardOutline.effectColor = new Color(themeColor.r, themeColor.g, themeColor.b, 0.85f);
+            }
+
             if (subtitleText != null)
             {
                 subtitleText.text = string.IsNullOrEmpty(customSubtitle) ? defaultSubtitle : customSubtitle;
@@ -248,6 +274,7 @@ namespace MonsterKnight.UI
             }
 
             _hasVotedRematch = true;
+            UiSfxPlayer.Instance?.PlayClick();
             if (rematchButton != null)
             {
                 rematchButton.interactable = false;
@@ -274,6 +301,7 @@ namespace MonsterKnight.UI
 
         private void HandleMainMenuClicked()
         {
+            UiSfxPlayer.Instance?.PlayClick();
             Debug.Log("[WinnerScreenUI] MAIN MENU clicked.", this);
             OnMainMenuClicked?.Invoke();
         }

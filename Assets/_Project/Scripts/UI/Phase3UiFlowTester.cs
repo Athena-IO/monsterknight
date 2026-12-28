@@ -24,6 +24,9 @@ namespace MonsterKnight.UI
         [SerializeField] private DuelHudUI duelHudUI;
         [SerializeField] private WinnerScreenUI winnerScreenUI;
 
+        [Header("Audio (Optional)")]
+        [SerializeField] private MusicManager musicManager;
+
         [Header("Economy & Player Sandbox")]
         [SerializeField] private ShopTransactionController shopController;
         [SerializeField] private CurrencyWallet currencyWallet;
@@ -75,6 +78,7 @@ namespace MonsterKnight.UI
                 mainMenuUI.Show();
             }
 
+            ApplyMusicPhase(MatchPhase.Lobby);
             Debug.Log("[Phase3UiFlowTester] Flow started at MainMenu. Click HOST MATCH (or enter code + JOIN MATCH).", this);
         }
 
@@ -134,6 +138,7 @@ namespace MonsterKnight.UI
                 lobbyRoomUI.Show(code, isHost, 1);
             }
 
+            ApplyMusicPhase(MatchPhase.Lobby);
             Debug.Log($"[Phase3UiFlowTester] Entered Lobby (isHost={isHost}). Simulating Player 2 join...", this);
             _activeRoutine = StartCoroutine(SimulateSecondPlayerJoinRoutine(isHost));
         }
@@ -187,6 +192,7 @@ namespace MonsterKnight.UI
             }
 
             Debug.Log($"[Phase3UiFlowTester] WaveHUD active ({simulatedWave3Cans} Cans). Opening Pre-Duel Shop...", this);
+            ApplyMusicPhase(MatchPhase.Waves);
             _activeRoutine = StartCoroutine(OpenShopAfterWavePreviewRoutine());
         }
 
@@ -204,6 +210,7 @@ namespace MonsterKnight.UI
                 shopPanelUI.ShowShop(cans);
             }
 
+            ApplyMusicPhase(MatchPhase.Shop);
             Debug.Log("[Phase3UiFlowTester] Shop open! Buy upgrades (e.g. Red/Gold) then click READY FOR DUEL.", this);
             _activeRoutine = null;
         }
@@ -224,6 +231,7 @@ namespace MonsterKnight.UI
                 waitingForOpponentUI.Show("Opponent: In Shop");
             }
 
+            ApplyMusicPhase(MatchPhase.WaitingForOpponent);
             Debug.Log("[Phase3UiFlowTester] WaitingForOpponent open. Simulating opponent finishing shop...", this);
             _activeRoutine = StartCoroutine(WaitingThenDuelRoutine());
         }
@@ -258,6 +266,8 @@ namespace MonsterKnight.UI
                 duelHudUI.Show();
             }
 
+            ApplyMusicPhase(MatchPhase.DuelCountdown);
+
             float myMax = playerHealth != null ? playerHealth.MaxHp : 100f;
             float myHp = playerHealth != null ? playerHealth.CurrentHp : 100f;
             if (duelHudUI != null)
@@ -283,6 +293,8 @@ namespace MonsterKnight.UI
                 duelHudUI.ShowCountdownTick(0);
                 duelHudUI.SetDashCooldown(0.9f, 1.5f);
             }
+
+            ApplyMusicPhase(MatchPhase.PvP);
 
             yield return new WaitForSeconds(duelExchangeDelay * 0.5f);
 
@@ -311,6 +323,7 @@ namespace MonsterKnight.UI
                 winnerScreenUI.ShowResult(WinnerScreenUI.ResultType.Victory);
             }
 
+            ApplyMusicPhase(MatchPhase.MatchOver);
             Debug.Log("[Phase3UiFlowTester] Duel ended -> VICTORY screen open! Click REMATCH or MAIN MENU.", this);
             _activeRoutine = null;
         }
@@ -345,6 +358,7 @@ namespace MonsterKnight.UI
                 if (currencyWallet != null) waveHudUI.SetCans(currencyWallet.ClassicCans);
             }
 
+            ApplyMusicPhase(MatchPhase.Waves);
             Debug.Log("[Phase3UiFlowTester] Rematch reset complete! Returned cleanly to WaveHUD (Wave 1/3, 100 HP, 0 Cans).", this);
             _activeRoutine = null;
         }
@@ -436,6 +450,15 @@ namespace MonsterKnight.UI
             {
                 StopCoroutine(_activeRoutine);
                 _activeRoutine = null;
+            }
+        }
+
+        private void ApplyMusicPhase(MatchPhase phase)
+        {
+            MusicManager manager = musicManager != null ? musicManager : MusicManager.Instance;
+            if (manager != null)
+            {
+                manager.ApplyMatchPhase(phase);
             }
         }
     }

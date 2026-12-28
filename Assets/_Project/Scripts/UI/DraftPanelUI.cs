@@ -126,6 +126,7 @@ namespace MonsterKnight.UI
             }
 
             _selectionHandled = true;
+            UiSfxPlayer.Instance?.PlayCardPick();
             Debug.Log($"[DraftPanelUI] Selected card: {chosenCard.cardTitle} ({chosenCard.valueDisplayText})", this);
 
             HideDraft();

@@ -216,6 +216,7 @@ namespace MonsterKnight.UI
                 return;
             }
 
+            UiSfxPlayer.Instance?.PlayClick();
             GUIUtility.systemCopyBuffer = _currentJoinCode;
             Debug.Log($"[LobbyRoomUI] Copied Join Code '{_currentJoinCode}' to clipboard.", this);
             OnJoinCodeCopied?.Invoke(_currentJoinCode);
@@ -260,12 +261,14 @@ namespace MonsterKnight.UI
                 startMatchButton.interactable = false;
             }
 
+            UiSfxPlayer.Instance?.PlayCardPick();
             Debug.Log("[LobbyRoomUI] START MATCH clicked by Host.", this);
             OnStartMatchClicked?.Invoke();
         }
 
         private void HandleLeaveClicked()
         {
+            UiSfxPlayer.Instance?.PlayClick();
             Debug.Log("[LobbyRoomUI] LEAVE clicked.", this);
             OnLeaveClicked?.Invoke();
         }

@@ -1,6 +1,7 @@
 using System;
 using MonsterKnight.Economy;
 using MonsterKnight.Enemies;
+using MonsterKnight.Match;
 using MonsterKnight.Player;
 using MonsterKnight.UI;
 using UnityEngine;
@@ -29,6 +30,9 @@ namespace MonsterKnight.Upgrades
         [Header("Optional Reward Receivers")]
         [SerializeField] private PlayerUpgradeReceiver upgradeReceiver;
         [SerializeField] private CurrencyWallet currencyWallet;
+
+        [Header("Audio (Optional)")]
+        [SerializeField] private MusicManager musicManager;
 
         [Header("Startup")]
         [Tooltip("Automatically calls StartFlow on Start. Disable when driven externally (e.g., NetworkMatchManager).")]
@@ -103,6 +107,7 @@ namespace MonsterKnight.Upgrades
             draftPanelUI.HideDraft();
 
             State = FlowState.WaveActive;
+            ApplyMusicPhase(MatchPhase.Waves);
             Debug.Log("[WaveDraftFlowController] Flow started -> Wave 1.", this);
             waveSpawner.StartWaveSequence();
         }
@@ -183,6 +188,7 @@ namespace MonsterKnight.Upgrades
             State = FlowState.DraftSelection;
 
             Debug.Log($"[WaveDraftFlowController] Wave {waveNumber} cleared -> Opening Draft {waveNumber}.", this);
+            ApplyMusicPhase(MatchPhase.Shop);
             draftPanelUI.ShowDraft();
             OnDraftOpened?.Invoke();
         }
@@ -201,12 +207,14 @@ namespace MonsterKnight.Upgrades
             if (_lastClearedWave < totalWaves && waveSpawner != null)
             {
                 State = FlowState.WaveActive;
+                ApplyMusicPhase(MatchPhase.Waves);
                 Debug.Log($"[WaveDraftFlowController] Draft {_lastClearedWave} complete -> Starting Wave {_lastClearedWave + 1}.", this);
                 waveSpawner.StartNextWave();
             }
             else
             {
                 State = FlowState.Completed;
+                ApplyMusicPhase(MatchPhase.Shop);
                 Debug.Log("[WaveDraftFlowController] OnAllWavesCompleted!", this);
                 OnAllWavesCompleted?.Invoke();
             }
@@ -226,6 +234,15 @@ namespace MonsterKnight.Upgrades
             }
 
             OnCardApplied?.Invoke(card);
+        }
+
+        private void ApplyMusicPhase(MatchPhase phase)
+        {
+            MusicManager manager = musicManager != null ? musicManager : MusicManager.Instance;
+            if (manager != null)
+            {
+                manager.ApplyMatchPhase(phase);
+            }
         }
 
 #if UNITY_EDITOR

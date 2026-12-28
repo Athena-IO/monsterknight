@@ -136,18 +136,21 @@ namespace MonsterKnight.Economy
         {
             if (item == null || currencyWallet == null)
             {
+                UiSfxPlayer.Instance?.PlayErrorBuzz();
                 OnPurchaseFailed?.Invoke(item);
                 return false;
             }
 
             if (GetRemainingStock(item) <= 0)
             {
+                UiSfxPlayer.Instance?.PlayErrorBuzz();
                 OnPurchaseFailed?.Invoke(item);
                 return false;
             }
 
             if (!currencyWallet.TrySpend(item.classicCanCost))
             {
+                UiSfxPlayer.Instance?.PlayErrorBuzz();
                 OnPurchaseFailed?.Invoke(item);
                 return false;
             }
@@ -155,6 +158,7 @@ namespace MonsterKnight.Economy
             _purchaseCounts[item] = GetPurchaseCount(item) + 1;
             ApplyItemEffect(item);
             RefreshShopUiIfOpen();
+            UiSfxPlayer.Instance?.PlayShopBuy();
 
             Debug.Log(
                 $"[ShopTransactionController] Purchased {item.itemTitle} (-{item.classicCanCost} Cans). " +

@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 400103}
   - component: {fileID: 400104}
   - component: {fileID: 400105}
+  - component: {fileID: 2710136251001038662}
   m_Layer: 5
   m_Name: UpgradeCardView
   m_TagString: Untagged
@@ -66,7 +67,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.1216, g: 0.149, b: 0.2, a: 0.96}
+  m_Color: {r: 0.075, g: 0.09, b: 0.082, a: 0.96}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -141,6 +142,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.UI.UpgradeCardView
   selectButton: {fileID: 400104}
   cardBackground: {fileID: 400103}
+  cardOutline: {fileID: 2710136251001038662}
   canAccentBar: {fileID: 400203}
   canIconImage: {fileID: 400303}
   titleText: {fileID: 400403}
@@ -148,6 +150,21 @@ MonoBehaviour:
   descriptionText: {fileID: 400603}
   reservedBadgeText: {fileID: 400703}
   previewCard: {fileID: 11400000, guid: 76c612ac5aa64e340bc5f97ea38095b4, type: 2}
+--- !u!114 &2710136251001038662
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 400100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e19747de3f5aca642ab2be37e372fb86, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Outline
+  m_EffectColor: {r: 0.2667, g: 1, b: 0.102, a: 0.72}
+  m_EffectDistance: {x: 2.5, y: -2.5}
+  m_UseGraphicAlpha: 1
 --- !u!1 &400200
 GameObject:
   m_ObjectHideFlags: 0
@@ -258,7 +275,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
   m_AnchoredPosition: {x: 0, y: -36}
-  m_SizeDelta: {x: 68, y: 126}
+  m_SizeDelta: {x: 104, y: 132}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!222 &400302
 CanvasRenderer:
@@ -281,14 +298,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.902, g: 0.1333, b: 0.2196, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 21300000, guid: 158ef2780db758c4a98b3fd3ac7f3128, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -309,6 +326,7 @@ GameObject:
   - component: {fileID: 400401}
   - component: {fileID: 400402}
   - component: {fileID: 400403}
+  - component: {fileID: 1261763084503837506}
   m_Layer: 5
   m_Name: TitleText
   m_TagString: Untagged
@@ -377,6 +395,21 @@ MonoBehaviour:
     m_VerticalOverflow: 0
     m_LineSpacing: 1
   m_Text: Max Health
+--- !u!114 &1261763084503837506
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 400400}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfabb0440166ab443bba8876756fdfa9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Shadow
+  m_EffectColor: {r: 0, g: 0, b: 0, a: 0.8}
+  m_EffectDistance: {x: 0, y: -2}
+  m_UseGraphicAlpha: 1
 --- !u!1 &400500
 GameObject:
   m_ObjectHideFlags: 0
@@ -388,6 +421,7 @@ GameObject:
   - component: {fileID: 400501}
   - component: {fileID: 400502}
   - component: {fileID: 400503}
+  - component: {fileID: 6765091302979001119}
   m_Layer: 5
   m_Name: ValueText
   m_TagString: Untagged
@@ -456,6 +490,21 @@ MonoBehaviour:
     m_VerticalOverflow: 0
     m_LineSpacing: 1
   m_Text: +25 Max HP
+--- !u!114 &6765091302979001119
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 400500}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfabb0440166ab443bba8876756fdfa9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Shadow
+  m_EffectColor: {r: 0, g: 0, b: 0, a: 0.8}
+  m_EffectDistance: {x: 0, y: -2}
+  m_UseGraphicAlpha: 1
 --- !u!1 &400600
 GameObject:
   m_ObjectHideFlags: 0
@@ -467,6 +516,7 @@ GameObject:
   - component: {fileID: 400601}
   - component: {fileID: 400602}
   - component: {fileID: 400603}
+  - component: {fileID: 8634869132664477049}
   m_Layer: 5
   m_Name: DescriptionText
   m_TagString: Untagged
@@ -535,6 +585,21 @@ MonoBehaviour:
     m_VerticalOverflow: 0
     m_LineSpacing: 1.15
   m_Text: Increases maximum HP and heals you immediately.
+--- !u!114 &8634869132664477049
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 400600}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfabb0440166ab443bba8876756fdfa9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Shadow
+  m_EffectColor: {r: 0, g: 0, b: 0, a: 0.8}
+  m_EffectDistance: {x: 0, y: -2}
+  m_UseGraphicAlpha: 1
 --- !u!1 &400700
 GameObject:
   m_ObjectHideFlags: 0
@@ -546,6 +611,7 @@ GameObject:
   - component: {fileID: 400701}
   - component: {fileID: 400702}
   - component: {fileID: 400703}
+  - component: {fileID: 5236275672091601874}
   m_Layer: 5
   m_Name: ReservedBadgeText
   m_TagString: Untagged
@@ -614,3 +680,18 @@ MonoBehaviour:
     m_VerticalOverflow: 0
     m_LineSpacing: 1
   m_Text: RESERVED SLOT (PHASE 1 TEST)
+--- !u!114 &5236275672091601874
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 400700}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfabb0440166ab443bba8876756fdfa9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Shadow
+  m_EffectColor: {r: 0, g: 0, b: 0, a: 0.8}
+  m_EffectDistance: {x: 0, y: -2}
+  m_UseGraphicAlpha: 1
