@@ -120,6 +120,7 @@ namespace MonsterKnight.Match
             if (phase == MatchPhase.DuelCountdown)
             {
                 _wasInCountdown = true;
+                EnsureLocalCursorLockedForDuel();
                 SetLocalControlsLocked(true);
 
                 if (IsServer)
@@ -142,6 +143,7 @@ namespace MonsterKnight.Match
             if (phase == MatchPhase.PvP && _wasInCountdown)
             {
                 _wasInCountdown = false;
+                EnsureLocalCursorLockedForDuel();
                 OnDuelStarted?.Invoke();
             }
             else if (phase != MatchPhase.PvP)
@@ -233,6 +235,23 @@ namespace MonsterKnight.Match
             }
 
             _controlsLocked = false;
+        }
+
+        private void EnsureLocalCursorLockedForDuel()
+        {
+            if (!TryCacheLocalPlayer() || _cachedLocalPlayer == null)
+            {
+                return;
+            }
+
+            if (_cachedLocalPlayer.TryGetComponent(out PlayerUiFocusBridge focusBridge))
+            {
+                focusBridge.ExitUiMode(wavePhaseActive: false);
+            }
+            else if (_cachedLocalPlayer.TryGetComponent(out CursorController cursorController))
+            {
+                cursorController.SetGameplayInputActive(true);
+            }
         }
 
         private bool TryCacheLocalPlayer()

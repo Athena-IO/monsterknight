@@ -43,10 +43,8 @@ namespace MonsterKnight.Player
 
         private void OnDisable()
         {
-            if (moveAction != null && moveAction.action != null)
-            {
-                moveAction.action.Disable();
-            }
+            // Intentionally do NOT disable moveAction: InputActionReference is shared across all
+            // spawned knights, so disabling a remote knight would freeze the local player's movement.
         }
 
         private void Update()

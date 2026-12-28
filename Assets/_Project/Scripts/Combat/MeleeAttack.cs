@@ -94,7 +94,7 @@ namespace MonsterKnight.Combat
             if (attackAction != null && attackAction.action != null)
             {
                 attackAction.action.performed -= HandleAttackPerformed;
-                attackAction.action.Disable();
+                // Do NOT disable shared attackAction: remote spawned knights share the same asset.
             }
         }
 

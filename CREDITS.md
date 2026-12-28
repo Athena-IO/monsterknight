@@ -13,6 +13,9 @@
 | *Card Upgrade Icons (Attack Power, Attack Speed, Max Health, Movement Speed)* | 2D UI Art | AI-Generated (Google Gemini) توسط تیم | Internal Jam Asset (check jam AI policy if required) | `Assets/_Project/media/pics/cards/` | ثبت‌شده در `docs/STYLE_BIBLE.md` بخش ۴ |
 | *KayKit — Character Pack: Adventurers* | 3D Characters & Weapons | Kay Lousberg — https://kaylousberg.itch.io/kaykit-adventurers | **CC0 1.0** (Public Domain) | `Assets/_Project/ThirdParty/KayKit_Adventurers/` | مدل شوالیه، شمشیر و سپر (`AM-P4-T01`) |
 | *Modular Arenas* | 3D Environment (Arenas) | Loafbrr — https://assetstore.unity.com/packages/3d/environments/modular-arenas-376424 | **Unity Asset Store Standard EULA** (Free) | `Assets/LoafbrrAssets/ModularArena/` | قطعات ماژولار آرناهای `Center_PvP_Arena`, `Arena_A`, `Arena_B` (`AM-P4-T05`/`T06`) |
+| *Impact Sounds* | Combat SFX | Kenney — https://kenney.nl/assets/impact-sounds | **CC0 1.0** (Public Domain) | `Assets/_Project/ThirdParty/Audio/Combat_SFX/` | برخورد، فلز، بلاک/پری و ضربات (`AM-P4-T08`) |
+| *RPG Audio* | Combat & Footstep SFX | Kenney — https://kenney.nl/assets/rpg-audio | **CC0 1.0** (Public Domain) | `Assets/_Project/ThirdParty/Audio/Combat_SFX/` | صدای شمشیر، قدم، تجهیزات و فانتزی (`182` فایل کل در پوشه — `AM-P4-T08`) |
+| *Hit Impact Effects FREE* | Combat VFX | Travis Game Assets — Unity Asset Store | **Unity Asset Store Standard EULA** (Free) | `Assets/Travis Game Assets/` | افکت‌های جرقه/برخورد، Heavy، Block و Parry (`AM-P4-T08`/`T10`) |
 | *(مدل‌ها، فونت‌ها و صداهای فاز ۴ اینجا اضافه می‌شوند)* | — | — | — | — | — |
 
 ---

@@ -78,7 +78,7 @@ namespace MonsterKnight.Combat
             {
                 blockAction.action.started -= HandleBlockStarted;
                 blockAction.action.canceled -= HandleBlockCanceled;
-                blockAction.action.Disable();
+                // Do NOT disable shared blockAction: remote spawned knights share the same asset.
             }
 
             CancelBlock();

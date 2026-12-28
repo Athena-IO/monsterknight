@@ -46,7 +46,8 @@ namespace MonsterKnight.Player
             if (pauseAction != null && pauseAction.action != null)
             {
                 pauseAction.action.performed -= HandlePausePerformed;
-                pauseAction.action.Disable();
+                // Do NOT call pauseAction.action.Disable() here: InputActionReference is shared across
+                // all spawned knights, so disabling a remote player's component would kill local input.
             }
         }
 

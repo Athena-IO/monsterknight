@@ -73,12 +73,8 @@ namespace MonsterKnight.Player
             if (dashAction != null && dashAction.action != null)
             {
                 dashAction.action.performed -= HandleDashPerformed;
-                dashAction.action.Disable();
-            }
-
-            if (moveAction != null && moveAction.action != null)
-            {
-                moveAction.action.Disable();
+                // Do NOT disable shared InputActionReferences (dashAction / moveAction):
+                // remote spawned knights share the same asset and would kill local player input.
             }
 
             _dashTimer = 0f;

@@ -30,10 +30,8 @@ namespace MonsterKnight.Player
 
         private void OnDisable()
         {
-            if (lookAction != null && lookAction.action != null)
-            {
-                lookAction.action.Disable();
-            }
+            // Intentionally do NOT disable lookAction: InputActionReference is shared across all
+            // spawned knights, so disabling a remote knight would freeze the local player's camera.
         }
 
         private void Update()
