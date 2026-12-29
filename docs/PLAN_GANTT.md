@@ -7,6 +7,7 @@
 - کارت‌های کامل فاز ۲ (همراه `Guide + SoD + DoD + AC`): [PHASE_2_TASKS.md](./PHASE_2_TASKS.md)
 - کارت‌های کامل فاز ۳ (Alpha — همراه `Guide + SoD + DoD + AC`): [PHASE_3_TASKS.md](./PHASE_3_TASKS.md)
 - کارت‌های کامل فاز ۴ (Beta — است‌های آماده، VFX، صدا، بالانس + `Guide + SoD + DoD + AC`): [PHASE_4_TASKS.md](./PHASE_4_TASKS.md)
+- کارت‌های کامل فاز ۵ (ابیلیتی‌های خاص `GDD 3.F`، آموزش بدون متن، Juice و پولیش): [PHASE_5_TASKS.md](./PHASE_5_TASKS.md)
 - قانون اجرای تک‌به‌تک: [AGENTS.md](../AGENTS.md)
 - مشخصات قفل‌شده: **Unity 6 (`6000.5.2f1`)** | **PC (Windows)** | **3D First-Person** | **Online 2P رایگان (NGO + Unity Relay Join Code)** | **۲ آرنای مجزا → شاپ → دوئل 1v1 PvP مرکزی**
 - **قاعده میکرو بودن (Atomic):** هر تسک دقیقاً **۱ خروجی مشخص** (۱ تصمیم / ۱ پکیج / ۱ اسکریپت / ۱ Prefab / ۱ تنظیم) است و معمولاً **۳ تا ۱۰ دقیقه** طول می‌کشد.
@@ -447,7 +448,7 @@ flowchart TD
 |---|---|---|---|---|
 | **Phase 3 (Alpha)** | Pre-Duel Shop + 1v1 PvP + Combat Upgrade + 3 Enemy Types | ۲۰ میکروتسک (`AM-P3-T01..T20`): هسته آنلاین PvP + `3-Hit Combo` + `Block/Parry` + `Juice` | ۲۲ میکروتسک (`KM-P3-T01..T22`): منوی اصلی + لابی + شاپ + HUD دوئل + `Ranged`/`Horseman` | `🔵 Active (AM: T20 \| KM: 22/22 ✅)` |
 | **Phase 4 (Beta)** | Monster Assets, Viewmodel, VFX, Audio & Balance | ۱۸ میکروتسک (`AM-P4-T01..T18`): `KayKit` شوالیه/شمشیر/سپر/آرنا + URP Bloom + VFX/SFX + `AudioMixer` + `BALANCE_TABLE` | ۱۸ میکروتسک (`KM-P4-T01..T18`): قوطی ۶ رنگ + ۴ آیکون کارت + `Skeletons`/`Horse` + موسیقی/UI SFX + پولیش ۷ پنل | `🔵 Active (AM: T18 \| KM: 18/18 ✅)` |
-| **Phase 5** | Abilities, Juice & UI/UX Polish | پیاده‌سازی ابیلیتی‌های خاص، Hitstop، لرزش دوربین | آموزش بدون متن، Signposting، افکت Pickup و پولیش UI | `⬜ Locked` |
+| **Phase 5** | Abilities, Onboarding, Juice & Polish | ۱۴ میکروتسک (`AM-P5-T01..T14`): `Burn/Slow/Lifesteal/ShieldBreaker` + سینک PvP + `WeaponElementGlow` + `Input Buffer` + `FOV Kick` | ۱۴ میکروتسک (`KM-P5-T01..T14`): `Ability_*` Assets + جایگزینی `Placeholder` + `ControlsHintOverlay` + `StatusBadgeHud` + بالانس و پولیش UI | `🟡 Planned (منتظر AM-P4-T18 و SYNC-P3/P4)` |
 | **Phase 6** | Online QA, Freeze & PC Build | Feature Freeze، تست ۲ PC واقعی روی اینترنت با Relay، بیلد نهایی Windows | چک‌لیست QA کور (P0–P3)، بالانس نهایی و پکیج ارائه | `⬜ Locked` |
 
 ---
@@ -546,6 +547,7 @@ flowchart TD
 | `2026-12-29` | `AM-P4-T15` (BALANCE_TABLE.md) | `Keep` | ممیزی ریاضی `DPS`/`TTK` با اعداد واقعی Assetها در `docs/BALANCE_TABLE.md` ثبت و DoD تأیید شد. کشف کلیدی: `Aggro` فعلی در `0.93s` (`3 hits`) ذوب می‌کند؛ پیشنهاد `maxHp 100→150`, `attackDamage 20→18`, `attackSpeed 1.5→1.35`, `combo[2] 1.4→1.35`. |
 | `2026-12-29` | `AM-P4-T16` (Apply Balance Data) | `Keep` | اعداد بالانس بدون دستکاری کد C# روی `DefaultKnightStats.asset` (`150 / 18 / 1.35`) و `Knight_FP.prefab` (`comboMultipliers[2] = 1.35` + هم‌ترازی پیش‌فرض‌های `HealthComponent`/`RuntimePlayerStats`) اعمال و DoD تأیید شد. |
 | `2026-12-29` | `AM-P4-T17` (Perf Audit + Audio Polish) | `Keep` | تبدیل `line.material` → `line.sharedMaterial` در `SecondWindVfxAudio.cs` (صفر نشت VFX/Material/AudioSource) + بازسازی گرم ۱۲ کلیپ صوتی با Pink Noise/Biquad Sweep (`Footsteps` نرم `225Hz/-18dB`, `Light Swings` بدون صدای کاغذ `642Hz/-10.5dB`, `Heavy` پرحجم‌تر `520Hz/-5dB`, `Dash` موج هوا `427Hz/-8.5dB`) + تفکیک `heavySwingVolume` و اصلاح `FootstepSfx.volume` (`0.884 → 0.35`) تأیید شد. |
+| `2026-12-29` | `Phase 5 Planning` (AM + KM) | `Keep` | طبق درخواست صریح کاربر، **۲۸ میکروتسک فاز ۵** (`14` AM + `14` KM + `SYNC-P5`) شامل ابیلیتی‌های خاص مانستر (`Burn`, `Slow`, `Lifesteal`, `ShieldBreaker` از `GDD 3.F`)، آموزش بدون متن، `Input Buffer`، `StatusBadgeHud` و Cut-Line در `docs/PHASE_5_TASKS.md` ثبت شد (`CURRENT_TASK_AMIRMAHDI` همچنان `AM-P4-T18`). |
 | `2026-12-25` | `KM-P1-T16..T20` (Track B Phase 1 End) | `Keep` | **پایان کامل Phase 1 شاخه کامران (`Track B` — ۲۰/۲۰):** `LootDropper`، `UI_Sandbox` + `UpgradeCardView`، `DraftPanelUI`، و `WaveSpawner` (حلقه ۱→۲→۳ + ایونت‌ها) همگی تأیید شدند. |
 | `2026-12-26` | `KM-P2-T01` (Health + Flash on NPCs) | `Keep` | کامپوننت‌های `HealthComponent` (`100`/`60`) و `HitFlashFeedback` (`80ms` سفید) روی `TrainingDummy.prefab` و `NPC_Basic.prefab` وصل و تأیید شدند. |
 | `2026-12-26` | `KM-P2-T02` (EnemyUnit) | `Keep` | `EnemyUnit.cs` (`ApplyStats`, `OnEnemyDied`, اتصال `HealthComponent` و `LootDropper`) ساخته و با تست ۳ ضربه‌ای روی `NPC_Basic` تأیید شد. |
