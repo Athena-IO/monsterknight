@@ -1,5 +1,7 @@
 #if UNITY_EDITOR
 using System;
+using System.Collections.Generic;
+using MonsterKnight.Enemies;
 using MonsterKnight.Match;
 using MonsterKnight.Network;
 using MonsterKnight.UI;
@@ -184,6 +186,9 @@ namespace MonsterKnight.EditorTools
             EnsureComponent<MainGameMatchFlowBridge>(controllerGo);
             EnsureComponent<SkillCooldownHud>(controllerGo);
 
+            // 8b. Ensure WaveSpawner exists with Wave_01..03 and Arena_A spawn points!
+            EnsureWaveSpawner();
+
             // 9. Ensure EventSystem uses InputSystemUIInputModule so every button is clickable!
             EnsureInputSystemEventSystem();
 
@@ -256,6 +261,76 @@ namespace MonsterKnight.EditorTools
                 target.SetActive(visible);
                 EditorUtility.SetDirty(target);
             }
+        }
+
+        private static void EnsureWaveSpawner()
+        {
+            WaveSpawner spawner = UnityEngine.Object.FindFirstObjectByType<WaveSpawner>(FindObjectsInactive.Include);
+            if (spawner == null)
+            {
+                GameObject spawnerGo = GameObject.Find("WaveSpawner") ?? new GameObject("WaveSpawner");
+                spawner = spawnerGo.AddComponent<WaveSpawner>();
+            }
+
+            SerializedObject so = new SerializedObject(spawner);
+
+            // Load Wave_01..03 assets automatically
+            string[] wavePaths =
+            {
+                "Assets/_Project/Data/Waves/Wave_01.asset",
+                "Assets/_Project/Data/Waves/Wave_02.asset",
+                "Assets/_Project/Data/Waves/Wave_03.asset"
+            };
+            SerializedProperty wavesProp = so.FindProperty("waves");
+            if (wavesProp != null)
+            {
+                List<WaveConfig> loaded = new List<WaveConfig>();
+                for (int i = 0; i < wavePaths.Length; i++)
+                {
+                    WaveConfig cfg = AssetDatabase.LoadAssetAtPath<WaveConfig>(wavePaths[i]);
+                    if (cfg != null) loaded.Add(cfg);
+                }
+                if (loaded.Count > 0)
+                {
+                    wavesProp.arraySize = loaded.Count;
+                    for (int i = 0; i < loaded.Count; i++)
+                    {
+                        wavesProp.GetArrayElementAtIndex(i).objectReferenceValue = loaded[i];
+                    }
+                }
+            }
+
+            // Find EnemySpawn_01..04 cleanly (handles trailing whitespace on 'EnemySpawns ')
+            List<Transform> spawns = new List<Transform>();
+            Transform[] allTransforms = UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < allTransforms.Length; i++)
+            {
+                string n = allTransforms[i].name.Trim();
+                if (n.StartsWith("EnemySpawn_"))
+                {
+                    spawns.Add(allTransforms[i]);
+                }
+            }
+            spawns.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+
+            SerializedProperty spProp = so.FindProperty("spawnPoints");
+            if (spProp != null && spawns.Count > 0)
+            {
+                spProp.arraySize = spawns.Count;
+                for (int i = 0; i < spawns.Count; i++)
+                {
+                    spProp.GetArrayElementAtIndex(i).objectReferenceValue = spawns[i];
+                }
+            }
+
+            SerializedProperty autoStart = so.FindProperty("autoStartSequence");
+            if (autoStart != null) autoStart.boolValue = false; // Started by MainGameMatchFlowBridge on MatchPhase.Waves!
+
+            SerializedProperty autoAdvance = so.FindProperty("autoAdvanceOnClear");
+            if (autoAdvance != null) autoAdvance.boolValue = true;
+
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(spawner);
         }
 
         private static void EnsureRootPrefab(string prefabName)

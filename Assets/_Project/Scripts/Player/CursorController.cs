@@ -17,6 +17,9 @@ namespace MonsterKnight.Player
         [Header("Startup")]
         [SerializeField] private bool lockOnStart = true;
 
+        /// <summary>When true, PauseMenuUI owns the Escape key so the two never fight each other.</summary>
+        public bool IgnoreInternalPauseKey { get; set; }
+
         /// <summary>
         /// True when the cursor is locked and FPS gameplay controls should process input.
         /// </summary>
@@ -71,6 +74,11 @@ namespace MonsterKnight.Player
 
         private void HandlePausePerformed(InputAction.CallbackContext context)
         {
+            if (IgnoreInternalPauseKey)
+            {
+                return;
+            }
+
             SetGameplayInputActive(!IsGameplayInputActive);
         }
     }

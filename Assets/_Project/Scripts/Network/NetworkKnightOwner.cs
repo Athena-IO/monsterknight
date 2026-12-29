@@ -26,6 +26,8 @@ namespace MonsterKnight.Network
         [Header("Remote-Only Visuals")]
         [Tooltip("Hidden for the local owner so the camera does not sit inside its own capsule.")]
         [SerializeField] private GameObject bodyVisual;
+        [Tooltip("When TRUE, keeps BodyVisual active for the owner so arms, SwordPivot, and ShieldPivot mounted in Left/RightHandSocket stay visible in first person — hides only torso/visor/ring!")]
+        [SerializeField] private bool keepArmsAndWeaponsVisibleForOwner = true;
 
         [Header("Spawn Lookup (Scene Paths)")]
         [SerializeField] private string player1SpawnPath = "Arena_A/SpawnPoint_P1";
@@ -157,7 +159,39 @@ namespace MonsterKnight.Network
 
             if (bodyVisual != null)
             {
-                bodyVisual.SetActive(!isLocalOwner);
+                if (isLocalOwner && keepArmsAndWeaponsVisibleForOwner)
+                {
+                    bodyVisual.SetActive(true);
+                    SetOwnerTorsoVisibility(bodyVisual, visible: false);
+                }
+                else
+                {
+                    bodyVisual.SetActive(!isLocalOwner);
+                    if (!isLocalOwner)
+                    {
+                        SetOwnerTorsoVisibility(bodyVisual, visible: true);
+                    }
+                }
+            }
+        }
+
+        private static void SetOwnerTorsoVisibility(GameObject bodyRoot, bool visible)
+        {
+            Renderer[] renderers = bodyRoot.GetComponentsInChildren<Renderer>(true);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer r = renderers[i];
+                if (r == null) continue;
+                string n = r.gameObject.name;
+                // Hide only the capsule torso, visor, crest, and foot ring so the camera stays clear while BOTH arms + Sword + Shield stay visible!
+                if (n == "TorsoCapsule" || n == "HeadVisor" || n == "VisorCrest" || n == "TeamRing")
+                {
+                    r.enabled = visible;
+                }
+                else
+                {
+                    r.enabled = true;
+                }
             }
         }
 

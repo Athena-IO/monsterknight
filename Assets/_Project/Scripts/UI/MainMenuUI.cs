@@ -284,7 +284,8 @@ namespace MonsterKnight.UI
         {
             UiSfxPlayer.Instance?.PlayClick();
             _isMuted = !_isMuted;
-            AudioListener.pause = _isMuted;
+            AudioListener.pause = false;
+            AudioListener.volume = _isMuted ? 0f : Mathf.Max(0.05f, PlayerPrefs.GetFloat("MonsterKnight_MasterVolume", 0.8f));
             UpdateMuteVisuals();
             OnMuteToggled?.Invoke(_isMuted);
             Debug.Log($"[MainMenuUI] Sound Mute toggled -> {_isMuted}", this);
@@ -295,7 +296,11 @@ namespace MonsterKnight.UI
             UiSfxPlayer.Instance?.PlayClick();
             Debug.Log("[MainMenuUI] Quit Match requested.", this);
             OnQuitRequested?.Invoke();
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
             Application.Quit();
+#endif
         }
 
         private void HandleRelaySessionStarted(string code)

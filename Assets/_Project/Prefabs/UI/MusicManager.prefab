@@ -58,5 +58,5 @@ MonoBehaviour:
   matchOverVolume: 0.32
   persistAcrossScenes: 1
   autoBindNetworkMatchManager: 1
-  playOnStartWhenUnbound: 1
-  defaultUnboundPhase: 1
+  playOnStartWhenUnbound: 0
+  defaultUnboundPhase: 0

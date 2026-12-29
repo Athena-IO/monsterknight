@@ -51,6 +51,13 @@ namespace MonsterKnight.UI
         private float _savedVolume = 1f;
         private bool _isMuted;
         private bool _hasBeenToggledExternally;
+        private Func<bool> _canOpenCheck;
+
+        /// <summary>Optional guard so Esc doesn't open PauseMenu while on MainMenu or Lobby.</summary>
+        public void SetCanOpenCheck(Func<bool> check)
+        {
+            _canOpenCheck = check;
+        }
 
         private void Awake()
         {
@@ -176,12 +183,18 @@ namespace MonsterKnight.UI
         public void Show()
         {
             _hasBeenToggledExternally = true;
+            ResolveLocalCursorIfMissing();
             SetPanelActive(true);
             RefreshAudioVisuals();
 
-            if (cursorController != null && cursorController.IsGameplayInputActive)
+            if (cursorController != null)
             {
                 cursorController.SetGameplayInputActive(false);
+            }
+            else
+            {
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
             }
 
             SetStatus("Match remains live in online 2P (press Resume or Esc).");
@@ -199,7 +212,7 @@ namespace MonsterKnight.UI
             {
                 Resume();
             }
-            else
+            else if (_canOpenCheck == null || _canOpenCheck())
             {
                 Show();
             }
@@ -208,14 +221,39 @@ namespace MonsterKnight.UI
         public void Resume()
         {
             Hide();
+            ResolveLocalCursorIfMissing();
 
-            if (cursorController != null && !cursorController.IsGameplayInputActive)
+            if (cursorController != null)
             {
                 cursorController.SetGameplayInputActive(true);
+            }
+            else
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
             }
 
             Debug.Log("[PauseMenuUI] Resume clicked.", this);
             OnResumed?.Invoke();
+        }
+
+        private void ResolveLocalCursorIfMissing()
+        {
+            if (cursorController != null)
+            {
+                return;
+            }
+
+            CursorController[] all = FindObjectsByType<CursorController>(FindObjectsSortMode.None);
+            for (int i = 0; i < all.Length; i++)
+            {
+                Unity.Netcode.NetworkObject net = all[i].GetComponent<Unity.Netcode.NetworkObject>();
+                if (net == null || !net.IsSpawned || net.IsOwner)
+                {
+                    cursorController = all[i];
+                    break;
+                }
+            }
         }
 
         public void SetVolume(float volume)

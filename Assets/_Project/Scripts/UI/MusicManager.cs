@@ -188,6 +188,16 @@ namespace MonsterKnight.UI
             AudioSource incoming = _activeSource == _sourceA ? _sourceB : _sourceA;
             AudioSource outgoing = _activeSource;
 
+            // Guarantee ZERO stray duplicate tracks ever play simultaneously
+            AudioSource[] allSources = GetComponents<AudioSource>();
+            for (int i = 0; i < allSources.Length; i++)
+            {
+                if (allSources[i] != null && allSources[i] != incoming && allSources[i] != outgoing)
+                {
+                    allSources[i].Stop();
+                }
+            }
+
             incoming.clip = clip;
             incoming.loop = true;
             incoming.volume = 0f;

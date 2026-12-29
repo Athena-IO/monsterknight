@@ -30,6 +30,7 @@ namespace MonsterKnight.UI
 
         [Header("Sandbox Testing")]
         [SerializeField] private bool showOnStart = false;
+        [SerializeField] private bool allowSoloStart;
         [SerializeField] private string previewJoinCode = "MK7X92";
         [SerializeField] private bool previewIsHost = true;
         [SerializeField, Range(1, 2)] private int previewConnectedPlayers = 1;
@@ -158,6 +159,12 @@ namespace MonsterKnight.UI
             }
         }
 
+        public void SetAllowSoloStart(bool allow)
+        {
+            allowSoloStart = allow;
+            UpdatePlayers(_connectedPlayers, _isHost);
+        }
+
         /// <summary>
         /// Refreshes Player 1 / Player 2 connection labels and Host Start Match availability.
         /// </summary>
@@ -165,6 +172,7 @@ namespace MonsterKnight.UI
         {
             _isHost = isHost;
             _connectedPlayers = Mathf.Clamp(connectedCount, 0, 2);
+            int required = allowSoloStart ? 1 : 2;
 
             if (player1StatusText != null)
             {
@@ -180,7 +188,7 @@ namespace MonsterKnight.UI
                 player2StatusText.color = p2Connected ? connectedColor : waitingColor;
             }
 
-            bool canStart = _isHost && _connectedPlayers >= 2 && !_startClicked;
+            bool canStart = _isHost && _connectedPlayers >= required && !_startClicked;
 
             if (startMatchButton != null)
             {
@@ -190,7 +198,9 @@ namespace MonsterKnight.UI
 
             if (startButtonLabel != null)
             {
-                startButtonLabel.text = _connectedPlayers >= 2 ? "START MATCH" : "WAITING FOR PLAYER 2";
+                startButtonLabel.text = _connectedPlayers >= 2
+                    ? "START MATCH"
+                    : (allowSoloStart ? "START SOLO TEST" : "WAITING FOR PLAYER 2");
             }
 
             if (footerHintText != null)
@@ -250,7 +260,8 @@ namespace MonsterKnight.UI
 
         private void HandleStartMatchClicked()
         {
-            if (!_isHost || _connectedPlayers < 2 || _startClicked)
+            int required = allowSoloStart ? 1 : 2;
+            if (!_isHost || _connectedPlayers < required || _startClicked)
             {
                 return;
             }
