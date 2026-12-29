@@ -386,7 +386,11 @@ MonoBehaviour:
     m_FontSize: 28
     m_FontStyle: 1
     m_BestFit: 1
+<<<<<<< HEAD
     m_MinSize: 20
+=======
+    m_MinSize: 18
+>>>>>>> 55fc1c675499d947c95b4ba96a063fe255ee8c28
     m_MaxSize: 28
     m_Alignment: 4
     m_AlignByGeometry: 0

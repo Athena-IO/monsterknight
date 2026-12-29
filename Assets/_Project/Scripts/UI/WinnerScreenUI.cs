@@ -2,6 +2,7 @@ using System;
 using MonsterKnight.Network;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace MonsterKnight.UI
@@ -43,6 +44,9 @@ namespace MonsterKnight.UI
         [SerializeField] private bool showOnStart = false;
         [SerializeField] private ResultType previewResult = ResultType.Victory;
 
+        [Header("UX Shortcuts")]
+        [SerializeField] private bool enableKeyboardRematchShortcut = true;
+
         public bool IsVisible => panelRoot != null ? panelRoot.activeSelf : gameObject.activeSelf;
         public ResultType CurrentResult { get; private set; }
         public bool HasVotedRematch => _hasVotedRematch;
@@ -52,6 +56,7 @@ namespace MonsterKnight.UI
 
         private bool _hasVotedRematch;
         private bool _hasBeenToggledExternally;
+        private float _shownAtUnscaledTime;
 
         private void Awake()
         {
@@ -85,6 +90,30 @@ namespace MonsterKnight.UI
             else
             {
                 Hide();
+            }
+        }
+
+        private void Update()
+        {
+            if (!enableKeyboardRematchShortcut || !IsVisible || _hasVotedRematch)
+            {
+                return;
+            }
+
+            if (Time.unscaledTime - _shownAtUnscaledTime < 0.2f)
+            {
+                return;
+            }
+
+            if (rematchButton != null && !rematchButton.interactable)
+            {
+                return;
+            }
+
+            Keyboard kb = Keyboard.current;
+            if (kb != null && (kb.rKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame))
+            {
+                HandleRematchClicked();
             }
         }
 
@@ -124,6 +153,7 @@ namespace MonsterKnight.UI
         {
             _hasBeenToggledExternally = true;
             _hasVotedRematch = false;
+            _shownAtUnscaledTime = Time.unscaledTime;
             CurrentResult = result;
 
             GameObject target = panelRoot != null ? panelRoot : gameObject;
@@ -252,7 +282,7 @@ namespace MonsterKnight.UI
 
             if (rematchButtonLabel != null)
             {
-                rematchButtonLabel.text = "REMATCH";
+                rematchButtonLabel.text = enableKeyboardRematchShortcut ? "REMATCH [R]" : "REMATCH";
             }
 
             if (mainMenuButton != null)

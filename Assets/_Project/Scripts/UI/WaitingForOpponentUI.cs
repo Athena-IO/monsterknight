@@ -1,3 +1,5 @@
+using MonsterKnight.Economy;
+using MonsterKnight.Enemies;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -5,7 +7,7 @@ namespace MonsterKnight.UI
 {
     /// <summary>
     /// Compact top-center banner displayed after the player finishes the Shop and clicks Ready,
-    /// keeping the center FPS view clear for warming up on the Training Dummy.
+    /// showing both live opponent status and the player's own Waves & remaining Classic Cans.
     /// </summary>
     public class WaitingForOpponentUI : MonoBehaviour
     {
@@ -15,12 +17,19 @@ namespace MonsterKnight.UI
         [SerializeField] private Text opponentStatusText;
         [SerializeField] private Text warmupHintText;
 
+        [Header("Optional Local Progress Sources")]
+        [SerializeField] private CurrencyWallet currencyWallet;
+        [SerializeField] private WaveSpawner waveSpawner;
+
         [Header("Sandbox Testing")]
         [SerializeField] private bool showOnStart = false;
 
         public bool IsVisible => panelRoot != null ? panelRoot.activeSelf : gameObject.activeSelf;
 
         private bool _hasBeenToggledExternally;
+        private int _lastCans = -1;
+        private int _lastWave = -1;
+        private int _lastTotalWaves = -1;
 
         private void Start()
         {
@@ -39,8 +48,31 @@ namespace MonsterKnight.UI
             }
         }
 
+        private void Update()
+        {
+            if (!IsVisible)
+            {
+                return;
+            }
+
+            RefreshLocalSummaryIfChanged();
+        }
+
         /// <summary>
-        /// Displays the compact waiting banner and optionally updates opponent status immediately.
+        /// Optionally binds runtime wallet and spawner sources for the Waiting summary line.
+        /// </summary>
+        public void BindPlayerSources(CurrencyWallet wallet, WaveSpawner spawner)
+        {
+            currencyWallet = wallet;
+            waveSpawner = spawner;
+            if (IsVisible)
+            {
+                ForceRefreshLocalSummary();
+            }
+        }
+
+        /// <summary>
+        /// Displays the compact waiting banner and updates both opponent status and player summary.
         /// </summary>
         public void Show(string initialStatus = null)
         {
@@ -54,10 +86,7 @@ namespace MonsterKnight.UI
                 titleText.text = "Waiting for Opponent...";
             }
 
-            if (warmupHintText != null)
-            {
-                warmupHintText.text = "Warm up on the Training Dummy while waiting!";
-            }
+            ForceRefreshLocalSummary();
 
             if (!string.IsNullOrEmpty(initialStatus))
             {
@@ -74,6 +103,21 @@ namespace MonsterKnight.UI
 
             GameObject target = panelRoot != null ? panelRoot : gameObject;
             target.SetActive(false);
+        }
+
+        /// <summary>
+        /// Updates the compact summary line showing the player's cleared waves, remaining Classic Cans, and warm-up prompt.
+        /// </summary>
+        public void SetPlayerSummary(int remainingCans, int currentWave, int totalWaves)
+        {
+            _lastCans = Mathf.Max(0, remainingCans);
+            _lastTotalWaves = Mathf.Max(1, totalWaves);
+            _lastWave = Mathf.Clamp(currentWave, 0, _lastTotalWaves);
+
+            if (warmupHintText != null)
+            {
+                warmupHintText.text = $"Waves: {_lastWave}/{_lastTotalWaves}  •  Cans Left: {_lastCans}  |  Hit Dummy to warm up!";
+            }
         }
 
         /// <summary>
@@ -104,12 +148,59 @@ namespace MonsterKnight.UI
             SetOpponentStatus("Opponent: READY!");
         }
 
+        private void ForceRefreshLocalSummary()
+        {
+            _lastCans = -1;
+            _lastWave = -1;
+            _lastTotalWaves = -1;
+            RefreshLocalSummaryIfChanged();
+        }
+
+        private void RefreshLocalSummaryIfChanged()
+        {
+            if (currencyWallet == null)
+            {
+                currencyWallet = FindAnyObjectByType<CurrencyWallet>(FindObjectsInactive.Include);
+            }
+
+            if (waveSpawner == null)
+            {
+                waveSpawner = FindAnyObjectByType<WaveSpawner>(FindObjectsInactive.Include);
+            }
+
+            if (currencyWallet == null && waveSpawner == null)
+            {
+                if (warmupHintText != null && _lastCans < 0)
+                {
+                    warmupHintText.text = "Warm up on the Training Dummy while waiting!";
+                }
+
+                return;
+            }
+
+            int cans = currencyWallet != null ? currencyWallet.ClassicCans : 0;
+            int total = waveSpawner != null ? Mathf.Max(1, waveSpawner.TotalWaves) : 3;
+            int wave = waveSpawner != null ? Mathf.Clamp(waveSpawner.CurrentWaveNumber, 0, total) : 0;
+
+            if (cans != _lastCans || wave != _lastWave || total != _lastTotalWaves)
+            {
+                SetPlayerSummary(cans, wave, total);
+            }
+        }
+
 #if UNITY_EDITOR
         [ContextMenu("Test/Show (Wave 2 of 3)")]
         private void DebugShowWaveTwo()
         {
             Show();
             SetOpponentWave(2, 3);
+        }
+
+        [ContextMenu("Test/Set Summary (Wave 3/3, 8 Cans)")]
+        private void DebugSetSummarySample()
+        {
+            Show();
+            SetPlayerSummary(8, 3, 3);
         }
 
         [ContextMenu("Test/Update -> In Shop")]

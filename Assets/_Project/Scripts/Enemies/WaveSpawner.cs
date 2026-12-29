@@ -29,6 +29,11 @@ namespace MonsterKnight.Enemies
         [SerializeField] private WaveConfig testWave;
 
         /// <summary>
+        /// Fired when a wave begins (1-based wave number, first spawn point world position).
+        /// </summary>
+        public event Action<int, Vector3> OnWaveStarted;
+
+        /// <summary>
         /// Fired once per wave when all enemies in that wave have spawned and died (1-based wave number).
         /// </summary>
         public event Action<int> OnWaveCleared;
@@ -47,6 +52,42 @@ namespace MonsterKnight.Enemies
         private bool _waveActive;
 
         public Transform PlayerTarget => playerTarget;
+        public bool IsWaveActive => _waveActive;
+
+        /// <summary>
+        /// Returns the world position of the first configured spawn point (falls back to spawner transform).
+        /// </summary>
+        public Vector3 GetFirstSpawnPosition() => GetSpawnPoint(0).position;
+
+        /// <summary>
+        /// Finds the nearest living spawned enemy to <paramref name="origin"/>.
+        /// </summary>
+        public bool TryGetNearestLiveEnemyPosition(Vector3 origin, out Vector3 position)
+        {
+            PruneDestroyedEnemies();
+            float bestDistSq = float.MaxValue;
+            position = Vector3.zero;
+            bool found = false;
+
+            for (int i = 0; i < _spawnedEnemies.Count; i++)
+            {
+                GameObject enemy = _spawnedEnemies[i];
+                if (enemy == null)
+                {
+                    continue;
+                }
+
+                float dSq = (enemy.transform.position - origin).sqrMagnitude;
+                if (dSq < bestDistSq)
+                {
+                    bestDistSq = dSq;
+                    position = enemy.transform.position;
+                    found = true;
+                }
+            }
+
+            return found;
+        }
 
         /// <summary>
         /// True while the current wave is still spawning its enemy count.
@@ -189,6 +230,8 @@ namespace MonsterKnight.Enemies
 
             ResetSpawner();
             _waveActive = true;
+            int waveNum = CurrentWaveNumber > 0 ? CurrentWaveNumber : 1;
+            OnWaveStarted?.Invoke(waveNum, GetFirstSpawnPosition());
             _spawnRoutine = StartCoroutine(SpawnWaveRoutine(wave));
         }
 

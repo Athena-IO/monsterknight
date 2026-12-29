@@ -1,5 +1,6 @@
 using System;
 using MonsterKnight.Economy;
+using MonsterKnight.Upgrades;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -21,6 +22,7 @@ namespace MonsterKnight.UI
         [SerializeField] private Text valueText;
         [SerializeField] private Text stockText;
         [SerializeField] private Text reservedBadgeText;
+        [SerializeField] private Image abilityBadgeBackground;
 
         [Header("Price & Buy Button")]
         [SerializeField] private Image priceCanIconImage;
@@ -46,9 +48,32 @@ namespace MonsterKnight.UI
         private Action<ShopItemData> _onBuyClicked;
         private int _lastKnownCans;
         private int _lastRemainingStock;
+        private Coroutine _pulseRoutine;
+        private Coroutine _shakeRoutine;
+        private Vector2 _restAnchoredPos;
+        private bool _hasRestPos;
+        private DisabledButtonClickRelay _clickRelay;
+        private int _lastBuyClickFrame = -1;
+        private int _lastFeedbackFrame = -1;
 
         public ShopItemData BoundItem => _boundItem;
         public bool IsBuyInteractable => buyButton != null && buyButton.interactable;
+
+        private void Awake()
+        {
+            EnsureDisabledClickRelay();
+        }
+
+        private void OnDisable()
+        {
+            UiTweenJuice.StopTracked(this, ref _pulseRoutine);
+            UiTweenJuice.StopTracked(this, ref _shakeRoutine);
+            transform.localScale = Vector3.one;
+            if (_hasRestPos && transform is RectTransform rt)
+            {
+                rt.anchoredPosition = _restAnchoredPos;
+            }
+        }
 
         private void Start()
         {
@@ -80,6 +105,7 @@ namespace MonsterKnight.UI
 
             if (buyButton != null)
             {
+                EnsureDisabledClickRelay();
                 buyButton.onClick.RemoveListener(HandleBuyClicked);
                 buyButton.onClick.AddListener(HandleBuyClicked);
             }
@@ -135,14 +161,15 @@ namespace MonsterKnight.UI
                 }
             }
 
-            if (reservedBadgeText != null)
-            {
-                reservedBadgeText.gameObject.SetActive(itemData.isReservedPlaceholder);
-                if (itemData.isReservedPlaceholder)
-                {
-                    reservedBadgeText.text = "Placeholder (TBD)";
-                }
-            }
+            AbilityBadgeStyleHelper.Apply(
+                itemData.statType == UpgradeStatType.SpecialAbility ? itemData.specialAbilitySpec : null,
+                itemData.isReservedPlaceholder,
+                "Placeholder (TBD)",
+                itemData.canColorTint,
+                reservedBadgeText,
+                ref abilityBadgeBackground,
+                valueText,
+                canAccentBar);
 
             if (priceCanIconImage != null)
             {
@@ -220,16 +247,19 @@ namespace MonsterKnight.UI
         {
             if (_boundItem != null && IsBuyInteractable)
             {
+                // Ignore same-frame DisabledButtonClickRelay callback if this purchase disables the button.
+                _lastBuyClickFrame = Time.frameCount;
+                UiTweenJuice.PlayPulse(this, ref _pulseRoutine, transform, 1.06f, 0.16f);
                 _onBuyClicked?.Invoke(_boundItem);
             }
             else
             {
-                UiSfxPlayer.Instance?.PlayErrorBuzz();
+                TriggerInsufficientFeedback();
             }
         }
 
         /// <summary>
-        /// Plays an error buzz when the player clicks the disabled Buy button (insufficient cans / sold out).
+        /// Plays an error buzz and short horizontal shake when the player clicks a disabled Buy button.
         /// </summary>
         public void OnPointerClick(PointerEventData eventData)
         {
@@ -243,7 +273,54 @@ namespace MonsterKnight.UI
                 eventData.position,
                 eventData.pressEventCamera))
             {
-                UiSfxPlayer.Instance?.PlayErrorBuzz();
+                TriggerInsufficientFeedback();
+            }
+        }
+
+        private void EnsureDisabledClickRelay()
+        {
+            if (buyButton == null)
+            {
+                return;
+            }
+
+            if (_clickRelay == null)
+            {
+                _clickRelay = buyButton.GetComponent<DisabledButtonClickRelay>()
+                    ?? buyButton.gameObject.AddComponent<DisabledButtonClickRelay>();
+            }
+
+            _clickRelay.Initialize(this);
+        }
+
+        private void TriggerInsufficientFeedback()
+        {
+            int frame = Time.frameCount;
+            if (frame == _lastBuyClickFrame || frame == _lastFeedbackFrame)
+            {
+                return;
+            }
+
+            _lastFeedbackFrame = frame;
+            UiSfxPlayer.Instance?.PlayErrorBuzz();
+            UiTweenJuice.PlayShakeX(this, ref _shakeRoutine, transform as RectTransform, ref _restAnchoredPos, ref _hasRestPos, 10f, 0.24f);
+        }
+
+        private sealed class DisabledButtonClickRelay : MonoBehaviour, IPointerClickHandler
+        {
+            private ShopItemView _owner;
+
+            public void Initialize(ShopItemView owner)
+            {
+                _owner = owner;
+            }
+
+            public void OnPointerClick(PointerEventData eventData)
+            {
+                if (_owner != null && !_owner.IsBuyInteractable)
+                {
+                    _owner.TriggerInsufficientFeedback();
+                }
             }
         }
 

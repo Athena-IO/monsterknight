@@ -1,3 +1,4 @@
+using MonsterKnight.Core;
 using UnityEngine;
 
 namespace MonsterKnight.Enemies
@@ -17,6 +18,7 @@ namespace MonsterKnight.Enemies
         [SerializeField] private EnemyUnit enemyUnit;
         [SerializeField] private EnemyMeleeAttack meleeAttack;
         [SerializeField] private EnemyRangedAI rangedAI;
+        [SerializeField] private StatusEffectReceiver statusEffects;
 
         [Header("Tuning")]
         [SerializeField, Min(0.01f)] private float moveSpeedThreshold = 0.25f;
@@ -94,10 +96,17 @@ namespace MonsterKnight.Enemies
             _lastPosition = transform.position;
             _hasLastPosition = true;
 
+            float animSpeed = statusEffects != null ? statusEffects.MoveSpeedMultiplier : 1f;
             if (animator != null)
+            {
+                animator.speed = animSpeed;
                 animator.SetBool(IsMovingHash, isMoving);
+            }
             if (secondaryAnimator != null)
+            {
+                secondaryAnimator.speed = animSpeed;
                 secondaryAnimator.SetBool(IsMovingHash, driveSecondaryMovement && isMoving);
+            }
 
             if (rangedAI != null)
             {
@@ -133,6 +142,8 @@ namespace MonsterKnight.Enemies
                 meleeAttack = GetComponent<EnemyMeleeAttack>();
             if (rangedAI == null)
                 rangedAI = GetComponent<EnemyRangedAI>();
+            if (statusEffects == null)
+                statusEffects = GetComponent<StatusEffectReceiver>();
         }
     }
 }

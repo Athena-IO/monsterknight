@@ -99,6 +99,7 @@ namespace MonsterKnight.UI
                 {
                     slot.gameObject.SetActive(true);
                     slot.Bind(picks[i], HandleCardClicked);
+                    slot.PlayPopIn(i * 0.045f);
                 }
                 else
                 {

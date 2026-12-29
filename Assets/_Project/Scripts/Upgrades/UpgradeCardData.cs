@@ -1,3 +1,4 @@
+using MonsterKnight.Core;
 using UnityEngine;
 
 namespace MonsterKnight.Upgrades
@@ -63,5 +64,9 @@ namespace MonsterKnight.Upgrades
 
         [Tooltip("Optional stat icon assigned in Phase 4.")]
         public Sprite cardIcon;
+
+        [Header("Special Ability (Phase 5)")]
+        [Tooltip("Special ability definition applied when StatType is SpecialAbility.")]
+        public SpecialAbilitySpec specialAbilitySpec;
     }
 }

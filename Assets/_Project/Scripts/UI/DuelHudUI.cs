@@ -58,6 +58,7 @@ namespace MonsterKnight.UI
 
         private bool _hasBeenToggledExternally;
         private Coroutine _hideFightRoutine;
+        private Coroutine _countdownPulseRoutine;
         private Coroutine _debugSimulateRoutine;
 
         private void OnEnable()
@@ -294,6 +295,7 @@ namespace MonsterKnight.UI
                 countdownText.text = "FIGHT!";
                 countdownText.color = fightTextColor;
                 UiSfxPlayer.Instance?.PlayFightHorn();
+                UiTweenJuice.PlayPulse(this, ref _countdownPulseRoutine, countdownText.transform, 1.48f, 0.3f);
                 if (gameObject.activeInHierarchy)
                 {
                     _hideFightRoutine = StartCoroutine(HideCountdownAfterDelay());
@@ -304,6 +306,7 @@ namespace MonsterKnight.UI
                 countdownText.text = secondsRemaining.ToString();
                 countdownText.color = countdownNumberColor;
                 UiSfxPlayer.Instance?.PlayCountdownTick();
+                UiTweenJuice.PlayPulse(this, ref _countdownPulseRoutine, countdownText.transform, 1.32f, 0.24f);
             }
         }
 
@@ -315,8 +318,11 @@ namespace MonsterKnight.UI
                 _hideFightRoutine = null;
             }
 
+            UiTweenJuice.StopTracked(this, ref _countdownPulseRoutine);
+
             if (countdownText != null)
             {
+                countdownText.transform.localScale = Vector3.one;
                 countdownText.text = string.Empty;
                 countdownText.gameObject.SetActive(false);
             }
