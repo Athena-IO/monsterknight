@@ -12,15 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d78c4e5378898841b8e538b13fd95da, type: 3}
   m_Name: Shop_Purple_Special
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Economy.ShopItemData
-  itemTitle: Purple Monster (Special)
-  description: Reserved special ability unlock slot for the 1v1 duel (Placeholder).
-  valueDisplayText: Placeholder
+  itemTitle: Purple Monster (Burn)
+  description: Unlocks Monster Burn on sword hits (2.0s, 2 DMG every 0.5s = 8 DMG total) for the 1v1 duel.
+  valueDisplayText: 'Burn: 8 DMG / 2s'
   classicCanCost: 15
   maxPurchasesPerMatch: 1
   statType: 4
-  upgradeAmount: 1
-  isReservedPlaceholder: 1
+  upgradeAmount: 0
+  isReservedPlaceholder: 0
   canColor: 5
   canColorTint: {r: 0.6157, g: 0.3059, b: 0.8667, a: 1}
   canIcon: {fileID: 21300000, guid: 355079b5f00b09c4d9c5e527a78501ac, type: 3}
   itemIcon: {fileID: 21300000, guid: 355079b5f00b09c4d9c5e527a78501ac, type: 3}
+  specialAbilitySpec: {fileID: 11400000, guid: f201000011114aaa8888000000000304, type: 2}

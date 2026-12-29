@@ -21,6 +21,7 @@ namespace MonsterKnight.UI
         [SerializeField] private Text valueText;
         [SerializeField] private Text descriptionText;
         [SerializeField] private Text reservedBadgeText;
+        [SerializeField] private Image abilityBadgeBackground;
 
         [Header("Optional Preview")]
         [Tooltip("Optional card bound automatically on Start when testing in UI_Sandbox.")]
@@ -28,6 +29,13 @@ namespace MonsterKnight.UI
 
         private UpgradeCardData _boundCard;
         private Action<UpgradeCardData> _onSelected;
+        private Coroutine _popRoutine;
+
+        private void OnDisable()
+        {
+            UiTweenJuice.StopTracked(this, ref _popRoutine);
+            transform.localScale = Vector3.one;
+        }
 
         private void Start()
         {
@@ -112,14 +120,23 @@ namespace MonsterKnight.UI
                 }
             }
 
-            if (reservedBadgeText != null)
-            {
-                reservedBadgeText.gameObject.SetActive(cardData.isReservedPlaceholder);
-                if (cardData.isReservedPlaceholder)
-                {
-                    reservedBadgeText.text = "+5 Classic Cans (Placeholder)";
-                }
-            }
+            AbilityBadgeStyleHelper.Apply(
+                cardData.statType == UpgradeStatType.SpecialAbility ? cardData.specialAbilitySpec : null,
+                cardData.isReservedPlaceholder,
+                "+5 Classic Cans (Placeholder)",
+                cardData.canColorTint,
+                reservedBadgeText,
+                ref abilityBadgeBackground,
+                valueText,
+                canAccentBar);
+        }
+
+        /// <summary>
+        /// Plays a brief scale pop-in animation when the Draft panel opens.
+        /// </summary>
+        public void PlayPopIn(float delay = 0f)
+        {
+            UiTweenJuice.PlayPopIn(this, ref _popRoutine, transform, 0.86f, 1.05f, 0.2f, delay);
         }
 
         private void HandleSelectClicked()

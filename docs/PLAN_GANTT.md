@@ -19,11 +19,12 @@
 | مالک | تسک فعال فعلی | وضعیت |
 |---|---|---|
 | **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P4-T18` | `🟡 Waiting Approval (Pre-Gate)` *(آخرین تسک فاز ۴ Track A!)* |
-| **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: NONE (Phase 4 Track B Complete ✅)` | `✅ ۱۸/۱۸ فاز ۴ تمام (منتظر Track A و SYNC-P3/SYNC-P4)` |
+| **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: SYNC-P5` | `✅ Track B فاز ۵ کامل (۱۴/۱۴ ✅ — آماده SYNC-P5 پس از AM-P5)` |
 | **گیت ادغام فاز ۱ (Integration Gate)** | `SYNC-P1` | `✅ Merged in SYNC-P2` |
 | **گیت ادغام فاز ۲ (Integration Gate)** | `SYNC-P2` | `🟡 Ready to Sync (AM & KM هر دو فاز ۲ را تمام کردند!)` |
 | **گیت ادغام فاز ۳ (Alpha Complete Gate)** | `SYNC-P3` | `🟡 Waiting AM-P3-T20 (شاخه کامران ۲۲/۲۲ آماده است ✅)` |
 | **گیت ادغام فاز ۴ (Beta Complete Gate)** | `SYNC-P4` | `🟡 Waiting AM-P4 (شاخه کامران ۱۸/۱۸ آماده است ✅)` |
+| **گیت ادغام فاز ۵ (Phase 5 Complete Gate)** | `SYNC-P5` | `🟡 Waiting AM-P5 (شاخه کامران ۱۴/۱۴ آماده است ✅)` |
 
 ---
 
@@ -44,7 +45,7 @@ flowchart LR
     P1["Phase 1<br/>3D FPS Core + NGO Relay<br/>24 AM ✅ | 20 KM ✅"] --> P2["Phase 2<br/>Upgrades, Dash, SecondWind, Waves & HUD<br/>14 AM ✅ | 14 KM ✅ | SYNC-P2 🟡"]
     P2 --> P3["Phase 3 (Alpha)<br/>Pre-Duel Shop + 1v1 PvP + Rematch"]
     P3 --> P4["Phase 4 (Beta)<br/>3D Assets, VFX, Audio & Balance<br/>18 AM + 18 KM + SYNC-P4"]
-    P4 --> P5["Phase 5<br/>Abilities, Juice & Polish"]
+    P4 --> P5["Phase 5<br/>Abilities, Juice & Polish<br/>14 KM ✅"]
     P5 --> P6["Phase 6<br/>Online QA, Freeze & PC Build"]
 ```
 
@@ -448,7 +449,7 @@ flowchart TD
 |---|---|---|---|---|
 | **Phase 3 (Alpha)** | Pre-Duel Shop + 1v1 PvP + Combat Upgrade + 3 Enemy Types | ۲۰ میکروتسک (`AM-P3-T01..T20`): هسته آنلاین PvP + `3-Hit Combo` + `Block/Parry` + `Juice` | ۲۲ میکروتسک (`KM-P3-T01..T22`): منوی اصلی + لابی + شاپ + HUD دوئل + `Ranged`/`Horseman` | `🔵 Active (AM: T20 \| KM: 22/22 ✅)` |
 | **Phase 4 (Beta)** | Monster Assets, Viewmodel, VFX, Audio & Balance | ۱۸ میکروتسک (`AM-P4-T01..T18`): `KayKit` شوالیه/شمشیر/سپر/آرنا + URP Bloom + VFX/SFX + `AudioMixer` + `BALANCE_TABLE` | ۱۸ میکروتسک (`KM-P4-T01..T18`): قوطی ۶ رنگ + ۴ آیکون کارت + `Skeletons`/`Horse` + موسیقی/UI SFX + پولیش ۷ پنل | `🔵 Active (AM: T18 \| KM: 18/18 ✅)` |
-| **Phase 5** | Abilities, Onboarding, Juice & Polish | ۱۴ میکروتسک (`AM-P5-T01..T14`): `Burn/Slow/Lifesteal/ShieldBreaker` + سینک PvP + `WeaponElementGlow` + `Input Buffer` + `FOV Kick` | ۱۴ میکروتسک (`KM-P5-T01..T14`): `Ability_*` Assets + جایگزینی `Placeholder` + `ControlsHintOverlay` + `StatusBadgeHud` + بالانس و پولیش UI | `🟡 Planned (منتظر AM-P4-T18 و SYNC-P3/P4)` |
+| **Phase 5** | Abilities, Onboarding, Juice & Polish | ۱۴ میکروتسک (`AM-P5-T01..T14`): `Burn/Slow/Lifesteal/ShieldBreaker` + سینک PvP + `WeaponElementGlow` + `Input Buffer` + `FOV Kick` | ۱۴ میکروتسک (`KM-P5-T01..T14`): `Ability_*` Assets + جایگزینی `Placeholder` + `ControlsHintOverlay` + `StatusBadgeHud` + بالانس و پولیش UI | `🔵 Active (AM: Pending \| KM: T13)` |
 | **Phase 6** | Online QA, Freeze & PC Build | Feature Freeze، تست ۲ PC واقعی روی اینترنت با Relay، بیلد نهایی Windows | چک‌لیست QA کور (P0–P3)، بالانس نهایی و پکیج ارائه | `⬜ Locked` |
 
 ---
@@ -603,3 +604,17 @@ flowchart TD
 | `2026-12-28` | `KM-P4-T16` (Wave/Enemy/Shop Balance) | `Keep` | `EnemyStats_Rider.maxHp` از `90` به `60` (`3 hits`) تنظیم شد و ممیزی `Phase4BalanceAudit` در Unity با `TotalDrops=26 Cans` (`W1=6`, `W2=10`, `W3=10`) و خرید استاندارد ۲ آیتم شاپ (`Red+Gold=18`, `Gold+Blue=20`) تأیید شد. |
 | `2026-12-28` | `KM-P4-T17` (CREDITS.md 100% License Audit) | `Keep` | تطبیق کامل ۱۰۰٪ پوشه‌های `Assets/_Project/ThirdParty/` (`MonsterCan` CC-BY، `KayKit_Skeletons` CC0، `100` فایل `UI_SFX` CC0، `3` ترک `Music` CC0)، `Assets/ithappy/Animals_FREE/` (Asset Store EULA) و `6` آیکون کارت (`media/pics/cards/`) در `CREDITS.md` با صفر فایل خارجی بی‌منبع تأیید شد. |
 | `2026-12-28` | `KM-P4-T18` (Track B Phase 4 Beta End) | `Keep` | **پایان کامل Phase 4 شاخه کامران (`Track B` — ۱۸/۱۸):** ممیزی `Phase4BetaQaValidator` (`MissingScripts=0`, `AssetErrors=0`) به‌همراه تست کامل چرخه ۳ موج (`Skeleton_Minion`, `Skeleton_Mage`, `NPC_Horseman` دو فازی)، قوطی‌های ۳D با هاله سبز، آیکون کارت‌ها، VFX، موسیقی/UI SFX، بالانس و UI با تم Monster Dark در `720p`/`1080p` بدون باگ `P0`/`P1` تأیید شدند. |
+| `2026-12-29` | `KM-P5-T01` (4 Special Ability Assets) | `Keep` | قرارداد پایه `SpecialAbilityType.cs` و `SpecialAbilitySpec.cs` در `Scripts/Core/` و ۴ فایل داده `Ability_Burn`، `Ability_Slow`، `Ability_Lifesteal` و `Ability_ShieldBreaker` در `Assets/_Project/Data/Abilities/` ساخته و در Unity Inspector تأیید شدند. |
+| `2026-12-29` | `KM-P5-T02` (Draft Real Ability Cards + 1-Purple Rule) | `Keep` | فیلد `specialAbilitySpec` به `UpgradeCardData.cs` اضافه شد، `Card_SpecialAbility.asset` از `Placeholder` به `Monster Burn` تبدیل شد، ۳ کارت `Slow`/`Lifesteal`/`ShieldBreaker` ساخته و در `UI_Sandbox.unity` وصل شدند و `DraftCardSelector` برای نمایش تضمینی **۱ کارت بنفش تصادفی + ۲ کارت استاندارد** در `100/100` تست تأیید شد. |
+| `2026-12-29` | `KM-P5-T03` (Purple Shop Item Real Burn) | `Keep` | فیلد `specialAbilitySpec` به `ShopItemData.cs` اضافه شد و `Shop_Purple_Special.asset` (`15 Cans`, سقف `1`) از `Placeholder` به `Purple Monster (Burn)` (`Burn: 8 DMG / 2s`) متصل به `Ability_Burn` ارتقا و در `UI_Sandbox.unity` تأیید شد. |
+| `2026-12-29` | `KM-P5-T04` (Style Bible Ability Palette) | `Keep` | بخش ۵ در `docs/STYLE_BIBLE.md` (`v1.1`) با کد هگز ۴ ابیلیتی (`#FF5A1F`، `#33D6FF`، `#00FF88`، `#9D4EDD`)، رنگ هاله‌های سلاح/وضعیت و قانون کنتراست بج UI روی تم `Monster Dark` ثبت و تأیید شد. |
+| `2026-12-29` | `KM-P5-T05` (Ability Badges on Card & Shop UI) | `Keep` | `AbilityBadgeStyleHelper.cs` ساخته و به `UpgradeCardView` و `ShopItemView` متصل شد؛ کپسول رنگی ابیلیتی (`BURN`/`SLOW`/`LEECH`/`BREAK`) با کنتراست خودکار متن و نوار رنگی در Draft و Shop در Unity تأیید شد. |
+| `2026-12-29` | `KM-P5-T06` (ControlsHintOverlay Zero-Text Onboarding) | `Keep` | `ControlsHintOverlay.cs` و `ControlsHintOverlay.prefab` با ۴ چیپ (`WASD`/`LMB`/`RMB`/`SHIFT`) در پایین-وسط صفحه و محو خودکار پس از انجام هر ورودی + مخفی‌شدن آنی حین باز بودن منوها/Pause در `720p`/`1080p` در `UI_Sandbox.unity` تأیید شد. |
+| `2026-12-29` | `KM-P5-T07` (Wave 1-3 Signposting & Spawn Beacon) | `Keep` | رویداد `OnWaveStarted` در `WaveSpawner`، لیست `ActivePickups` در `CanPickupCollector`، `UiModalGuard.cs` مشترک و `WaveSignpostUI.cs` (بنر کوتاه موج، حلقه راهنمای زمینی اولین اسپاون و فلش لبه صفحه) در `UI_Sandbox.unity` تأیید شدند. |
+| `2026-12-29` | `KM-P5-T08` (StatusBadgeHud Active Ability & Debuffs) | `Keep` | `StatusBadgeHud.cs` ساخته و روی `WaveHudUI.prefab` و `DuelHudUI.prefab` متصل شد؛ همگام‌سازی خودکار ابیلیتی از Draft و Shop (`BURN`/`SLOW`/`LEECH`/`BREAK`) و پیش‌نمایش تایمر `Burn`/`Slow` برای خودت و حریف در Unity تأیید شدند. |
+| `2026-12-29` | `KM-P5-T09` (Winner Shortcut R/Enter & Waiting Summary) | `Keep` | میانبر کیبورد `R`/`Enter` و برچسب `REMATCH [R]` در `WinnerScreenUI.cs` به همراه خلاصه زنده `Waves` و `Cans Left` در `WaitingForOpponentUI.cs` در `UI_Sandbox.unity` تأیید شدند. |
+| `2026-12-29` | `KM-P5-T10` (UI Micro-Tween Juice) | `Keep` | `UiTweenJuice.cs` ساخته و به `DraftPanelUI`/`UpgradeCardView` (پاپ پله‌ای کارت‌ها)، `ShopItemView` (پالس خرید + لرزش افقی مجزا و رله کلیک روی دکمه‌های غیرفعال `NEED X`/`SOLD OUT`) و `DuelHudUI` (پالس `3-2-1-FIGHT!`) در `UI_Sandbox.unity` متصل و تأیید شد. |
+| `2026-12-29` | `KM-P5-T11` (Balance Table Sec 8 — Special Abilities) | `Keep` | بخش ۸ در `docs/BALANCE_TABLE.md` با محاسبات دقیق `Burn`, `Slow`, `Lifesteal`, `ShieldBreaker` روی `DefaultKnightStats` (`150 HP`, `18 DMG`, `1.35 AS`, کامبو `1.0/1.0/1.35`) و تأیید نبود `Dominant Strategy` ثبت و تأیید شد. |
+| `2026-12-29` | `KM-P5-T12` (NPC StatusEffectReceiver Burn & Slow) | `Keep` | `StatusEffectReceiver.cs` (`Burn` 2 DMG/0.5s + `Slow` 0.7× + رنگ `MaterialPropertyBlock`) ساخته و روی `NPC_Basic`, `NPC_Ranged`, `NPC_Horseman`, `NPC_Rider` و `TrainingDummy` نصب، و `Slow` به `EnemyChaseAI`/`EnemyRangedAI`/`EnemyAnimatorDriver` متصل شد؛ رفع تداخل مرج `NPC_Horseman.prefab` و پاس `Phase4BetaQaValidator` (`MissingScripts=0`, `AssetErrors=0`) + تست `Slow`/`Burn` در Unity تأیید شدند. |
+| `2026-12-29` | `KM-P5-T13` (UI Contrast, BestFit & 720p/1080p Fit) | `Keep` | `BestFit` روی `ShopItemView`, `UpgradeCardView`, `WaitingForOpponentUI`, `StatusBadgeHud` و `WaveSignpostUI` + کلمپ پویا در `WaveSignpostUI.UpdateEdgeIndicator` تنظیم شد؛ پاک‌سازی تداخل قدیمی `ThirdParty.meta` (`CONFLICT_MARKERS=0`) و تست بدون بریدگی و تداخل در `1280×720` و `1920×1080` در Unity تأیید شد. |
+| `2026-12-29` | `KM-P5-T14` (Track B Phase 5 End) | `Keep` | **پایان کامل Phase 5 شاخه کامران (`Track B` — ۱۴/۱۴):** ساخت `Phase5TrackBQaValidator.cs` (ممیزی استاتیک + تست زنده Play Mode با `MissingScripts=0` و `Errors=0`)، رفع تداخل فریم کلیک `DisabledButtonClickRelay` هنگام آخرین خرید شاپ در `ShopItemView.cs`، و تأیید چرخه کامل `ControlsHint → WaveSignpost → Draft → Shop → NPC Burn/Slow → StatusBadgeHud → Winner → Rematch` بدون `NullRef` در Unity. |

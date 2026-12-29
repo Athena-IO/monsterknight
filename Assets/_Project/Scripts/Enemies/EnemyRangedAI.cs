@@ -1,3 +1,4 @@
+using MonsterKnight.Core;
 using UnityEngine;
 
 namespace MonsterKnight.Enemies
@@ -11,6 +12,7 @@ namespace MonsterKnight.Enemies
         [Header("References")]
         [SerializeField] private EnemyUnit enemyUnit;
         [SerializeField] private Transform target;
+        [SerializeField] private StatusEffectReceiver statusEffects;
         [SerializeField] private FireballProjectile fireballPrefab;
         [SerializeField] private Transform fireMuzzle;
         [SerializeField] private GameObject chargeOrbVisual;
@@ -48,6 +50,11 @@ namespace MonsterKnight.Enemies
             if (enemyUnit == null)
             {
                 enemyUnit = GetComponent<EnemyUnit>();
+            }
+
+            if (statusEffects == null)
+            {
+                statusEffects = GetComponent<StatusEffectReceiver>();
             }
 
             EnsureChargeLight();
@@ -121,7 +128,8 @@ namespace MonsterKnight.Enemies
             Quaternion lookRot = Quaternion.LookRotation(dir);
             transform.rotation = Quaternion.Slerp(transform.rotation, lookRot, turnSpeed * Time.deltaTime);
 
-            float moveSpeed = enemyUnit != null && enemyUnit.Stats != null ? enemyUnit.Stats.moveSpeed : fallbackMoveSpeed;
+            float baseSpeed = enemyUnit != null && enemyUnit.Stats != null ? enemyUnit.Stats.moveSpeed : fallbackMoveSpeed;
+            float moveSpeed = baseSpeed * (statusEffects != null ? statusEffects.MoveSpeedMultiplier : 1f);
             float maxDist = ResolveMaxShootDistance();
             float minDist = Mathf.Min(minPreferredDistance, maxDist - 0.5f);
 
@@ -271,7 +279,8 @@ namespace MonsterKnight.Enemies
             }
 
             Vector3 dir = toTarget / dist;
-            float moveSpeed = enemyUnit != null && enemyUnit.Stats != null ? enemyUnit.Stats.moveSpeed : fallbackMoveSpeed;
+            float baseSpeed = enemyUnit != null && enemyUnit.Stats != null ? enemyUnit.Stats.moveSpeed : fallbackMoveSpeed;
+            float moveSpeed = baseSpeed * (statusEffects != null ? statusEffects.MoveSpeedMultiplier : 1f);
             Vector3 nextPos = transform.position - dir * (moveSpeed * retreatSpeedMultiplier * Time.deltaTime);
 
             if (snapToGround)

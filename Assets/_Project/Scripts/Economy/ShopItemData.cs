@@ -1,3 +1,4 @@
+using MonsterKnight.Core;
 using MonsterKnight.Upgrades;
 using UnityEngine;
 
@@ -48,5 +49,9 @@ namespace MonsterKnight.Economy
 
         [Tooltip("Optional stat icon sprite (e.g., from Assets/_Project/media/pics/cards/).")]
         public Sprite itemIcon;
+
+        [Header("Special Ability (Phase 5)")]
+        [Tooltip("Special ability definition unlocked when StatType is SpecialAbility.")]
+        public SpecialAbilitySpec specialAbilitySpec;
     }
 }

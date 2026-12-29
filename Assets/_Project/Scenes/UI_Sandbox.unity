@@ -270,6 +270,7 @@ GameObject:
   - component: {fileID: 500204}
   - component: {fileID: 500205}
   - component: {fileID: 500213}
+  - component: {fileID: 500214}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -381,6 +382,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 8515074f52f092b45bcce765ae4ec889, type: 2}
   - {fileID: 11400000, guid: 1f1175ebc5daf9f4abc2b80e5a213343, type: 2}
   - {fileID: 11400000, guid: aea849b64b09ce541945663545532245, type: 2}
+  - {fileID: 11400000, guid: f201000011114aaa8888000000000308, type: 2}
+  - {fileID: 11400000, guid: f201000011114aaa8888000000000309, type: 2}
+  - {fileID: 11400000, guid: f201000011114aaa8888000000000310, type: 2}
   showOnStart: 0
 --- !u!114 &500213
 MonoBehaviour:
@@ -397,6 +401,23 @@ MonoBehaviour:
   mainMenuUI: {fileID: 500932}
   pauseMenuUI: {fileID: 500952}
   defaultVolume: 0.8
+--- !u!114 &500214
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 500200}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f201000011114aaa8888000000000315, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.UI.WaveSignpostUI
+  waveSpawner: {fileID: 700502}
+  bannerHoldDuration: 1.7
+  bannerFadeDuration: 0.45
+  spawnBeaconDuration: 2.6
+  beaconBaseRadius: 1.35
 --- !u!1 &500400
 GameObject:
   m_ObjectHideFlags: 0
@@ -782,6 +803,39 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 500940}
   m_PrefabAsset: {fileID: 0}
   m_Script: {fileID: 11500000, guid: 9850b357df22446fb1058abfafeb1a50, type: 3}
+--- !u!1001 &500980
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 500201}
+    m_Modifications:
+    - target: {fileID: 580000, guid: f201000011114aaa8888000000000314, type: 3}
+      propertyPath: m_Name
+      value: ControlsHintOverlay
+      objectReference: {fileID: 0}
+    - target: {fileID: 580001, guid: f201000011114aaa8888000000000314, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 580001, guid: f201000011114aaa8888000000000314, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 580001, guid: f201000011114aaa8888000000000314, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 580001, guid: f201000011114aaa8888000000000314, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: f201000011114aaa8888000000000314, type: 3}
 --- !u!1001 &500950
 PrefabInstance:
   m_ObjectHideFlags: 0

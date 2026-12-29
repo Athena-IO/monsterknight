@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 100102}
   - component: {fileID: 100103}
   - component: {fileID: 100104}
+  - component: {fileID: 100105}
   m_Layer: 6
   m_Name: TrainingDummy
   m_TagString: Untagged
@@ -177,3 +178,21 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &100105
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f201000011114aaa8888000000000319, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Core.StatusEffectReceiver
+  defaultBurnDuration: 2
+  defaultBurnTickInterval: 0.5
+  defaultBurnDamagePerTick: 2
+  defaultSlowDuration: 2
+  defaultSlowMultiplier: 0.7
+  tintRenderersOnStatus: 1

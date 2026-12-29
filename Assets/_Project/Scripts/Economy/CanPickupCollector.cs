@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using MonsterKnight.Combat;
 using MonsterKnight.Enemies;
 using UnityEngine;
@@ -12,6 +13,7 @@ namespace MonsterKnight.Economy
     [RequireComponent(typeof(Collider))]
     public class CanPickupCollector : MonoBehaviour
     {
+        public static readonly List<CanPickupCollector> ActivePickups = new List<CanPickupCollector>();
         private static readonly Collider[] OverlapBuffer = new Collider[64];
 
         [Header("Reward")]
@@ -45,10 +47,20 @@ namespace MonsterKnight.Economy
         private void OnEnable()
         {
             _collected = false;
+            if (!ActivePickups.Contains(this))
+            {
+                ActivePickups.Add(this);
+            }
+
             if (_triggerCollider != null)
             {
                 _triggerCollider.enabled = true;
             }
+        }
+
+        private void OnDisable()
+        {
+            ActivePickups.Remove(this);
         }
 
         private void Update()

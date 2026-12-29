@@ -1,3 +1,4 @@
+using MonsterKnight.Core;
 using UnityEngine;
 
 namespace MonsterKnight.Enemies
@@ -11,6 +12,7 @@ namespace MonsterKnight.Enemies
         [Header("References")]
         [SerializeField] private EnemyUnit enemyUnit;
         [SerializeField] private Transform target;
+        [SerializeField] private StatusEffectReceiver statusEffects;
 
         [Header("Movement Tuning")]
         [SerializeField, Min(1f)] private float turnSpeed = 12f;
@@ -35,6 +37,11 @@ namespace MonsterKnight.Enemies
             if (enemyUnit == null)
             {
                 enemyUnit = GetComponent<EnemyUnit>();
+            }
+
+            if (statusEffects == null)
+            {
+                statusEffects = GetComponent<StatusEffectReceiver>();
             }
         }
 
@@ -87,7 +94,8 @@ namespace MonsterKnight.Enemies
             const float stopMargin = 0.02f;
             float distance = Mathf.Sqrt(sqrDist);
             float targetDistance = Mathf.Max(0f, attackRange - stopMargin);
-            float maxStep = enemyUnit.Stats.moveSpeed * Time.deltaTime;
+            float speedMultiplier = statusEffects != null ? statusEffects.MoveSpeedMultiplier : 1f;
+            float maxStep = enemyUnit.Stats.moveSpeed * speedMultiplier * Time.deltaTime;
             float remainingToStop = Mathf.Max(0f, distance - targetDistance);
             float step = Mathf.Min(maxStep, remainingToStop);
             if (step > 0f)

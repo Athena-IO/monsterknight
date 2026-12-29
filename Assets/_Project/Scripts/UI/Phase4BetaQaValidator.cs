@@ -91,7 +91,7 @@ namespace MonsterKnight.UI
             assetErrors += CheckPrefabComponent<EnemyUnit>("Assets/_Project/Prefabs/Enemies/NPC_Basic.prefab", "deathVfxPrefab");
             assetErrors += CheckPrefabComponent<EnemyUnit>("Assets/_Project/Prefabs/Enemies/NPC_Ranged.prefab", "deathVfxPrefab");
             assetErrors += CheckPrefabComponent<FireballProjectile>("Assets/_Project/Prefabs/Enemies/Projectile_Fireball.prefab", "impactVfxPrefab");
-            assetErrors += CheckPrefabComponent<HorsemanMount>("Assets/_Project/Prefabs/Enemies/NPC_Horseman.prefab", "horseDeathVfxPrefab");
+            assetErrors += CheckPrefabComponent<HorsemanMount>("Assets/_Project/Prefabs/Enemies/NPC_Horseman.prefab", "mountDeathVfxPrefab");
 
             // Check Audio prefabs clips
             assetErrors += CheckPrefabComponent<MusicManager>("Assets/_Project/Prefabs/UI/MusicManager.prefab", "lobbyClip", "wavesClip", "pvpBossClip");
