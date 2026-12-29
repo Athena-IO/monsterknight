@@ -18,22 +18,13 @@
 
 | مالک | تسک فعال فعلی | وضعیت |
 |---|---|---|
-<<<<<<< HEAD
 | **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: SYNC-P4/P5 (Main_Game.unity & Final Build)` | `🟡 Ready to Integrate` *(فاز ۴ و ۵ Track A تمام ✅!)* |
-| **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: NONE (Phase 4 Track B Complete ✅)` | `✅ ۱۸/۱۸ فاز ۴ تمام (منتظر Track A و SYNC-P3/SYNC-P4)` |
-| **گیت ادغام فاز ۱ (Integration Gate)** | `SYNC-P1` | `✅ Merged in SYNC-P2` |
-| **گیت ادغام فاز ۲ (Integration Gate)** | `SYNC-P2` | `🟡 Ready to Sync (AM & KM هر دو فاز ۲ را تمام کردند!)` |
-| **گیت ادغام فاز ۳ (Alpha Complete Gate)** | `SYNC-P3` | `🟡 Waiting AM-P3-T20 (شاخه کامران ۲۲/۲۲ آماده است ✅)` |
-| **گیت ادغام فاز ۴ (Beta Complete Gate)** | `SYNC-P4` | `🟡 Ready to Sync (AM 18/18 ✅ & KM 18/18 ✅ — آماده ساخت Main_Game.unity!)` |
-=======
-| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P4-T18` | `🟡 Waiting Approval (Pre-Gate)` *(آخرین تسک فاز ۴ Track A!)* |
 | **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: SYNC-P5` | `✅ Track B فاز ۵ کامل (۱۴/۱۴ ✅ — آماده SYNC-P5 پس از AM-P5)` |
 | **گیت ادغام فاز ۱ (Integration Gate)** | `SYNC-P1` | `✅ Merged in SYNC-P2` |
 | **گیت ادغام فاز ۲ (Integration Gate)** | `SYNC-P2` | `🟡 Ready to Sync (AM & KM هر دو فاز ۲ را تمام کردند!)` |
 | **گیت ادغام فاز ۳ (Alpha Complete Gate)** | `SYNC-P3` | `🟡 Waiting AM-P3-T20 (شاخه کامران ۲۲/۲۲ آماده است ✅)` |
-| **گیت ادغام فاز ۴ (Beta Complete Gate)** | `SYNC-P4` | `🟡 Waiting AM-P4 (شاخه کامران ۱۸/۱۸ آماده است ✅)` |
-| **گیت ادغام فاز ۵ (Phase 5 Complete Gate)** | `SYNC-P5` | `🟡 Waiting AM-P5 (شاخه کامران ۱۴/۱۴ آماده است ✅)` |
->>>>>>> 55fc1c675499d947c95b4ba96a063fe255ee8c28
+| **گیت ادغام فاز ۴ (Beta Complete Gate)** | `SYNC-P4` | `🟡 Ready to Sync (AM 18/18 ✅ & KM 18/18 ✅ — آماده ساخت Main_Game.unity!)` |
+| **گیت ادغام فاز ۵ (Phase 5 Complete Gate)** | `SYNC-P5` | `🟡 Ready to Sync (AM ✅ & KM 14/14 ✅)` |
 
 ---
 
@@ -457,13 +448,8 @@ flowchart TD
 | فاز | عنوان | سهم امیرمهدی (Track A) | سهم کامران (Track B) | وضعیت |
 |---|---|---|---|---|
 | **Phase 3 (Alpha)** | Pre-Duel Shop + 1v1 PvP + Combat Upgrade + 3 Enemy Types | ۲۰ میکروتسک (`AM-P3-T01..T20`): هسته آنلاین PvP + `3-Hit Combo` + `Block/Parry` + `Juice` | ۲۲ میکروتسک (`KM-P3-T01..T22`): منوی اصلی + لابی + شاپ + HUD دوئل + `Ranged`/`Horseman` | `🔵 Active (AM: T20 \| KM: 22/22 ✅)` |
-<<<<<<< HEAD
 | **Phase 4 (Beta)** | Monster Assets, Viewmodel, VFX, Audio & Balance | ۱۸ میکروتسک (`AM-P4-T01..T18`): `KayKit` شوالیه/شمشیر/سپر/آرنا + URP Bloom + VFX/SFX + `AudioMixer` + `BALANCE_TABLE` | ۱۸ میکروتسک (`KM-P4-T01..T18`): قوطی ۶ رنگ + ۴ آیکون کارت + `Skeletons`/`Horse` + موسیقی/UI SFX + پولیش ۷ پنل | `🟡 Ready for SYNC-P4 (AM: 18/18 ✅ \| KM: 18/18 ✅)` |
-| **Phase 5** | Capsule 2-Arm Rig + Procedural Anims + Sword Skills `1/2/3` | ۱۴ میکروتسک (`AM-P5-T01..T14`): کپسول ۲-دست + انیمیشن کدی + `Dash Thrust / Whirlwind Spin / Leap Slam` + سینک PvP + SFX + `Input Buffer` | ۸ میکروتسک (`KM-P5-T01..T08`): `SkillBarHud (1-2-3)` + `ControlsHintOverlay` + تست دشمنان + پولیش `720p/1080p` | `🟡 Planned (منتظر تأیید شروع)` |
-=======
-| **Phase 4 (Beta)** | Monster Assets, Viewmodel, VFX, Audio & Balance | ۱۸ میکروتسک (`AM-P4-T01..T18`): `KayKit` شوالیه/شمشیر/سپر/آرنا + URP Bloom + VFX/SFX + `AudioMixer` + `BALANCE_TABLE` | ۱۸ میکروتسک (`KM-P4-T01..T18`): قوطی ۶ رنگ + ۴ آیکون کارت + `Skeletons`/`Horse` + موسیقی/UI SFX + پولیش ۷ پنل | `🔵 Active (AM: T18 \| KM: 18/18 ✅)` |
-| **Phase 5** | Abilities, Onboarding, Juice & Polish | ۱۴ میکروتسک (`AM-P5-T01..T14`): `Burn/Slow/Lifesteal/ShieldBreaker` + سینک PvP + `WeaponElementGlow` + `Input Buffer` + `FOV Kick` | ۱۴ میکروتسک (`KM-P5-T01..T14`): `Ability_*` Assets + جایگزینی `Placeholder` + `ControlsHintOverlay` + `StatusBadgeHud` + بالانس و پولیش UI | `🔵 Active (AM: Pending \| KM: T13)` |
->>>>>>> 55fc1c675499d947c95b4ba96a063fe255ee8c28
+| **Phase 5** | Capsule 2-Arm Rig + Skills `1/2/3` + Enchants + Safe Shop + UI/UX | کپسول ۲-دست + انیمیشن کدی + `Dash Thrust / Whirlwind Spin / Leap Slam` + `SwordEnchantSystem` + `ShopkeeperNpc` + `PreDuelSafeHub (60s)` + `BestOfThree` + سینک PvP | ۱۴ میکروتسک (`KM-P5-T01..T14`): `Ability_*` Assets + `ControlsHintOverlay` + `StatusBadgeHud` + بالانس و پولیش UI | `🟡 Ready for SYNC-P5 (AM ✅ \| KM: 14/14 ✅)` |
 | **Phase 6** | Online QA, Freeze & PC Build | Feature Freeze، تست ۲ PC واقعی روی اینترنت با Relay، بیلد نهایی Windows | چک‌لیست QA کور (P0–P3)، بالانس نهایی و پکیج ارائه | `⬜ Locked` |
 
 ---

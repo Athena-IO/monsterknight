@@ -62,7 +62,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.035, g: 0.045, b: 0.04, a: 0.88}
+  m_Color: {r: 0.035, g: 0.045, b: 0.04, a: 0.9}
   m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -171,7 +171,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfabb0440166ab443bba8876756fdfa9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Shadow
-  m_EffectColor: {r: 0, g: 0, b: 0, a: 0.8}
+  m_EffectColor: {r: 0, g: 0, b: 0, a: 0.78}
   m_EffectDistance: {x: 1.2, y: -1.2}
   m_UseGraphicAlpha: 1
 --- !u!1 &501120
@@ -266,7 +266,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfabb0440166ab443bba8876756fdfa9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Shadow
-  m_EffectColor: {r: 0, g: 0, b: 0, a: 0.8}
+  m_EffectColor: {r: 0, g: 0, b: 0, a: 0.78}
   m_EffectDistance: {x: 1.2, y: -1.2}
   m_UseGraphicAlpha: 1
 --- !u!1 &501130
@@ -409,8 +409,8 @@ MonoBehaviour:
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}
-    m_HighlightedColor: {r: 1, g: 1, b: 1, a: 0.92}
-    m_PressedColor: {r: 0.8, g: 0.85, b: 0.82, a: 1}
+    m_HighlightedColor: {r: 1, g: 1, b: 1, a: 0.9}
+    m_PressedColor: {r: 0.78, g: 0.84, b: 0.8, a: 1}
     m_SelectedColor: {r: 1, g: 1, b: 1, a: 1}
     m_DisabledColor: {r: 0.55, g: 0.58, b: 0.56, a: 0.55}
     m_ColorMultiplier: 1
@@ -457,7 +457,6 @@ GameObject:
   - component: {fileID: 501151}
   - component: {fileID: 501152}
   - component: {fileID: 501153}
-  - component: {fileID: 8876505524493912790}
   m_Layer: 5
   m_Name: ReadyButtonLabel
   m_TagString: Untagged
@@ -526,21 +525,6 @@ MonoBehaviour:
     m_VerticalOverflow: 0
     m_LineSpacing: 1
   m_Text: READY FOR DUEL
---- !u!114 &8876505524493912790
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 501150}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cfabb0440166ab443bba8876756fdfa9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Shadow
-  m_EffectColor: {r: 0, g: 0, b: 0, a: 0.8}
-  m_EffectDistance: {x: 1.2, y: -1.2}
-  m_UseGraphicAlpha: 1
 --- !u!1 &610000
 GameObject:
   m_ObjectHideFlags: 0
@@ -630,9 +614,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 800400, guid: 27cc62e2a6334e0a9aa53b1e2fd4ce5b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 5873601309436244812}
-    - targetCorrespondingSourceObject: {fileID: 800500, guid: 27cc62e2a6334e0a9aa53b1e2fd4ce5b, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 6341514580231375562}
     - targetCorrespondingSourceObject: {fileID: 800600, guid: 27cc62e2a6334e0a9aa53b1e2fd4ce5b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 4334604735114917329}
@@ -680,26 +661,6 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 758408}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cfabb0440166ab443bba8876756fdfa9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Shadow
-  m_EffectColor: {r: 0, g: 0, b: 0, a: 0.8}
-  m_EffectDistance: {x: 0, y: -2}
-  m_UseGraphicAlpha: 1
---- !u!1 &758564 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 800500, guid: 27cc62e2a6334e0a9aa53b1e2fd4ce5b, type: 3}
-  m_PrefabInstance: {fileID: 501200}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &6341514580231375562
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 758564}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cfabb0440166ab443bba8876756fdfa9, type: 3}
@@ -775,9 +736,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 800400, guid: 27cc62e2a6334e0a9aa53b1e2fd4ce5b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7484322320849691864}
-    - targetCorrespondingSourceObject: {fileID: 800500, guid: 27cc62e2a6334e0a9aa53b1e2fd4ce5b, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 6853605229709652705}
     - targetCorrespondingSourceObject: {fileID: 800600, guid: 27cc62e2a6334e0a9aa53b1e2fd4ce5b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 8211984831936732528}
@@ -800,26 +758,6 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 757924}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cfabb0440166ab443bba8876756fdfa9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Shadow
-  m_EffectColor: {r: 0, g: 0, b: 0, a: 0.8}
-  m_EffectDistance: {x: 0, y: -2}
-  m_UseGraphicAlpha: 1
---- !u!1 &757952 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 800500, guid: 27cc62e2a6334e0a9aa53b1e2fd4ce5b, type: 3}
-  m_PrefabInstance: {fileID: 501300}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &6853605229709652705
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 757952}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cfabb0440166ab443bba8876756fdfa9, type: 3}
@@ -920,9 +858,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 800400, guid: 27cc62e2a6334e0a9aa53b1e2fd4ce5b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 4035688792753041369}
-    - targetCorrespondingSourceObject: {fileID: 800500, guid: 27cc62e2a6334e0a9aa53b1e2fd4ce5b, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 6864999978614832669}
     - targetCorrespondingSourceObject: {fileID: 800600, guid: 27cc62e2a6334e0a9aa53b1e2fd4ce5b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 143754821968261374}
@@ -945,26 +880,6 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 757768}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cfabb0440166ab443bba8876756fdfa9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Shadow
-  m_EffectColor: {r: 0, g: 0, b: 0, a: 0.8}
-  m_EffectDistance: {x: 0, y: -2}
-  m_UseGraphicAlpha: 1
---- !u!1 &757868 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 800500, guid: 27cc62e2a6334e0a9aa53b1e2fd4ce5b, type: 3}
-  m_PrefabInstance: {fileID: 501400}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &6864999978614832669
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 757868}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cfabb0440166ab443bba8876756fdfa9, type: 3}
@@ -1065,9 +980,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 800400, guid: 27cc62e2a6334e0a9aa53b1e2fd4ce5b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 59352307303405275}
-    - targetCorrespondingSourceObject: {fileID: 800500, guid: 27cc62e2a6334e0a9aa53b1e2fd4ce5b, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 3423334113146787971}
     - targetCorrespondingSourceObject: {fileID: 800600, guid: 27cc62e2a6334e0a9aa53b1e2fd4ce5b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1672922533002292125}
@@ -1078,7 +990,7 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 992512008940084111}
   m_SourcePrefab: {fileID: 100100000, guid: 27cc62e2a6334e0a9aa53b1e2fd4ce5b, type: 3}
---- !u!1 &501501 stripped
+--- !u!1 &757868 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 800400, guid: 27cc62e2a6334e0a9aa53b1e2fd4ce5b, type: 3}
   m_PrefabInstance: {fileID: 501500}
@@ -1089,27 +1001,7 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 501501}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cfabb0440166ab443bba8876756fdfa9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Shadow
-  m_EffectColor: {r: 0, g: 0, b: 0, a: 0.8}
-  m_EffectDistance: {x: 0, y: -2}
-  m_UseGraphicAlpha: 1
---- !u!1 &501502 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 800500, guid: 27cc62e2a6334e0a9aa53b1e2fd4ce5b, type: 3}
-  m_PrefabInstance: {fileID: 501500}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &3423334113146787971
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 501502}
+  m_GameObject: {fileID: 757868}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cfabb0440166ab443bba8876756fdfa9, type: 3}
@@ -1210,9 +1102,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 800400, guid: 27cc62e2a6334e0a9aa53b1e2fd4ce5b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 6473071333972990023}
-    - targetCorrespondingSourceObject: {fileID: 800500, guid: 27cc62e2a6334e0a9aa53b1e2fd4ce5b, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 2747523554672476149}
     - targetCorrespondingSourceObject: {fileID: 800600, guid: 27cc62e2a6334e0a9aa53b1e2fd4ce5b, type: 3}
       insertIndex: -1
       addedObject: {fileID: 5669800726856318794}
@@ -1255,26 +1144,6 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 757980}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cfabb0440166ab443bba8876756fdfa9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Shadow
-  m_EffectColor: {r: 0, g: 0, b: 0, a: 0.8}
-  m_EffectDistance: {x: 0, y: -2}
-  m_UseGraphicAlpha: 1
---- !u!1 &758164 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 800500, guid: 27cc62e2a6334e0a9aa53b1e2fd4ce5b, type: 3}
-  m_PrefabInstance: {fileID: 501600}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &2747523554672476149
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 758164}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cfabb0440166ab443bba8876756fdfa9, type: 3}

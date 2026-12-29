@@ -1,4 +1,8 @@
 #if UNITY_EDITOR
+using System;
+using MonsterKnight.Match;
+using MonsterKnight.Network;
+using MonsterKnight.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -9,29 +13,44 @@ using UnityEngine.UI;
 namespace MonsterKnight.EditorTools
 {
     /// <summary>
-    /// One-click Unity 6 UI fixer & polish pass for MonsterKnight:
+    /// One-click Unity 6 UI fixer, scene assembler & polish pass for MonsterKnight:
     /// 1. Replaces all broken legacy Arial (fileID: 10102) references with Unity 6's LegacyRuntime.ttf
-    ///    across ALL prefabs in Assets/_Project/Prefabs/UI/ and in the currently open scene.
-    /// 2. Adds crisp Shadows, BestFit overflow protection, clean spacing, and cohesive Monster Dark +
-    ///    Neon Green (#44FF1A) / Electric Blue (#00B4FF) polish.
-    /// 3. Ensures MainCanvas has ScaleWithScreenSize (1920x1080, Match 0.5) and an EventSystem with
-    ///    InputSystemUIInputModule exists so all buttons click cleanly!
+    ///    across ALL prefabs in Assets/_Project/Prefabs/UI/.
+    /// 2. Applies crisp typography, BestFit overflow protection, smart shadows (only on bright text!),
+    ///    subtle outlines, and cohesive Monster Dark + Neon Green (#44FF1A) / Electric Blue (#00B4FF) styling.
+    /// 3. Opens Main_Game.unity, removes empty bare UI scripts sitting on MainCanvas with null refs,
+    ///    disables legacy NetworkTestUI, instantiates ALL real UI prefabs cleanly stretched inside MainCanvas,
+    ///    ensures EventSystem uses InputSystemUIInputModule, ensures MainGameMatchFlowBridge & SkillCooldownHud
+    ///    exist, sets Main_Game.unity as Build Settings Index 0, and saves everything!
     /// </summary>
     public static class MonsterKnightUiFixer
     {
         private const string UiPrefabsFolder = "Assets/_Project/Prefabs/UI";
+        private const string MainGameScenePath = "Assets/_Project/Scenes/Main_Game.unity";
 
-        private static readonly Color BgOverlay = new Color(0.035f, 0.045f, 0.040f, 0.88f);
-        private static readonly Color CardBg = new Color(0.070f, 0.090f, 0.078f, 0.96f);
+        private static readonly string[] CanvasUiPrefabNames =
+        {
+            "MainMenuUI",
+            "LobbyRoomUI",
+            "WaveHudUI",
+            "DuelHudUI",
+            "WaitingForOpponentUI",
+            "ControlsHintOverlay",
+            "PauseMenuUI",
+            "WinnerScreenUI"
+        };
+
+        private static readonly Color BgOverlay = new Color(0.035f, 0.045f, 0.040f, 0.90f);
+        private static readonly Color CardBg = new Color(0.065f, 0.085f, 0.074f, 0.97f);
         private static readonly Color InputBg = new Color(0.095f, 0.120f, 0.108f, 1.0f);
         private static readonly Color NeonGreen = new Color(0.267f, 1f, 0.102f, 1f);     // #44FF1A
         private static readonly Color ElectricBlue = new Color(0f, 0.706f, 1f, 1f);       // #00B4FF
         private static readonly Color CrispWhite = new Color(0.95f, 0.97f, 0.96f, 1f);
-        private static readonly Color MutedText = new Color(0.66f, 0.73f, 0.70f, 1f);
-        private static readonly Color ShadowColor = new Color(0f, 0f, 0f, 0.80f);
+        private static readonly Color MutedText = new Color(0.68f, 0.75f, 0.72f, 1f);
+        private static readonly Color DarkShadow = new Color(0f, 0f, 0f, 0.78f);
 
-        [MenuItem("MonsterKnight/UI/Fix & Polish ALL UI (Unity 6 Font + Clean UX)")]
-        public static void FixAndPolishAllUi()
+        [MenuItem("MonsterKnight/UI/AUTO-SETUP Main_Game UI (Build Everything!)", false, 0)]
+        public static void AutoSetupMainGameUi()
         {
             Font runtimeFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             if (runtimeFont == null)
@@ -40,9 +59,9 @@ namespace MonsterKnight.EditorTools
                 return;
             }
 
-            int prefabsFixed = 0;
-            int textsFixed = 0;
-
+            // 1. Fix fonts & polish ALL prefabs in Assets/_Project/Prefabs/UI/
+            int prefabsPolished = 0;
+            int prefabTextsFixed = 0;
             string[] guids = AssetDatabase.FindAssets("t:Prefab", new[] { UiPrefabsFolder });
             for (int i = 0; i < guids.Length; i++)
             {
@@ -50,47 +69,239 @@ namespace MonsterKnight.EditorTools
                 GameObject root = PrefabUtility.LoadPrefabContents(path);
                 if (root == null) continue;
 
-                int count = PolishHierarchy(root, runtimeFont, path);
-                if (count > 0 || path.Contains("Menu") || path.Contains("Lobby") || path.Contains("Hud") || path.Contains("Winner") || path.Contains("Pause") || path.Contains("Shop"))
-                {
-                    PrefabUtility.SaveAsPrefabAsset(root, path);
-                    prefabsFixed++;
-                    textsFixed += count;
-                }
-
+                int fixedCount = PolishHierarchy(root, runtimeFont);
+                PrefabUtility.SaveAsPrefabAsset(root, path);
                 PrefabUtility.UnloadPrefabContents(root);
+                prefabsPolished++;
+                prefabTextsFixed += fixedCount;
             }
-
-            // Also fix & ensure CanvasScaler + EventSystem in currently open scene
-            Canvas[] canvases = Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            int sceneTexts = 0;
-            for (int i = 0; i < canvases.Length; i++)
-            {
-                Canvas c = canvases[i];
-                if (c == null) continue;
-
-                if (c.renderMode == RenderMode.ScreenSpaceOverlay)
-                {
-                    CanvasScaler scaler = c.GetComponent<CanvasScaler>();
-                    if (scaler == null) scaler = c.gameObject.AddComponent<CanvasScaler>();
-                    scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                    scaler.referenceResolution = new Vector2(1920f, 1080f);
-                    scaler.matchWidthOrHeight = 0.5f;
-                }
-
-                sceneTexts += PolishHierarchy(c.gameObject, runtimeFont, c.name);
-            }
-
-            EnsureInputSystemEventSystem();
 
             AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
-            EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
 
-            Debug.Log($"[MonsterKnightUiFixer] DONE! Fixed {prefabsFixed} UI prefabs ({textsFixed} prefab texts) + {sceneTexts} scene texts using LegacyRuntime.ttf, polished typography/shadows/contrast, and verified InputSystemUIInputModule EventSystem.");
+            // 2. Open Main_Game.unity if not already active
+            var activeScene = EditorSceneManager.GetActiveScene();
+            if (activeScene.path != MainGameScenePath)
+            {
+                if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                {
+                    return;
+                }
+                activeScene = EditorSceneManager.OpenScene(MainGameScenePath, OpenSceneMode.Single);
+            }
+
+            // 3. Disable legacy NetworkTestUI by type name (if still present) without hard compile dependency
+            int disabledLegacy = 0;
+            MonoBehaviour[] allBehaviours = UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < allBehaviours.Length; i++)
+            {
+                if (allBehaviours[i] == null) continue;
+                if (allBehaviours[i].GetType().Name == "NetworkTestUI")
+                {
+                    allBehaviours[i].enabled = false;
+                    EditorUtility.SetDirty(allBehaviours[i]);
+                    disabledLegacy++;
+                }
+            }
+
+            // 4. Find or create clean MainCanvas
+            GameObject canvasGo = GameObject.Find("MainCanvas");
+            if (canvasGo == null)
+            {
+                canvasGo = new GameObject("MainCanvas");
+            }
+
+            Canvas canvas = EnsureComponent<Canvas>(canvasGo);
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 10;
+
+            CanvasScaler scaler = EnsureComponent<CanvasScaler>(canvasGo);
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0.5f;
+
+            EnsureComponent<GraphicRaycaster>(canvasGo);
+
+            // 5. Strip ANY bare/empty UI MonoBehaviours placed directly on MainCanvas with null refs
+            RemoveBareScript<MainMenuUI>(canvasGo);
+            RemoveBareScript<LobbyRoomUI>(canvasGo);
+            RemoveBareScript<WaveHudUI>(canvasGo);
+            RemoveBareScript<DuelHudUI>(canvasGo);
+            RemoveBareScript<WaitingForOpponentUI>(canvasGo);
+            RemoveBareScript<PauseMenuUI>(canvasGo);
+            RemoveBareScript<WinnerScreenUI>(canvasGo);
+
+            // 6. Instantiate ALL real UI Prefabs cleanly under MainCanvas (skip if already instantiated!)
+            int spawnedCount = 0;
+            for (int i = 0; i < CanvasUiPrefabNames.Length; i++)
+            {
+                string prefabName = CanvasUiPrefabNames[i];
+                string prefabPath = $"{UiPrefabsFolder}/{prefabName}.prefab";
+                GameObject prefabAsset = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+                if (prefabAsset == null)
+                {
+                    continue;
+                }
+
+                // Remove any empty non-prefab placeholder with same name
+                Transform existing = canvasGo.transform.Find(prefabName);
+                if (existing != null && PrefabUtility.GetCorrespondingObjectFromSource(existing.gameObject) == null)
+                {
+                    UnityEngine.Object.DestroyImmediate(existing.gameObject);
+                    existing = null;
+                }
+
+                GameObject instance;
+                if (existing != null)
+                {
+                    instance = existing.gameObject;
+                }
+                else
+                {
+                    instance = (GameObject)PrefabUtility.InstantiatePrefab(prefabAsset, canvasGo.transform);
+                    instance.name = prefabName;
+                    spawnedCount++;
+                }
+
+                StretchFullScreen(instance.GetComponent<RectTransform>());
+                instance.SetActive(true); // Controllers hide their own panelRoot on Start except MainMenuUI!
+
+                // Ensure explicit starting visibility: only MainMenuUI visible right away in Editor too!
+                bool shouldStartVisible = prefabName == "MainMenuUI";
+                SetPanelRootVisibility(instance, shouldStartVisible);
+            }
+
+            // 7. Ensure MusicManager & UiSfxPlayer prefabs exist in scene root
+            EnsureRootPrefab("MusicManager");
+            EnsureRootPrefab("UiSfxPlayer");
+
+            // 8. Ensure GameController has MainGameMatchFlowBridge & SkillCooldownHud
+            GameObject controllerGo = GameObject.Find("GameController");
+            if (controllerGo == null)
+            {
+                controllerGo = new GameObject("GameController");
+            }
+            EnsureComponent<MainGameMatchFlowBridge>(controllerGo);
+            EnsureComponent<SkillCooldownHud>(controllerGo);
+
+            // 9. Ensure EventSystem uses InputSystemUIInputModule so every button is clickable!
+            EnsureInputSystemEventSystem();
+
+            // 10. Polish any remaining Canvas texts in the active scene
+            int sceneTextsFixed = 0;
+            Canvas[] allCanvases = UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < allCanvases.Length; i++)
+            {
+                sceneTextsFixed += PolishHierarchy(allCanvases[i].gameObject, runtimeFont);
+            }
+
+            // 11. Enforce Main_Game.unity as Build Settings Index 0
+            SetMainGameAsBuildIndexZero();
+
+            // 12. Save scene + assets
+            EditorSceneManager.MarkSceneDirty(activeScene);
+            EditorSceneManager.SaveScene(activeScene);
+            AssetDatabase.SaveAssets();
+
+            Debug.Log(
+                $"[MonsterKnightUiFixer] ✅ COMPLETE! Polished {prefabsPolished} prefabs ({prefabTextsFixed} texts), " +
+                $"instantiated {spawnedCount} real UI prefabs inside MainCanvas, disabled {disabledLegacy} legacy NetworkTestUI(s), " +
+                $"fixed {sceneTextsFixed} scene texts, verified InputSystemUIInputModule, set Main_Game.unity as Build Index 0, and SAVED!");
         }
 
-        private static int PolishHierarchy(GameObject root, Font runtimeFont, string assetName)
+        private static void SetPanelRootVisibility(GameObject instance, bool visible)
+        {
+            if (instance.TryGetComponent(out MainMenuUI menu))
+            {
+                SerializedObject so = new SerializedObject(menu);
+                ToggleSerializedRoot(so, "panelRoot", visible);
+            }
+            else if (instance.TryGetComponent(out LobbyRoomUI lobby))
+            {
+                SerializedObject so = new SerializedObject(lobby);
+                ToggleSerializedRoot(so, "panelRoot", visible);
+            }
+            else if (instance.TryGetComponent(out WaveHudUI waveHud))
+            {
+                SerializedObject so = new SerializedObject(waveHud);
+                ToggleSerializedRoot(so, "hudRoot", visible);
+            }
+            else if (instance.TryGetComponent(out DuelHudUI duelHud))
+            {
+                SerializedObject so = new SerializedObject(duelHud);
+                ToggleSerializedRoot(so, "hudRoot", visible);
+            }
+            else if (instance.TryGetComponent(out WaitingForOpponentUI waiting))
+            {
+                SerializedObject so = new SerializedObject(waiting);
+                ToggleSerializedRoot(so, "panelRoot", visible);
+            }
+            else if (instance.TryGetComponent(out PauseMenuUI pause))
+            {
+                SerializedObject so = new SerializedObject(pause);
+                ToggleSerializedRoot(so, "panelRoot", visible);
+            }
+            else if (instance.TryGetComponent(out WinnerScreenUI winner))
+            {
+                SerializedObject so = new SerializedObject(winner);
+                ToggleSerializedRoot(so, "panelRoot", visible);
+            }
+        }
+
+        private static void ToggleSerializedRoot(SerializedObject so, string fieldName, bool visible)
+        {
+            SerializedProperty prop = so.FindProperty(fieldName);
+            if (prop != null && prop.objectReferenceValue is GameObject target)
+            {
+                target.SetActive(visible);
+                EditorUtility.SetDirty(target);
+            }
+        }
+
+        private static void EnsureRootPrefab(string prefabName)
+        {
+            if (GameObject.Find(prefabName) != null)
+            {
+                return;
+            }
+
+            string path = $"{UiPrefabsFolder}/{prefabName}.prefab";
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (prefab != null)
+            {
+                GameObject inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+                inst.name = prefabName;
+            }
+        }
+
+        private static void RemoveBareScript<T>(GameObject target) where T : Component
+        {
+            T[] comps = target.GetComponents<T>();
+            for (int i = 0; i < comps.Length; i++)
+            {
+                UnityEngine.Object.DestroyImmediate(comps[i]);
+            }
+        }
+
+        private static T EnsureComponent<T>(GameObject go) where T : Component
+        {
+            T comp = go.GetComponent<T>();
+            if (comp == null) comp = go.AddComponent<T>();
+            return comp;
+        }
+
+        private static void StretchFullScreen(RectTransform rt)
+        {
+            if (rt == null) return;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = Vector2.zero;
+            rt.localScale = Vector3.one;
+        }
+
+        private static int PolishHierarchy(GameObject root, Font runtimeFont)
         {
             int count = 0;
             Text[] texts = root.GetComponentsInChildren<Text>(true);
@@ -99,38 +310,41 @@ namespace MonsterKnight.EditorTools
                 Text t = texts[i];
                 if (t == null) continue;
 
-                // 1. Replace broken Unity 6 Arial (10102) with LegacyRuntime.ttf
+                // 1. Replace dead Unity 6 Arial (10102) with built-in LegacyRuntime.ttf
                 t.font = runtimeFont;
                 t.horizontalOverflow = HorizontalWrapMode.Wrap;
                 t.verticalOverflow = VerticalWrapMode.Truncate;
                 t.raycastTarget = false;
 
-                // 2. Clean readable BestFit so text never vanishes or clips at 720p/1080p
-                int targetSize = Mathf.Max(14, t.fontSize);
+                // 2. Smart BestFit overflow guard for 720p / 1080p
+                int maxSz = Mathf.Max(14, t.fontSize);
                 t.resizeTextForBestFit = true;
-                t.resizeTextMinSize = Mathf.Clamp(targetSize - 8, 11, 20);
-                t.resizeTextMaxSize = targetSize;
+                t.resizeTextMinSize = Mathf.Clamp(maxSz - 8, 11, 20);
+                t.resizeTextMaxSize = maxSz;
 
-                // 3. Ensure strong contrast on dark surfaces
-                if (t.color.a < 0.85f && t.name.ToLower().Contains("placeholder"))
+                if (t.name.ToLower().Contains("placeholder"))
                 {
-                    t.color = new Color(MutedText.r, MutedText.g, MutedText.b, 0.82f);
+                    t.color = new Color(MutedText.r, MutedText.g, MutedText.b, 0.85f);
                 }
 
-                // 4. Add subtle crisp Shadow for esports readability
-                Shadow shadow = t.GetComponent<Shadow>();
-                if (shadow == null)
+                // 3. Smart Shadow: ONLY add dark shadow behind bright text (dark text on bright green buttons stays crisp!)
+                float luminance = 0.2126f * t.color.r + 0.7152f * t.color.g + 0.0722f * t.color.b;
+                Shadow existingShadow = t.GetComponent<Shadow>();
+                if (luminance > 0.45f)
                 {
-                    shadow = t.gameObject.AddComponent<Shadow>();
+                    if (existingShadow == null) existingShadow = t.gameObject.AddComponent<Shadow>();
+                    existingShadow.effectColor = DarkShadow;
+                    existingShadow.effectDistance = new Vector2(1.2f, -1.2f);
+                    existingShadow.useGraphicAlpha = true;
                 }
-                shadow.effectColor = ShadowColor;
-                shadow.effectDistance = new Vector2(1.2f, -1.2f);
-                shadow.useGraphicAlpha = true;
+                else if (existingShadow != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(existingShadow);
+                }
 
                 count++;
             }
 
-            // Clean panel & button styling
             Image[] images = root.GetComponentsInChildren<Image>(true);
             for (int i = 0; i < images.Length; i++)
             {
@@ -141,20 +355,19 @@ namespace MonsterKnight.EditorTools
                 if (lower.Contains("menucard") || lower.Contains("lobbycard") || lower.Contains("pausecard") || lower.Contains("winnercard"))
                 {
                     img.color = CardBg;
-                    EnsureOutline(img.gameObject, new Color(NeonGreen.r, NeonGreen.g, NeonGreen.b, 0.78f), 2f);
+                    EnsureOutline(img.gameObject, new Color(NeonGreen.r, NeonGreen.g, NeonGreen.b, 0.82f), 2f);
                 }
-                else if (lower.EndsWith("panel") && img.transform == root.transform.GetChild(0))
+                else if (lower.EndsWith("panel") && root.transform.childCount > 0 && img.transform == root.transform.GetChild(0))
                 {
                     img.color = BgOverlay;
                 }
                 else if (lower.Contains("input"))
                 {
                     img.color = InputBg;
-                    EnsureOutline(img.gameObject, new Color(ElectricBlue.r, ElectricBlue.g, ElectricBlue.b, 0.55f), 1.5f);
+                    EnsureOutline(img.gameObject, new Color(ElectricBlue.r, ElectricBlue.g, ElectricBlue.b, 0.62f), 1.5f);
                 }
             }
 
-            // Crisp hover/press transitions on all Buttons
             Button[] buttons = root.GetComponentsInChildren<Button>(true);
             for (int i = 0; i < buttons.Length; i++)
             {
@@ -162,26 +375,19 @@ namespace MonsterKnight.EditorTools
                 if (btn == null) continue;
                 ColorBlock cb = btn.colors;
                 cb.normalColor = Color.white;
-                cb.highlightedColor = new Color(1f, 1f, 1f, 0.92f);
-                cb.pressedColor = new Color(0.80f, 0.85f, 0.82f, 1f);
+                cb.highlightedColor = new Color(1f, 1f, 1f, 0.90f);
+                cb.pressedColor = new Color(0.78f, 0.84f, 0.80f, 1f);
                 cb.selectedColor = Color.white;
                 cb.disabledColor = new Color(0.55f, 0.58f, 0.56f, 0.55f);
                 cb.fadeDuration = 0.08f;
                 btn.colors = cb;
 
-                if (btn.targetGraphic != null)
+                if (btn.targetGraphic != null && btn.GetComponent<Outline>() == null)
                 {
-                    Outline o = btn.GetComponent<Outline>();
-                    if (o == null)
-                    {
-                        o = btn.gameObject.AddComponent<Outline>();
-                        o.effectColor = new Color(CrispWhite.r, CrispWhite.g, CrispWhite.b, 0.22f);
-                        o.effectDistance = new Vector2(1.2f, -1.2f);
-                    }
+                    EnsureOutline(btn.gameObject, new Color(CrispWhite.r, CrispWhite.g, CrispWhite.b, 0.25f), 1.2f);
                 }
             }
 
-            // Ensure InputFields show crisp text colors
             InputField[] inputs = root.GetComponentsInChildren<InputField>(true);
             for (int i = 0; i < inputs.Length; i++)
             {
@@ -210,7 +416,7 @@ namespace MonsterKnight.EditorTools
 
         private static void EnsureInputSystemEventSystem()
         {
-            EventSystem es = Object.FindFirstObjectByType<EventSystem>(FindObjectsInactive.Include);
+            EventSystem es = UnityEngine.Object.FindFirstObjectByType<EventSystem>(FindObjectsInactive.Include);
             if (es == null)
             {
                 GameObject esGo = new GameObject("EventSystem");
@@ -222,13 +428,23 @@ namespace MonsterKnight.EditorTools
             StandaloneInputModule oldMod = es.GetComponent<StandaloneInputModule>();
             if (oldMod != null)
             {
-                Object.DestroyImmediate(oldMod);
+                UnityEngine.Object.DestroyImmediate(oldMod);
             }
 
             if (es.GetComponent<InputSystemUIInputModule>() == null)
             {
                 es.gameObject.AddComponent<InputSystemUIInputModule>();
             }
+        }
+
+        private static void SetMainGameAsBuildIndexZero()
+        {
+            EditorBuildSettingsScene[] scenes =
+            {
+                new EditorBuildSettingsScene(MainGameScenePath, true),
+                new EditorBuildSettingsScene("Assets/_Project/Scenes/Arena_Combat.unity", true)
+            };
+            EditorBuildSettings.scenes = scenes;
         }
     }
 }
