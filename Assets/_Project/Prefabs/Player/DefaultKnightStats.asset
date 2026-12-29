@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ddaa844fe457b5644a976a86798b1000, type: 3}
   m_Name: DefaultKnightStats
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Player.PlayerStats
-  maxHp: 100
+  maxHp: 150
   moveSpeed: 6
-  attackDamage: 20
-  attackSpeed: 1.5
+  attackDamage: 18
+  attackSpeed: 1.35
   attackRange: 2.4
   dashSpeed: 14
   dashDuration: 0.2

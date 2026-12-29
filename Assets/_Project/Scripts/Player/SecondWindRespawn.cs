@@ -55,6 +55,7 @@ namespace MonsterKnight.Player
 
         public bool IsWavePhaseActive => isWavePhaseActive;
         public bool IsRespawning => _respawnRoutine != null;
+        public float PushbackRadius => pushbackRadius;
 
         public event Action<float> OnRespawnTick;
         public event Action<float> OnCanPenaltyRequested;

@@ -16,6 +16,7 @@
 | *Impact Sounds* | Combat SFX | Kenney — https://kenney.nl/assets/impact-sounds | **CC0 1.0** (Public Domain) | `Assets/_Project/ThirdParty/Audio/Combat_SFX/` | برخورد، فلز، بلاک/پری و ضربات (`AM-P4-T08`) |
 | *RPG Audio* | Combat & Footstep SFX | Kenney — https://kenney.nl/assets/rpg-audio | **CC0 1.0** (Public Domain) | `Assets/_Project/ThirdParty/Audio/Combat_SFX/` | صدای شمشیر، قدم، تجهیزات و فانتزی (`182` فایل کل در پوشه — `AM-P4-T08`) |
 | *Hit Impact Effects FREE* | Combat VFX | Travis Game Assets — Unity Asset Store | **Unity Asset Store Standard EULA** (Free) | `Assets/Travis Game Assets/` | افکت‌های جرقه/برخورد، Heavy، Block و Parry (`AM-P4-T08`/`T10`) |
+| *MonsterKnight Custom Combat & Footstep SFX* | Combat & Footstep SFX | Internal (تولید صوتی اختصاصی تیم با Python/NumPy) | Internal Jam Asset | `Assets/_Project/Audio/Generated_SFX/` (`24` فایل `.wav`) | شمشیر (بریدن هوا)، سپر (بالا آوردن نرم / کلنگ برخورد)، Parry، Dash، آسیب، قدم و Second Wind (`AM-P4-T11`/`T12`/`T14`) |
 | *(مدل‌ها، فونت‌ها و صداهای فاز ۴ اینجا اضافه می‌شوند)* | — | — | — | — | — |
 
 ---

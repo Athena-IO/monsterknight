@@ -17,7 +17,7 @@
 
 | مالک | تسک فعال فعلی | وضعیت |
 |---|---|---|
-| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P4-T10` | `🟡 Waiting Approval (Pre-Gate)` *(بلوک A1 فاز ۴ تمام ✅)* |
+| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P4-T18` | `🟡 Waiting Approval (Pre-Gate)` *(آخرین تسک فاز ۴ Track A!)* |
 | **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: NONE (Phase 4 Track B Complete ✅)` | `✅ ۱۸/۱۸ فاز ۴ تمام (منتظر Track A و SYNC-P3/SYNC-P4)` |
 | **گیت ادغام فاز ۱ (Integration Gate)** | `SYNC-P1` | `✅ Merged in SYNC-P2` |
 | **گیت ادغام فاز ۲ (Integration Gate)** | `SYNC-P2` | `🟡 Ready to Sync (AM & KM هر دو فاز ۲ را تمام کردند!)` |
@@ -226,15 +226,15 @@ flowchart TD
 | 7 | `AM-P4-T07` | ساخت `URP Global Volume` (Bloom، ACES، Vignette ملایم) | `AM-P4-T06` | `AM-P4-T06, STYLE_BIBLE` | `AM-P4-T08` | **DoD:** FPS ثابت • **AC:** درخشش تمیز قوطی سبز و Parry طلایی | 7m | `Must` | `using-unity` | `✅ Done` |
 | 8 | `AM-P4-T08` | ایمپورت `Hit Impact VFX` + `Kenney Impact/RPG Audio` (`CC0`) + `CREDITS.md` | `AM-P4-T07` | `AM-P4-T07` | `AM-P4-T09` | **DoD:** SFXها `Mono` • **AC:** ذرات URP سالم پخش می‌شوند | 8m | `Must` | `game-assets-pipeline` | `✅ Done` |
 | 9 | `AM-P4-T09` | ساخت `SwordTrailAndGlow.cs` (رد شمشیر + فلش طلایی/گارد روی `SwordVisual`) | `AM-P4-T08` | `AM-P4-T03, AM-P3-T12, T13` | `AM-P4-T10` | **DoD:** صفر کپی متریال • **AC:** Parry روی شمشیر خودت در `Game View` می‌درخشد | 7m | `Must` | `game-feel-juice` | `✅ Done` |
-| 10 | `AM-P4-T10` | ساخت `CombatVfxSpawner.cs` (جرقه ضربه، Heavy، Block و انفجار Parry) | `AM-P4-T09` | `AM-P4-T08, AM-P3-T07, T14` | `AM-P4-T11` | **DoD:** پاکسازی خودکار • **AC:** جرقه دقیق در `hitPoint` | 8m | `Must` | `game-feel-juice` | `🟡` |
-| 11 | `AM-P4-T11` | ساخت `CombatSfxPlayer.cs` (صداهای مبارزه با تنوع Pitch `±8%`) | `AM-P4-T10` | `AM-P4-T08, AM-P2-T06, AM-P3-T11, T13` | `AM-P4-T12` | **DoD:** واریانت‌های `SerializeField` • **AC:** Swing/Hit/Parry/Dash همگی با صدا | 8m | `Must` | `game-feel-juice` | `⬜` |
-| 12 | `AM-P4-T12` | ساخت `FootstepSfx.cs` (صدای قدم مبتنی بر مسافت روی کف آرنا) | `AM-P4-T11` | `AM-P4-T08, AM-P1-T16, AM-P2-T06` | `AM-P4-T13` | **DoD:** خاموش در UI/Dash/Countdown • **AC:** ریتم طبیعی `~3/s` | 5m | `Should` | `game-feel-juice` | `⬜` |
-| 13 | `AM-P4-T13` | ساخت `MainAudioMixer.mixer` (`Master`/`SFX`/`Music`) و مسیریابی Track A | `AM-P4-T12` | `AM-P4-T11, T12` | `AM-P4-T14` | **DoD:** Exposed Params لگاریتمی • **AC:** `SfxVolume` مستقل کار می‌کند | 6m | `Must` | `using-unity` | `⬜` |
-| 14 | `AM-P4-T14` | ساخت `SecondWindVfxAudio.cs` (حلقه موج پوش‌بک + صدای احیا) | `AM-P4-T13` | `AM-P2-T09, AM-P4-T08, T13` | `AM-P4-T15` | **DoD:** خاموش در PvP • **AC:** همزمان با پوش‌بک موج و صدا پخش می‌شود | 6m | `Should` | `game-feel-juice` | `⬜` |
-| 15 | `AM-P4-T15` | ساخت `docs/BALANCE_TABLE.md` (فرمول `DPS` و هدف `TTK` دوئل `8–15s`) | `AM-P4-T14` | `AM-P3-T11, T13, GDD.md` | `AM-P4-T16` | **DoD:** ۳ بیلد مقایسه شده • **AC:** بدون Dominant Strategy | 8m | `Must` | `game-stats-balance` | `⬜` |
-| 16 | `AM-P4-T16` | اعمال بالانس روی `DefaultKnightStats`, `Combo`, `BlockParry`, `Knockback` | `AM-P4-T15` | `AM-P4-T15` | `AM-P4-T17` | **DoD:** صفر هاردکد عددی • **AC:** TTK واقعی نزدیک جدول | 7m | `Must` | `game-stats-balance` | `⬜` |
-| 17 | `AM-P4-T17` | چک پرفورمنس (`Draw Calls`, نشت Material/VFX/Audio در ۶۰ ثانیه) | `AM-P4-T16` | `AM-P4-T02..T14` | `AM-P4-T18` | **DoD:** صفر نشت آبجکت • **AC:** فریم روان در Heavy/Parry | 7m | `Should` | `game-qa-playtest` | `⬜` |
-| 18 | `AM-P4-T18` | تست کامل آنلاین Beta شاخه امیرمهدی (`Editor + Windows Build`) | `AM-P4-T17` | `AM-P4-T01..T17` | `SYNC-P4` | **DoD:** صفر `P0/P1` • **AC:** مدل+VFX+صدا+`3× Rematch` سالم در بیلد | 12m | `Must` | `game-qa-playtest` | `⬜` |
+| 10 | `AM-P4-T10` | ساخت `CombatVfxSpawner.cs` (جرقه ضربه، Heavy، Block و انفجار Parry) | `AM-P4-T09` | `AM-P4-T08, AM-P3-T07, T14` | `AM-P4-T11` | **DoD:** پاکسازی خودکار • **AC:** جرقه دقیق در `hitPoint` | 8m | `Must` | `game-feel-juice` | `✅ Done` |
+| 11 | `AM-P4-T11` | ساخت `CombatSfxPlayer.cs` (صداهای مبارزه با تنوع Pitch `±8%`) | `AM-P4-T10` | `AM-P4-T08, AM-P2-T06, AM-P3-T11, T13` | `AM-P4-T12` | **DoD:** واریانت‌های `SerializeField` • **AC:** Swing/Hit/Parry/Dash همگی با صدا | 8m | `Must` | `game-feel-juice` | `✅ Done` |
+| 12 | `AM-P4-T12` | ساخت `FootstepSfx.cs` (صدای قدم مبتنی بر مسافت روی کف آرنا) | `AM-P4-T11` | `AM-P4-T08, AM-P1-T16, AM-P2-T06` | `AM-P4-T13` | **DoD:** خاموش در UI/Dash/Countdown • **AC:** ریتم طبیعی `~3/s` | 5m | `Should` | `game-feel-juice` | `✅ Done` |
+| 13 | `AM-P4-T13` | ساخت `MainAudioMixer.mixer` (`Master`/`SFX`/`Music`) و مسیریابی Track A | `AM-P4-T12` | `AM-P4-T11, T12` | `AM-P4-T14` | **DoD:** Exposed Params لگاریتمی • **AC:** `SfxVolume` مستقل کار می‌کند | 6m | `Must` | `using-unity` | `✅ Done` |
+| 14 | `AM-P4-T14` | ساخت `SecondWindVfxAudio.cs` (حلقه موج پوش‌بک + صدای احیا) | `AM-P4-T13` | `AM-P2-T09, AM-P4-T08, T13` | `AM-P4-T15` | **DoD:** خاموش در PvP • **AC:** همزمان با پوش‌بک موج و صدا پخش می‌شود | 6m | `Should` | `game-feel-juice` | `✅ Done` |
+| 15 | `AM-P4-T15` | ساخت `docs/BALANCE_TABLE.md` (فرمول `DPS` و هدف `TTK` دوئل `8–15s`) | `AM-P4-T14` | `AM-P3-T11, T13, GDD.md` | `AM-P4-T16` | **DoD:** ۳ بیلد مقایسه شده • **AC:** بدون Dominant Strategy | 8m | `Must` | `game-stats-balance` | `✅ Done` |
+| 16 | `AM-P4-T16` | اعمال بالانس روی `DefaultKnightStats`, `Combo`, `BlockParry`, `Knockback` | `AM-P4-T15` | `AM-P4-T15` | `AM-P4-T17` | **DoD:** صفر هاردکد عددی • **AC:** TTK واقعی نزدیک جدول | 7m | `Must` | `game-stats-balance` | `✅ Done` |
+| 17 | `AM-P4-T17` | چک پرفورمنس (`Draw Calls`, نشت Material/VFX/Audio در ۶۰ ثانیه) | `AM-P4-T16` | `AM-P4-T02..T14` | `AM-P4-T18` | **DoD:** صفر نشت آبجکت • **AC:** فریم روان در Heavy/Parry | 7m | `Should` | `game-qa-playtest` | `✅ Done` |
+| 18 | `AM-P4-T18` | تست کامل آنلاین Beta شاخه امیرمهدی (`Editor + Windows Build`) | `AM-P4-T17` | `AM-P4-T01..T17` | `SYNC-P4` | **DoD:** صفر `P0/P1` • **AC:** مدل+VFX+صدا+`3× Rematch` سالم در بیلد | 12m | `Must` | `game-qa-playtest` | `🟡` |
 
 ---
 
@@ -446,7 +446,7 @@ flowchart TD
 | فاز | عنوان | سهم امیرمهدی (Track A) | سهم کامران (Track B) | وضعیت |
 |---|---|---|---|---|
 | **Phase 3 (Alpha)** | Pre-Duel Shop + 1v1 PvP + Combat Upgrade + 3 Enemy Types | ۲۰ میکروتسک (`AM-P3-T01..T20`): هسته آنلاین PvP + `3-Hit Combo` + `Block/Parry` + `Juice` | ۲۲ میکروتسک (`KM-P3-T01..T22`): منوی اصلی + لابی + شاپ + HUD دوئل + `Ranged`/`Horseman` | `🔵 Active (AM: T20 \| KM: 22/22 ✅)` |
-| **Phase 4 (Beta)** | Monster Assets, Viewmodel, VFX, Audio & Balance | ۱۸ میکروتسک (`AM-P4-T01..T18`): `KayKit` شوالیه/شمشیر/سپر/آرنا + URP Bloom + VFX/SFX + `AudioMixer` + `BALANCE_TABLE` | ۱۸ میکروتسک (`KM-P4-T01..T18`): قوطی ۶ رنگ + ۴ آیکون کارت + `Skeletons`/`Horse` + موسیقی/UI SFX + پولیش ۷ پنل | `🔵 Active (AM: T10 \| KM: 18/18 ✅)` |
+| **Phase 4 (Beta)** | Monster Assets, Viewmodel, VFX, Audio & Balance | ۱۸ میکروتسک (`AM-P4-T01..T18`): `KayKit` شوالیه/شمشیر/سپر/آرنا + URP Bloom + VFX/SFX + `AudioMixer` + `BALANCE_TABLE` | ۱۸ میکروتسک (`KM-P4-T01..T18`): قوطی ۶ رنگ + ۴ آیکون کارت + `Skeletons`/`Horse` + موسیقی/UI SFX + پولیش ۷ پنل | `🔵 Active (AM: T18 \| KM: 18/18 ✅)` |
 | **Phase 5** | Abilities, Juice & UI/UX Polish | پیاده‌سازی ابیلیتی‌های خاص، Hitstop، لرزش دوربین | آموزش بدون متن، Signposting، افکت Pickup و پولیش UI | `⬜ Locked` |
 | **Phase 6** | Online QA, Freeze & PC Build | Feature Freeze، تست ۲ PC واقعی روی اینترنت با Relay، بیلد نهایی Windows | چک‌لیست QA کور (P0–P3)، بالانس نهایی و پکیج ارائه | `⬜ Locked` |
 
@@ -537,6 +537,15 @@ flowchart TD
 | `2026-12-29` | `AM-P4-T07` (URP Global Volume) | `Keep` | **پایان کامل بلوک A1 (`T01..T07`)!** تیک `Post Processing` روی `PlayerCamera` (`Knight_FP.prefab`) و `Global Volume` (`ACES`, `Bloom`, `Vignette`, `Color Adjustments`) تأیید شدند. |
 | `2026-12-29` | `AM-P4-T08` (Combat SFX & VFX Packs) | `Keep` | `Kenney Impact Sounds`/`RPG Audio` (`CC0 1.0`) و بسته VFX مبارزه ایمپورت و DoD تأیید شد. |
 | `2026-12-29` | `AM-P4-T09` (SwordTrailAndGlow) | `Keep` | `SwordTrailAndGlow.cs` (`TrailRenderer` سفید/آبی روی عادی، طلایی `#FFB800` پهن‌تر روی Heavy، و درخشش `Block/Parry` روی تیغه در Game View) تأیید شد. |
+| `2026-12-29` | `3 Multiplayer Bugs Fix` | `Fix` | حذف ۷ فراخوانی `.action.Disable()` روی `InputActionReference` مشترک در ۶ اسکریپت (`CursorController`, `FirstPersonLook`, `FirstPersonMotor`, `PlayerDash`, `MeleeAttack`, `PlayerBlockParry`) + افزودن `EnsureLocalCursorLockedForDuel()` در `PvPDuelCountdown.cs` + اتصال شمشیر/سپر روی `BodyVisual` حریف تأیید شد. |
+| `2026-12-29` | `AM-P4-T10` (CombatVfxSpawner) | `Keep` | `CombatVfxSpawner.cs` با ۴ Prefab واقعی `Travis Game Assets` (`Hit_01`, `Hit_02`, `Guard_01`, `Hit_04`) و پاکسازی خودکار روی `Knight_FP.prefab` تأیید شد. |
+| `2026-12-29` | `AM-P4-T11` (CombatSfxPlayer) | `Keep` | `CombatSfxPlayer.cs` با ۲۵ کلیپ واقعی Kenney `CC0` متصل‌شده مستقیم روی `Knight_FP.prefab` (با تنوع Pitch `±8%`) تأیید شد. |
+| `2026-12-29` | `AM-P4-T12` (Custom SFX & FootstepSfx) | `Keep` | ۲۳ فایل صوتی رئالیستیک اختصاصی (`44.1 kHz mono .wav`) در `Assets/_Project/Audio/Generated_SFX/` ساخته و جایگزین Kenney در `CombatSfxPlayer` شدند (صدای نرم بالا آوردن سپر جدا از کلنگ فلزی برخورد + whoosh بریدن هوا). `FootstepSfx.cs` ساخته و DoD تأیید شد. |
+| `2026-12-29` | `AM-P4-T13` (MainAudioMixer & Track A Routing) | `Keep` | `MainAudioMixer.mixer` (`Master`/`SFX`/`Music` + `MasterVolume`/`SfxVolume`/`MusicVolume`) ساخته شد و `outputMixerGroup`/`SetMixerGroup` روی `CombatSfxPlayer.cs` و `FootstepSfx.cs` اضافه و DoD تأیید شد. |
+| `2026-12-29` | `AM-P4-T14` (SecondWindVfxAudio) | `Keep` | **پایان کامل بلوک A2 (`T08..T14`)!** `SecondWindVfxAudio.cs` (موج شعاعی `#44FF1A` با متریال مشترک + گارد PvP) و صدای اختصاصی `sfx_second_wind_revive.wav` ساخته و DoD تأیید شد. |
+| `2026-12-29` | `AM-P4-T15` (BALANCE_TABLE.md) | `Keep` | ممیزی ریاضی `DPS`/`TTK` با اعداد واقعی Assetها در `docs/BALANCE_TABLE.md` ثبت و DoD تأیید شد. کشف کلیدی: `Aggro` فعلی در `0.93s` (`3 hits`) ذوب می‌کند؛ پیشنهاد `maxHp 100→150`, `attackDamage 20→18`, `attackSpeed 1.5→1.35`, `combo[2] 1.4→1.35`. |
+| `2026-12-29` | `AM-P4-T16` (Apply Balance Data) | `Keep` | اعداد بالانس بدون دستکاری کد C# روی `DefaultKnightStats.asset` (`150 / 18 / 1.35`) و `Knight_FP.prefab` (`comboMultipliers[2] = 1.35` + هم‌ترازی پیش‌فرض‌های `HealthComponent`/`RuntimePlayerStats`) اعمال و DoD تأیید شد. |
+| `2026-12-29` | `AM-P4-T17` (Perf Audit + Audio Polish) | `Keep` | تبدیل `line.material` → `line.sharedMaterial` در `SecondWindVfxAudio.cs` (صفر نشت VFX/Material/AudioSource) + بازسازی گرم ۱۲ کلیپ صوتی با Pink Noise/Biquad Sweep (`Footsteps` نرم `225Hz/-18dB`, `Light Swings` بدون صدای کاغذ `642Hz/-10.5dB`, `Heavy` پرحجم‌تر `520Hz/-5dB`, `Dash` موج هوا `427Hz/-8.5dB`) + تفکیک `heavySwingVolume` و اصلاح `FootstepSfx.volume` (`0.884 → 0.35`) تأیید شد. |
 | `2026-12-25` | `KM-P1-T16..T20` (Track B Phase 1 End) | `Keep` | **پایان کامل Phase 1 شاخه کامران (`Track B` — ۲۰/۲۰):** `LootDropper`، `UI_Sandbox` + `UpgradeCardView`، `DraftPanelUI`، و `WaveSpawner` (حلقه ۱→۲→۳ + ایونت‌ها) همگی تأیید شدند. |
 | `2026-12-26` | `KM-P2-T01` (Health + Flash on NPCs) | `Keep` | کامپوننت‌های `HealthComponent` (`100`/`60`) و `HitFlashFeedback` (`80ms` سفید) روی `TrainingDummy.prefab` و `NPC_Basic.prefab` وصل و تأیید شدند. |
 | `2026-12-26` | `KM-P2-T02` (EnemyUnit) | `Keep` | `EnemyUnit.cs` (`ApplyStats`, `OnEnemyDied`, اتصال `HealthComponent` و `LootDropper`) ساخته و با تست ۳ ضربه‌ای روی `NPC_Basic` تأیید شد. |
