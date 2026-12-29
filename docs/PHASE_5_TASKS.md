@@ -1,158 +1,75 @@
-# جزئیات میکروتسک‌های فاز ۵ (Special Abilities, Onboarding, Juice & Polish) — `MonsterKnight`
+# جزئیات میکروتسک‌های فاز ۵ (Capsule + 2 Procedural Arms + Skills `1/2/3` + UI Integration) — `MonsterKnight`
 
-این فایل مرجع کامل کارت‌های **فاز ۵** است — هم‌راستا با [GDD.md](./GDD.md) *(بخش `3.F` ابیلیتی‌های خاص مانستر)*، [BALANCE_TABLE.md](./BALANCE_TABLE.md)، [STYLE_BIBLE.md](./STYLE_BIBLE.md)، [TASK_TEMPLATE.md](./TASK_TEMPLATE.md) و [PLAN_GANTT.md](./PLAN_GANTT.md).
-
-> [!IMPORTANT]
-> **گیت ورود (Entry Gate):** فاز ۵ با درخواست صریح کاربر برنامه‌ریزی شده است؛ اجرای تسک‌ها بعد از اتمام **`AM-P4-T18`** و گیت‌های **`SYNC-P3` / `SYNC-P4`** (`Keep / Fix / Cut`) آغاز می‌شود. تا آن زمان نشانگر `CURRENT_TASK_AMIRMAHDI` روی `AM-P4-T18` باقی می‌ماند.
-
-- **امیرمهدی (`Track A`):** **`AM-P5-T01` تا `AM-P5-T14`** *(۱۴ میکروتسک)*
-  - بلوک A1 (`T01–T04`): قفل طراحی + هسته داده‌محور مشترک (`SpecialAbilityType`, `StatusEffectSpec`, `PlayerSpecialAbilityHolder`, `StatusEffectReceiver`)
-  - بلوک A2 (`T05–T09`): اتصال به `MeleeAttack` + سینک کامل آنلاین سرور-محور در `1v1 PvP` (`Burn`, `Slow`, `Lifesteal`, `ShieldBreaker`) + ریست کامل در `Rematch`
-  - بلوک A3 (`T10–T14`): پولیش حس مبارزه (`WeaponElementGlow`, VFX/SFX وضعیت، `Input Buffer 120ms`، `Dash FOV Kick`) و تست آنلاین ۲ نفره فاز ۵
-- **کامران (`Track B`):** **`KM-P5-T01` تا `KM-P5-T14`** *(۱۴ میکروتسک)*
-  - بلوک B1 (`T01–T05`): جایگزینی کامل `Placeholder` کارت و شاپ بنفش با ۴ ابیلیتی واقعی + آپدیت `STYLE_BIBLE.md` + نشانگر ابیلیتی در کارت و شاپ
-  - بلوک B2 (`T06–T10`): آموزش بدون متن (`ControlsHintOverlay`)، نشانگرهای وضعیت (`Burn/Slow/Lifesteal/ShieldBreaker`) روی HUD و انیمیشن‌های ظریف Draft/Shop
-  - بلوک B3 (`T11–T14`): ممیزی بالانس ابیلیتی‌ها در `BALANCE_TABLE.md`، تست رفتار NPC زیر `Burn/Slow`، پولیش نهایی `720p/1080p` و QA مستقل Track B
-- **گیت ادغام فاز ۵:** **`SYNC-P5`** *(ادغام در `Main_Game.unity` + نقد **`Keep / Fix / Cut`** → باز شدن **فاز ۶: Feature Freeze, Blind Playtest & Final PC Build**)*
+این فایل مرجع به‌روزشده **فاز ۵** است — مطابق جهت‌گیری جدید کاربر:
+1. **ظاهر تمیز و انیمیشن‌پذیر کاراکتر:** حذف مدل بی‌انیمیشن `KayKit Knight.fbx` از `BodyVisual` و بازگشت به **کپسول عادی رنگی** (`P1 #44FF1A` / `P2 #00B4FF` + `Visor` رو به `+Z`) همراه با **۲ دست مفصلی (`LeftArmPivot` / `RightArmPivot`)** که شمشیر و سپر را در دست دارند و تمام حرکت‌ها/مهارت‌ها **با کد** انیمیشن می‌خورند.
+2. **۳ مهارت فعال شمشیر روی کلیدهای `1`، `2` و `3`** (اعداد دقیق و پایدار در [BALANCE_TABLE.md](./BALANCE_TABLE.md) بخش ۸ ذخیره شده‌اند):
+   - **`1` — `Dash Thrust`:** دش به جلو + شمشیر صاف مستقیم روبه‌روی بازیکن (`26 DMG`, `CD 5.0s`)
+   - **`2` — `Whirlwind Spin`:** بالا آوردن دو دست بالای سر (تلگراف پیشنهادی **`0.55s`** — قابل تنظیم تا `5.0s` در Inspector!) + چرخش کامل و واضح **`360°`** شمشیر برای **`2.6s`** (`8 DMG / tick`, `CD 11.0s`)
+   - **`3` — `Leap Slam`:** پرش به هوا و کمی جلو + ضربه سنگین از بالا (`40 DMG`, `AoE r=3.2m`, `CD 9.0s`)
+3. **اتصال UI مهارت‌ها و UX:** نمایش آیکون/کول‌داون `1 / 2 / 3` + آموزش کوتاه کلیدها (`ControlsHintOverlay`) + گیت `SYNC-P4` برای ادغام کامل ۱۲ Prefab UI کامران در `Main_Game.unity`.
 
 ---
 
-## ۱. لیست طراحی ابیلیتی‌های خاص مانستر (`GDD 3.F` — پیشنهادی برای قفل در `AM-P5-T01`)
+## ۱. جدول مهارت‌ها و اعداد پایدار (خلاصه از [BALANCE_TABLE.md](./BALANCE_TABLE.md) بخش ۸)
 
-| # | ابیلیتی | رنگ / هویت بصری | اثر روی ضربه (`On-Hit`) | عدد پایه پیشنهادی *(سازگار با `BALANCE_TABLE.md`)* | قانون Stack | اولویت `MoSCoW` |
-|---:|---|---|---|---|---|---|
-| **1** | **`Burn`** *(آتشین)* | نارنجی-قرمز (`#FF5A1F`) | هدف را می‌سوزاند (DOT) | **`2.0s` — هر `0.5s` برابر `2 DMG` (`8 DMG` کل)** | تمدید زمان (بدون جمع بی‌نهایت!) | **`Must`** |
-| **2** | **`Slow`** *(یخی/آبی-بنفش)* | فیروزه‌ای یخی (`#33D6FF`) | حرکت حریف/NPC را کند می‌کند | **`2.0s` — `-30%` سرعت حرکت** | تمدید زمان | **`Must`** |
-| **3** | **`Lifesteal`** *(مکنده انرژی)* | سبز-زمردی تند (`#00FF88`) | بخشی از دمیج واقعی را به HP برمی‌گرداند | **`15%` از دمیج واردشده** *(سقف = `MaxHp`)* | فوری روی هر برخورد غیربلاک | **`Should`** |
-| **4** | **`ShieldBreaker`** *(شکننده گارد)* | بنفش نئون (`#9D4EDD`) | ضد بیلد `Block` (دشمنان دفاعی) | در حالت `Block`: **کاهش دمیج `-75% → -40%`** *(بی‌اثر روی `Parry`!)* | فقط روی ضربه به گارد | **`Could`** *(Cut-Line اول)* |
+| کلید | مهارت | Windup / Active | دمیج پایه (`@18 DMG`) | ضریب از `AttackDamage` | کول‌داون |
+|---:|---|---|---:|---:|---:|
+| **`1`** | `Dash Thrust` | `0.08s` + `0.24s` (`4.5m` جلو) | **`26 DMG`** | `1.45×` | `5.0s` |
+| **`2`** | `Whirlwind Spin` | `0.55s`* دست بالا + `2.60s` چرخش (`7` تیک) | **`8 DMG / tick`** (`56` max) | `0.45× / tick` | `11.0s` |
+| **`3`** | `Leap Slam` | `0.50s` پرش (`+2.2m` بالا, `4.0m` جلو) + `0.15s` فرود | **`40 DMG`** (`AoE 3.2m`) | `2.22×` | `9.0s` |
 
-> **قانون باز شدن در مچ (بدون پیچیدگی):** هر بازیکن در طول مچ **۱ ابیلیتی فعال** نگه می‌دارد (با گرفتن کارت بنفش `Draft` یا خرید `Purple Monster` با `15 Cans` از شاپ، یک ابیلیتی باز/تعویض می‌شود؛ پیش‌فرض امن برای تست سریع: کارت/شاپ به `Burn` / `Slow` / `Lifesteal` / `ShieldBreaker` اشاره دارند).
-
-### Cut-Line فاز ۵ (در صورت کمبود وقت قبل از Feature Freeze)
-1. ابتدا **`ShieldBreaker`** (`Could`) حذف می‌شود → تمرکز روی **`Burn` + `Slow` + `Lifesteal`**.
-2. سپس انیمیشن‌های اضافه کارت/شاپ و `Dash FOV Kick` ساده یا حذف می‌شوند.
-3. **هرگز حذف نمی‌شود:** `Burn` + `Slow` + سینک آنلاین `PvP` + ریست `Rematch` + `ControlsHintOverlay` (آموزش بدون متن).
+> **\*توصیه طراحی درباره مهارت `2`:** در دوئل `8–15s`، **۵ ثانیه** دست بالا نگه داشتن باعث باخت سریع بازیکن می‌شود؛ پیش‌فرض روی **`0.55s`** گذاشته می‌شود تا هم حرکت بالا آوردن دست کاملاً دیده شود و هم بازی سریع و عادلانه بماند (ولی `windupDuration` کاملاً در `SwordSkillSpec.asset` قابل تنظیم است!).
 
 ---
 
-## ۲. نمودار وابستگی فاز ۵ (دو شاخه موازی + `SYNC-P5`)
+## ۲. بخش اول (Track A — امیرمهدی): کارت‌های `AM-P5-T01` تا `AM-P5-T14`
 
-```mermaid
-flowchart LR
-    S4["SYNC-P4 ✅"] --> A01["AM-P5-T01<br/>Lock 3-4 Abilities"]
-    A01 --> A02["AM-P5-T02<br/>SpecialAbilitySpec SO"]
-    A02 --> A03["AM-P5-T03<br/>AbilityHolder"]
-    A03 --> A04["AM-P5-T04<br/>StatusEffectReceiver"]
-    A04 --> A05["AM-P5-T05<br/>Melee On-Hit Hook"]
-    A05 --> A06["AM-P5-T06<br/>Net Ability Sync"]
-    A06 --> A07["AM-P5-T07<br/>Server Burn DOT"]
-    A07 --> A08["AM-P5-T08<br/>Slow & Lifesteal Sync"]
-    A08 --> A09["AM-P5-T09<br/>ShieldBreak + Rematch"]
-    A09 --> A10["AM-P5-T10<br/>WeaponElementGlow"]
-    A10 --> A11["AM-P5-T11<br/>Status VFX & SFX"]
-    A11 --> A12["AM-P5-T12<br/>Input Buffer 120ms"]
-    A12 --> A13["AM-P5-T13<br/>Dash FOV Kick"]
-    A13 --> A14["AM-P5-T14<br/>Online 2P QA"]
-    A14 --> S5["SYNC-P5<br/>Keep/Fix/Cut"]
+### بلوک A1: کپسول ۲-دست و سیستم انیمیشن کدی (`Procedural Rig & Animator`)
 
-    S4 --> K01["KM-P5-T01<br/>4 Ability Assets"]
-    K01 --> K02["KM-P5-T02<br/>Wire Purple Cards"]
-    K02 --> K03["KM-P5-T03<br/>Purple Shop Item"]
-    K03 --> K04["KM-P5-T04<br/>STYLE_BIBLE Colors"]
-    K04 --> K05["KM-P5-T05<br/>Ability Badges UI"]
-    K05 --> K06["KM-P5-T06<br/>ControlsHintOverlay"]
-    K06 --> K07["KM-P5-T07<br/>Wave 1 Signposting"]
-    K07 --> K08["KM-P5-T08<br/>StatusBadgeHud"]
-    K08 --> K09["KM-P5-T09<br/>Quick Retry / UX"]
-    K09 --> K10["KM-P5-T10<br/>Card/Shop Pop Juice"]
-    K10 --> K11["KM-P5-T11<br/>Balance Table Sec 8"]
-    K11 --> K12["KM-P5-T12<br/>NPC Burn/Slow Test"]
-    K12 --> K13["KM-P5-T13<br/>720p/1080p Final UI"]
-    K13 --> K14["KM-P5-T14<br/>Track B P5 E2E QA"]
-    K14 --> S5
-```
+| # | ID | میکروتسک (دقیقاً ۱ خروجی) | Prev | Depends On | Unlocks | تخمین | اولویت | اسکیل |
+|---|---|---|---|---|---|---|---|---|
+| 1 | `AM-P5-T01` | بازگرداندن `BodyVisual` در `Knight_FP.prefab` به **کپسول تمیز + `Visor` + `TeamRing`** و ساخت **۲ دست مفصلی (`LeftArmPivot` / `RightArmPivot`)** حامل شمشیر و سپر (بدون Collider!) | `AM-P4-T18` | `AM-P4-T18` | `AM-P5-T02` | 8m | `Must` | `game-assets-pipeline` |
+| 2 | `AM-P5-T02` | ساخت `KnightProceduralAnimator.cs` برای انیمیشن کدی **Idle، Walk Swing، Combo 1/2/3، Block/Guard، Parry و Stagger** روی هر ۲ دست و تنه (هم محلی و هم قابل مشاهده توسط حریف!) | `AM-P5-T01` | `AM-P5-T01` | `AM-P5-T03` | 10m | `Must` | `game-feel-juice` |
+| 3 | `AM-P5-T03` | افزودن اکشن‌های `Skill1` (`<Keyboard>/1`)، `Skill2` (`<Keyboard>/2`) و `Skill3` (`<Keyboard>/3`) به `PlayerInputActions.inputactions` | `AM-P5-T02` | `AM-P1-T07` | `AM-P5-T04` | 4m | `Must` | `game-architecture-coding` |
+| 4 | `AM-P5-T04` | ساخت `SwordSkillSpec.cs` (`ScriptableObject`) + فایل `DefaultSwordSkills.asset` با تمام اعداد [BALANCE_TABLE.md](./BALANCE_TABLE.md) بخش ۸ | `AM-P5-T03` | `AM-P5-T03` | `AM-P5-T05` | 6m | `Must` | `game-stats-balance` |
+
+### بلوک A2: ۳ مهارت فعال شمشیر + انیمیشن‌های کدی + سینک آنلاین `1v1 PvP`
+
+| # | ID | میکروتسک (دقیقاً ۱ خروجی) | Prev | Depends On | Unlocks | تخمین | اولویت | اسکیل |
+|---|---|---|---|---|---|---|---|---|
+| 5 | `AM-P5-T05` | ساخت `PlayerSwordSkills.cs` (مدیریت حالت فعال، قفل تداخل با `Block/Stagger/UI`، کول‌داون `1/2/3` و رویداد `OnSkillStateChanged`) | `AM-P5-T04` | `AM-P5-T03, T04` | `AM-P5-T06` | 8m | `Must` | `game-architecture-coding` |
+| 6 | `AM-P5-T06` | پیاده‌سازی مهارت **`1` — `Dash Thrust`**: دش روبه‌جلو (`4.5m`) + انیمیشن صاف شدن شمشیر دقیقاً روبه‌روی بازیکن + ضربه `26 DMG` (`1.45×`) | `AM-P5-T05` | `AM-P5-T02, T05` | `AM-P5-T07` | 9m | `Must` | `game-feel-juice` |
+| 7 | `AM-P5-T07` | پیاده‌سازی مهارت **`2` — `Whirlwind Spin`**: بالا آوردن هر دو دست بالای سر (`windupDuration = 0.55s` قابل تنظیم!) + چرخش کامل `360°` شمشیر/بدن برای `2.6s` + `7` تیک `8 DMG` (`AoE 2.6m`) | `AM-P5-T06` | `AM-P5-T02, T05` | `AM-P5-T08` | 10m | `Must` | `game-feel-juice` |
+| 8 | `AM-P5-T08` | پیاده‌سازی مهارت **`3` — `Leap Slam`**: پرش قوسی (`+2.2m` بالا / `4.0m` جلو) + شمشیر بالای سر + فرود کوبنده `AoE 3.2m` با `40 DMG` (`2.22×`) و ناک‌بک `1.8m` | `AM-P5-T07` | `AM-P5-T02, T05` | `AM-P5-T09` | 10m | `Must` | `game-feel-juice` |
+| 9 | `AM-P5-T09` | سینک آنلاین سرور-محور مهارت‌های `1/2/3` در شبکه (`NetworkSkillSync.cs`): نمایش انیمیشن دست/چرخش/پرش روی صفحه حریف + اعتبارسنجی دمیج PvP + ریست کامل در `Rematch` | `AM-P5-T08` | `AM-P5-T06..T08, AM-P3-T07, T09` | `AM-P5-T10` | 10m | `Must` | `using-unity` (`build-multiplayer-game`) |
+
+### بلوک A3: صدا، جلوه بصری، `Input Buffer` و QA آنلاین
+
+| # | ID | میکروتسک (دقیقاً ۱ خروجی) | Prev | Depends On | Unlocks | تخمین | اولویت | اسکیل |
+|---|---|---|---|---|---|---|---|---|
+| 10 | `AM-P5-T10` | ساخت SFX اختصاصی گرم برای ۳ مهارت (`sfx_skill_thrust`, `sfx_skill_whirlwind`, `sfx_skill_leap_slam`) + اتصال `TrailRenderer` و موج `AoE` فرود | `AM-P5-T09` | `AM-P5-T06..T08, AM-P4-T13` | `AM-P5-T11` | 8m | `Should` | `game-feel-juice` |
+| 11 | `AM-P5-T11` | افزودن `Input Buffer (120ms)` به `MeleeAttack.cs` برای زنجیره نرم کمبو و خروج تمیز از مهارت‌ها | `AM-P5-T10` | `AM-P3-T11` | `AM-P5-T12` | 6m | `Must` | `game-feel-juice` |
+| 12 | `AM-P5-T12` | ساخت `SwordEnchantSystem.cs` (افکت‌های **روی شمشیر** با کول‌داون مستقل: `Fire`, `Slow 1s [Dash مجاز]`, `Lightning 2s delay / 10s CD`, `Lifesteal`, `Bleed`, `Guard Breaker` + ایونت `OnEnchantCooldownChanged` برای HUD!) | `AM-P5-T11` | `AM-P5-T05, AM-P3-T07` | `AM-P5-T13` | 10m | `Must` | `game-architecture-coding` |
+| 13 | `AM-P5-T13` | ایمنی دیوار/سقف (`Raycast` برای `Dash Thrust` و `Leap Slam`) + نمایش زنده هاله تیغه بر اساس افکت فعال (`WeaponElementGlow`) | `AM-P5-T12` | `AM-P5-T06..T08, T12` | `AM-P5-T14` | 7m | `Must` | `game-feel-juice` |
+| 14 | `AM-P5-T14` | تست کامل آنلاین ۲ نفره (`Editor + Windows Build`): کپسول ۲-دست، مهارت‌های `1/2/3`، افکت‌های `Fire/Slow/Lightning/...` با کول‌داون HUD و `3× Rematch` | `AM-P5-T13` | `AM-P5-T01..T13` | `SYNC-P5` | 12m | `Must` | `game-qa-playtest` |
 
 ---
 
-## ۳. بخش اول (Track A — امیرمهدی): کارت‌های `AM-P5-T01` تا `AM-P5-T14`
-
-### بلوک A1: قفل طراحی و هسته داده‌محور (`Core` + `Player` + `Combat`)
+## ۳. بخش دوم (Track B — کامران): کارت‌های `KM-P5-T01` تا `KM-P5-T08`
 
 | # | ID | میکروتسک (دقیقاً ۱ خروجی) | Prev | Depends On | Unlocks | تخمین | اولویت | اسکیل |
 |---|---|---|---|---|---|---|---|---|
-| 1 | `AM-P5-T01` | قفل لیست نهایی ابیلیتی‌ها (`Burn`, `Slow`, `Lifesteal`, `ShieldBreaker`) و شرط بازشدن در `GDD.md` | `SYNC-P4` | `SYNC-P4` | `AM-P5-T02` | 5m | `Must` | `game-ideation-pitch` |
-| 2 | `AM-P5-T02` | ساخت `SpecialAbilityType.cs` و `SpecialAbilitySpec.cs` (`ScriptableObject`) در `Scripts/Core/` | `AM-P5-T01` | `AM-P5-T01` | `AM-P5-T03` | 6m | `Must` | `game-architecture-coding` |
-| 3 | `AM-P5-T03` | ساخت `PlayerSpecialAbilityHolder.cs` (اتصال به `PlayerUpgradeReceiver.OnSpecialAbilityCardPicked` و `ShopTransactionController.OnSpecialAbilityPurchased`) | `AM-P5-T02` | `AM-P5-T02` | `AM-P5-T04` | 7m | `Must` | `game-architecture-coding` |
-| 4 | `AM-P5-T04` | ساخت `StatusEffectReceiver.cs` (`Burn`, `Slow`, بدون Stack بی‌نهایت، رویدادهای `OnStatusStarted/Updated/Ended`) | `AM-P5-T03` | `AM-P5-T02` | `AM-P5-T05` | 8m | `Must` | `game-architecture-coding` |
-
-**معیار پذیرش بلوک A1:**
-- `AM-P5-T01`: تصمیم رسمی روی ۳ یا ۴ ابیلیتی و اعداد پایه در `GDD.md` ثبت و از Backlog خارج شده باشد.
-- `AM-P5-T02`: منوی `Create → MonsterKnight → Special Ability Spec` فعال و بدون وابستگی به NGO باشد.
-- `AM-P5-T03`: دریافت کارت/آیتم شاپ `SpecialAbility` دقیقاً `ActiveAbility` را ست و `OnAbilityChanged` را شلیک کند.
-- `AM-P5-T04`: اعمال `Burn` روی `TrainingDummy` در هر `0.5s` دقیقاً `2 DMG` کم کند و تمدید `Burn` فقط تایمر را ریست کند.
-
-### بلوک A2: اتصال مبارزه و همگام‌سازی آنلاین `1v1 PvP`
-
-| # | ID | میکروتسک (دقیقاً ۱ خروجی) | Prev | Depends On | Unlocks | تخمین | اولویت | اسکیل |
-|---|---|---|---|---|---|---|---|---|
-| 5 | `AM-P5-T05` | اتصال `MeleeAttack.OnHitTarget` به اعمال محلی `Burn`/`Slow`/`Lifesteal` روی NPCها | `AM-P5-T04` | `AM-P5-T03, T04` | `AM-P5-T06` | 7m | `Must` | `game-architecture-coding` |
-| 6 | `AM-P5-T06` | افزودن سینک `SyncedAbilityType` در `NetworkPlayerStatsSync.cs` (معتبرسازی سمت سرور) | `AM-P5-T05` | `AM-P5-T03, AM-P3-T06` | `AM-P5-T07` | 7m | `Must` | `using-unity` (`build-multiplayer-game`) |
-| 7 | `AM-P5-T07` | اجرای سرور-محور `Burn DOT` در `NetworkPvPCombat.cs` + `Rpc(SendTo.Everyone)` برای نمایش وضعیت | `AM-P5-T06` | `AM-P5-T06, AM-P3-T07` | `AM-P5-T08` | 9m | `Must` | `using-unity` (`build-multiplayer-game`) |
-| 8 | `AM-P5-T08` | همگام‌سازی `Slow` (ضریب سرعت در `FirstPersonMotor`) و `Lifesteal` (هیل سرور-محور تا سقف `MaxHp`) | `AM-P5-T07` | `AM-P5-T07` | `AM-P5-T09` | 8m | `Must` | `using-unity` (`build-multiplayer-game`) |
-| 9 | `AM-P5-T09` | افزودن `ShieldBreaker` *(بی‌اثر روی `Parry`)* + ریست کامل ابیلیتی و دیباف‌ها در `NetworkRematchController.cs` | `AM-P5-T08` | `AM-P5-T08, AM-P3-T09` | `AM-P5-T10` | 7m | `Should` | `game-architecture-coding` |
-
-**معیار پذیرش بلوک A2:**
-- هیچ `Burn`/`Lifesteal` توسط کلاینت جعل نمی‌شود (۱۰۰٪ سرور-محور).
-- روی `Parry` موفق هیچ دیبافی اعمال نمی‌شود (`0%` دمیج و `Stagger 0.6s`).
-- پس از **`Rematch`**، هر دو بازیکن با **`ActiveAbility = None`** و **صفر دیباف باقی‌مانده** وارد `Wave 1` می‌شوند.
-
-### بلوک A3: حس بازی (`Juice`)، خوانایی مبارزه و QA آنلاین فاز ۵
-
-| # | ID | میکروتسک (دقیقاً ۱ خروجی) | Prev | Depends On | Unlocks | تخمین | اولویت | اسکیل |
-|---|---|---|---|---|---|---|---|---|
-| 10 | `AM-P5-T10` | ساخت `WeaponElementGlow.cs` (تغییر رنگ هاله تیغه/Trail بر اساس ابیلیتی فعال با `MaterialPropertyBlock`) | `AM-P5-T09` | `AM-P5-T03, AM-P4-T09` | `AM-P5-T11` | 6m | `Should` | `game-feel-juice` |
-| 11 | `AM-P5-T11` | VFX و SFX اختصاصی وضعیت (`Burn` شعله ریز + صدای سوختن نرم، `Slow` یخی، `Lifesteal` پالس سبز) | `AM-P5-T10` | `AM-P5-T07, T08, AM-P4-T13` | `AM-P5-T12` | 8m | `Should` | `game-feel-juice` |
-| 12 | `AM-P5-T12` | افزودن `Input Buffer (120ms)` به `MeleeAttack.cs` برای زنجیره‌زدن نرم و پاسخ‌گو کمبوی ۱-۲-۳ | `AM-P5-T11` | `AM-P3-T11` | `AM-P5-T13` | 6m | `Must` | `game-feel-juice` |
-| 13 | `AM-P5-T13` | افزودن `Dash FOV Kick` ملایم (`+4°` در `0.15s`) روی `PlayerCamera` (تنظیم‌شدنی/خاموش‌پذیر در Inspector) | `AM-P5-T12` | `AM-P2-T06` | `AM-P5-T14` | 5m | `Could` | `game-feel-juice` |
-| 14 | `AM-P5-T14` | تست آنلاین ۲ نفره فاز ۵ (`Editor + Windows Build`): هر ۴ ابیلیتی + `Parry` ضددیباف + `3× Rematch` | `AM-P5-T13` | `AM-P5-T01..T13` | `SYNC-P5` | 12m | `Must` | `game-qa-playtest` |
+| 1 | `KM-P5-T01` | ساخت نوار مهارت و کول‌داون **`SkillBarHud.prefab`** (`[1] Thrust`، `[2] Spin`، `[3] Slam` + **اسلات `Sword Enchant` با تایمر عددی `6.4s / READY`!**) روی `WaveHudUI` و `DuelHudUI` | `SYNC-P4` | `AM-P5-T12, KM-P3-T10` | `KM-P5-T02` | 9m | `Must` | `game-level-ui-design` |
+| 2 | `KM-P5-T02` | ساخت `ControlsHintOverlay.cs` (`WASD / LMB / RMB / Shift / 1-2-3`) جمع‌وجور و خودمحو پس از استفاده | `KM-P5-T01` | `KM-P3-T14` | `KM-P5-T03` | 7m | `Must` | `game-level-ui-design` |
+| 3 | `KM-P5-T03` | بررسی تعامل `Whirlwind` و `Leap Slam` با هر ۳ دشمن (`NPC_Basic`, `Ranged`, `Horseman`/`Rider`) | `KM-P5-T02` | `AM-P5-T07, T08` | `KM-P5-T04` | 7m | `Must` | `game-qa-playtest` |
+| 4 | `KM-P5-T04` | باز کردن/قفل کردن مهارت‌ها در کارت/شاپ بنفش *(اختیاری اگر تیم بخواهد قفل باشند؛ پیش‌فرض: همه ۱/۲/۳ برای تست و لذت فوری باز یا از ویو ۱–۳ آزاد شوند)* | `KM-P5-T03` | `AM-P5-T05` | `KM-P5-T05` | 6m | `Should` | `game-stats-balance` |
+| 5 | `KM-P5-T05` | انیمیشن سبک UI روی `DraftPanel`, `ShopItemView` و پالس آماده شدن کول‌داون مهارت | `KM-P5-T04` | `KM-P5-T01` | `KM-P5-T06` | 7m | `Could` | `game-feel-juice` |
+| 6 | `KM-P5-T06` | میانبر `R`/`Enter` در `WinnerScreen` (Rematch فوری) + Signposting کوتاه `WAVE 1` | `KM-P5-T05` | `KM-P3-T11` | `KM-P5-T07` | 5m | `Should` | `game-level-ui-design` |
+| 7 | `KM-P5-T07` | چک `1280×720` و `1920×1080` روی تمام پنل‌ها + `SkillBarHud` و `ControlsHintOverlay` | `KM-P5-T06` | `KM-P5-T01..T06` | `KM-P5-T08` | 6m | `Must` | `game-level-ui-design` |
+| 8 | `KM-P5-T08` | تست مستقل Track B فاز ۵ (صفر `NullRef` و تداخل UI) | `KM-P5-T07` | `KM-P5-T01..T07` | `SYNC-P5` | 8m | `Must` | `game-qa-playtest` |
 
 ---
 
-## ۴. بخش دوم (Track B — کامران): کارت‌های `KM-P5-T01` تا `KM-P5-T14`
+## ۴. گیت ادغام فاز ۵ (`SYNC-P5`)
 
-### بلوک B1: داده‌ها و هویت بصری ابیلیتی‌های خاص
-
-| # | ID | میکروتسک (دقیقاً ۱ خروجی) | Prev | Depends On | Unlocks | تخمین | اولویت | اسکیل |
-|---|---|---|---|---|---|---|---|---|
-| 1 | `KM-P5-T01` | ساخت فایل‌های داده `Ability_Burn.asset`، `Ability_Slow.asset`، `Ability_Lifesteal.asset` و `Ability_ShieldBreaker.asset` | `SYNC-P4` | `AM-P5-T02` | `KM-P5-T02` | 6m | `Must` | `game-stats-balance` |
-| 2 | `KM-P5-T02` | جایگزینی برچسب `Placeholder` در `Card_SpecialAbility.asset` (یا افزودن کارت‌های `Burn/Slow/Lifesteal` به استخر `Draft`) | `KM-P5-T01` | `KM-P5-T01, KM-P2-T09` | `KM-P5-T03` | 7m | `Must` | `game-level-ui-design` |
-| 3 | `KM-P5-T03` | جایگزینی `Placeholder` در `Shop_Purple_Special.asset` (`15 Cans`) با توضیح دقیق و شفاف اثر ابیلیتی | `KM-P5-T02` | `KM-P5-T01, KM-P3-T02` | `KM-P5-T04` | 5m | `Must` | `game-level-ui-design` |
-| 4 | `KM-P5-T04` | آپدیت [STYLE_BIBLE.md](./STYLE_BIBLE.md) با کد هگز ۴ ابیلیتی (`#FF5A1F`, `#33D6FF`, `#00FF88`, `#9D4EDD`) + رنگ هاله | `KM-P5-T03` | `KM-P5-T01` | `KM-P5-T05` | 4m | `Should` | `game-assets-pipeline` |
-| 5 | `KM-P5-T05` | نمایش تگ کوتاه رنگی (`BURN`, `SLOW`, `LEECH`, `BREAK`) روی `UpgradeCardView` و `ShopItemView` | `KM-P5-T04` | `KM-P5-T02, T03` | `KM-P5-T06` | 6m | `Should` | `game-level-ui-design` |
-
-### بلوک B2: آموزش بدون متن (`Zero-Wall-of-Text`), HUD وضعیت و انیمیشن UI
-
-| # | ID | میکروتسک (دقیقاً ۱ خروجی) | Prev | Depends On | Unlocks | تخمین | اولویت | اسکیل |
-|---|---|---|---|---|---|---|---|---|
-| 6 | `KM-P5-T06` | ساخت `ControlsHintOverlay.cs` + Prefab کلیدهای جمع‌وجور (`WASD` / `LMB` / `RMB` / `Shift`) که پس از انجام هر حرکت محو می‌شود | `KM-P5-T05` | `KM-P3-T14` | `KM-P5-T07` | 8m | `Must` | `game-level-ui-design` |
-| 7 | `KM-P5-T07` | خوانایی شروع `Wave 1` (`Signposting`): نشانه کوتاه `WAVE 1` + جهت اولین اسپاون / pickup قوطی بدون پاراگراف متنی | `KM-P5-T06` | `KM-P2-T12, AM-P4-T06` | `KM-P5-T08` | 6m | `Should` | `game-level-ui-design` |
-| 8 | `KM-P5-T08` | ساخت `StatusBadgeHud.cs` روی `WaveHudUI` و `DuelHudUI` (آیکون ابیلیتی فعال خودت + بج `Burn`/`Slow` روی خود و حریف) | `KM-P5-T07` | `AM-P5-T04, KM-P3-T10` | `KM-P5-T09` | 9m | `Must` | `game-level-ui-design` |
-| 9 | `KM-P5-T09` | پولیش UX گذارها: میانبر `R`/`Enter` در `WinnerScreen` (Rematch) و نمایش واضح تعداد `Wave` و `Cans` باقی‌مانده در `WaitingUI` | `KM-P5-T08` | `KM-P3-T06, T11` | `KM-P5-T10` | 6m | `Should` | `game-level-ui-design` |
-| 10 | `KM-P5-T10` | انیمیشن‌های سبک UI (پاپ انتخاب کارت در `DraftPanel`، لرزش کوتاه وقتی قوطی کم است در `ShopItemView`, پالس `3-2-1-FIGHT!`) | `KM-P5-T09` | `KM-P4-T14` | `KM-P5-T11` | 8m | `Could` | `game-feel-juice` |
-
-### بلوک B3: بالانس ابیلیتی‌ها، سازگاری NPC و QA مستقل فاز ۵
-
-| # | ID | میکروتسک (دقیقاً ۱ خروجی) | Prev | Depends On | Unlocks | تخمین | اولویت | اسکیل |
-|---|---|---|---|---|---|---|---|---|
-| 11 | `KM-P5-T11` | افزودن بخش ۸ به [BALANCE_TABLE.md](./BALANCE_TABLE.md): اثر `Burn`, `Slow`, `Lifesteal`, `ShieldBreaker` روی `TTK` دوئل | `KM-P5-T10` | `AM-P4-T15, KM-P5-T01` | `KM-P5-T12` | 7m | `Must` | `game-stats-balance` |
-| 12 | `KM-P5-T12` | اتصال و تست `StatusEffectReceiver` روی `NPC_Basic`, `NPC_Ranged`, `NPC_Horseman`/`Rider` (`Slow` سرعت AI را کم و `Burn` آن را می‌کشد) | `KM-P5-T11` | `AM-P5-T04, KM-P4-T08` | `KM-P5-T13` | 8m | `Must` | `game-qa-playtest` |
-| 13 | `KM-P5-T13` | بررسی نهایی کنتراست، فونت و عدم بریدگی تمام بج‌ها و `ControlsHintOverlay` در `1280×720` و `1920×1080` | `KM-P5-T12` | `KM-P5-T05..T10` | `KM-P5-T14` | 6m | `Must` | `game-level-ui-design` |
-| 14 | `KM-P5-T14` | تست کامل مستقل Track B فاز ۵ (Draft → Shop → NPC Burn/Slow → HUD Status → Winner) با صفر `NullRef` | `KM-P5-T13` | `KM-P5-T01..T13` | `SYNC-P5` | 10m | `Must` | `game-qa-playtest` |
-
----
-
-## ۵. گیت ادغام فاز ۵ (`SYNC-P5`)
-
-| ID | مالک | دامنه | Depends On | Unlocks | DoD / AC |
-|---|---|---|---|---|---|
-| **`SYNC-P5`** | **امیرمهدی + کامران** | ادغام ابیلیتی‌های خاص (`Burn/Slow/Lifesteal/ShieldBreaker`)، `StatusBadgeHud`، `ControlsHintOverlay` و `Input Buffer` در `Main_Game.unity` + اجرای نقد انتقادی **`game-critical-review` (`Keep / Fix / Cut`)** | `AM-P5-T01..T14`, `KM-P5-T01..T14` | **Phase 6 (`Feature Freeze, Blind Playtest & PC Build`)** | **AC:** بازیکن تازه‌وارد در ۱۰ ثانیه اول بدون توضیح صوتی/متنی می‌فهمد چه کند، هر ۴ (یا ۳) ابیلیتی آنلاین سینک می‌شوند، `Parry` ضددیباف است، `3× Rematch` تمیز است و صفر باگ `P0`/`P1` باقی می‌ماند. |
+- ادغام `Main_Game.unity` + `Knight_FP` (کپسول ۲-دست + انیمیشن کدی + مهارت‌های `1/2/3`) + `SkillBarHud` + `ControlsHintOverlay` + نقد **`Keep / Fix / Cut`** → باز شدن **فاز ۶ (Feature Freeze، پلی‌تست کور و بیلد نهایی PC)**.

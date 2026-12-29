@@ -71,6 +71,7 @@ namespace MonsterKnight.Combat
         private Coroutine _swingRoutine;
         private bool _isBlocking;
         private float _weaponFreezeTimer;
+        private PlayerSwordSkills _swordSkills;
 
         /// <summary>
         /// Pauses only the local sword swing animation briefly (local-only hitstop).
@@ -154,7 +155,12 @@ namespace MonsterKnight.Combat
 
         private void Update()
         {
-            if (swordPivot == null || _swingRoutine != null)
+            if (_swordSkills == null)
+            {
+                _swordSkills = GetComponent<PlayerSwordSkills>();
+            }
+
+            if (swordPivot == null || _swingRoutine != null || (_swordSkills != null && _swordSkills.IsSkillActive))
             {
                 return;
             }

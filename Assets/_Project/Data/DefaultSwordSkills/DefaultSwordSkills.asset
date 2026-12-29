@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 15de5bbe2df15e54e95ccd685ee02803, type: 3}
+  m_Name: DefaultSwordSkills
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Combat.SwordSkillSpec
+  thrustCooldown: 5
+  thrustWindup: 0.08
+  thrustDuration: 0.24
+  thrustDistance: 4.5
+  thrustHitRadius: 1.6
+  thrustDamageMultiplier: 1.45
+  thrustKnockback: 1.2
+  spinCooldown: 11
+  spinWindup: 0.55
+  spinDuration: 2.6
+  spinTickInterval: 0.35
+  spinRadius: 2.6
+  spinDamageMultiplierPerTick: 0.45
+  spinMoveSpeedMultiplier: 0.7
+  leapCooldown: 9
+  leapAirDuration: 0.5
+  leapHeight: 2.2
+  leapForwardDistance: 4
+  leapRecovery: 0.15
+  leapImpactRadius: 3.2
+  leapDamageMultiplier: 2.22
+  leapKnockback: 1.8
+  fireCooldown: 6
+  fireDuration: 2
+  fireTickInterval: 0.5
+  fireDamagePerTick: 2
+  slowCooldown: 5
+  slowDuration: 1
+  slowSpeedMultiplier: 0.65
+  lightningCooldown: 10
+  lightningDelay: 2
+  lightningDamage: 20
+  lifestealCooldown: 4
+  lifestealFraction: 0.2
+  bleedCooldown: 7
+  bleedDuration: 3
+  bleedTickInterval: 1
+  bleedDamagePerTick: 3
+  guardBreakerCooldown: 8
+  guardBreakerBlockDamageMultiplier: 0.55

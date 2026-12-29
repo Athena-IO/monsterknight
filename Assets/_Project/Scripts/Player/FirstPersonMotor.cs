@@ -23,6 +23,22 @@ namespace MonsterKnight.Player
 
         private CharacterController _controller;
         private float _verticalVelocity;
+        private float _speedMultiplier = 1f;
+        private bool _gravityEnabled = true;
+
+        public void SetSpeedMultiplier(float multiplier)
+        {
+            _speedMultiplier = Mathf.Clamp(multiplier, 0.1f, 2.0f);
+        }
+
+        public void SetGravityEnabled(bool isEnabled)
+        {
+            _gravityEnabled = isEnabled;
+            if (!isEnabled)
+            {
+                _verticalVelocity = 0f;
+            }
+        }
 
         private void Awake()
         {
@@ -54,7 +70,7 @@ namespace MonsterKnight.Player
                 return;
             }
 
-            float currentMoveSpeed = runtimeStats != null ? runtimeStats.MoveSpeed : stats.moveSpeed;
+            float currentMoveSpeed = (runtimeStats != null ? runtimeStats.MoveSpeed : stats.moveSpeed) * _speedMultiplier;
 
             Vector3 horizontalVelocity = Vector3.zero;
             bool canMove = moveAction != null &&
@@ -75,7 +91,11 @@ namespace MonsterKnight.Player
                 horizontalVelocity = moveDirection * currentMoveSpeed;
             }
 
-            if (_controller.isGrounded && _verticalVelocity < 0f)
+            if (!_gravityEnabled)
+            {
+                _verticalVelocity = 0f;
+            }
+            else if (_controller.isGrounded && _verticalVelocity < 0f)
             {
                 _verticalVelocity = GroundedStickVelocity;
             }

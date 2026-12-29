@@ -18,12 +18,12 @@
 
 | مالک | تسک فعال فعلی | وضعیت |
 |---|---|---|
-| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: AM-P4-T18` | `🟡 Waiting Approval (Pre-Gate)` *(آخرین تسک فاز ۴ Track A!)* |
+| **امیرمهدی (Track A — FPS Controller / Combat / Online NGO+Relay / PvP)** | `CURRENT_TASK_AMIRMAHDI: SYNC-P4/P5 (Main_Game.unity & Final Build)` | `🟡 Ready to Integrate` *(فاز ۴ و ۵ Track A تمام ✅!)* |
 | **کامران (Track B — Waves / 3D NPCs / Monster Cans / Draft Cards / Shop UI)** | `CURRENT_TASK_KAMRAN: NONE (Phase 4 Track B Complete ✅)` | `✅ ۱۸/۱۸ فاز ۴ تمام (منتظر Track A و SYNC-P3/SYNC-P4)` |
 | **گیت ادغام فاز ۱ (Integration Gate)** | `SYNC-P1` | `✅ Merged in SYNC-P2` |
 | **گیت ادغام فاز ۲ (Integration Gate)** | `SYNC-P2` | `🟡 Ready to Sync (AM & KM هر دو فاز ۲ را تمام کردند!)` |
 | **گیت ادغام فاز ۳ (Alpha Complete Gate)** | `SYNC-P3` | `🟡 Waiting AM-P3-T20 (شاخه کامران ۲۲/۲۲ آماده است ✅)` |
-| **گیت ادغام فاز ۴ (Beta Complete Gate)** | `SYNC-P4` | `🟡 Waiting AM-P4 (شاخه کامران ۱۸/۱۸ آماده است ✅)` |
+| **گیت ادغام فاز ۴ (Beta Complete Gate)** | `SYNC-P4` | `🟡 Ready to Sync (AM 18/18 ✅ & KM 18/18 ✅ — آماده ساخت Main_Game.unity!)` |
 
 ---
 
@@ -235,7 +235,7 @@ flowchart TD
 | 15 | `AM-P4-T15` | ساخت `docs/BALANCE_TABLE.md` (فرمول `DPS` و هدف `TTK` دوئل `8–15s`) | `AM-P4-T14` | `AM-P3-T11, T13, GDD.md` | `AM-P4-T16` | **DoD:** ۳ بیلد مقایسه شده • **AC:** بدون Dominant Strategy | 8m | `Must` | `game-stats-balance` | `✅ Done` |
 | 16 | `AM-P4-T16` | اعمال بالانس روی `DefaultKnightStats`, `Combo`, `BlockParry`, `Knockback` | `AM-P4-T15` | `AM-P4-T15` | `AM-P4-T17` | **DoD:** صفر هاردکد عددی • **AC:** TTK واقعی نزدیک جدول | 7m | `Must` | `game-stats-balance` | `✅ Done` |
 | 17 | `AM-P4-T17` | چک پرفورمنس (`Draw Calls`, نشت Material/VFX/Audio در ۶۰ ثانیه) | `AM-P4-T16` | `AM-P4-T02..T14` | `AM-P4-T18` | **DoD:** صفر نشت آبجکت • **AC:** فریم روان در Heavy/Parry | 7m | `Should` | `game-qa-playtest` | `✅ Done` |
-| 18 | `AM-P4-T18` | تست کامل آنلاین Beta شاخه امیرمهدی (`Editor + Windows Build`) | `AM-P4-T17` | `AM-P4-T01..T17` | `SYNC-P4` | **DoD:** صفر `P0/P1` • **AC:** مدل+VFX+صدا+`3× Rematch` سالم در بیلد | 12m | `Must` | `game-qa-playtest` | `🟡` |
+| 18 | `AM-P4-T18` | تست کامل آنلاین Beta شاخه امیرمهدی (`Editor + Windows Build`) | `AM-P4-T17` | `AM-P4-T01..T17` | `SYNC-P4` | **DoD:** صفر `P0/P1` • **AC:** مدل+VFX+صدا+`3× Rematch` سالم در بیلد | 12m | `Must` | `game-qa-playtest` | `✅ Done` |
 
 ---
 
@@ -438,7 +438,7 @@ flowchart TD
 | `SYNC-P1` | **امیرمهدی + کامران** | *(اختیاری اگر جدا خواستی)* ادغام سریع فاز ۱ پس از `KM-P1-T20` | `AM-P1-T01..T22b`, `KM-P1-T01..T20` | *(اختیاری)* | قابل ادغام مستقیم داخل `SYNC-P2` تا کار امیرمهدی متوقف نشود | 15m | `game-critical-review` | `✅ Merged in SYNC-P2` |
 | `SYNC-P2` | **امیرمهدی + کامران** | اتصال کامل Track A + Track B فاز ۲ در `Main_Game.unity` + نقد `Keep / Fix / Cut` | `AM-P2-T01..T14`, `KM-P2-T01..T14` | *(Alpha)* | **AC:** دو بازیکن آنلاین همزمان ۳ ویو مستقل می‌زنند، قوطی/آپگرید می‌گیرند، `Second Wind` کار می‌کند و `Opponent: Wave X/3` زنده است | 25m | `game-critical-review` | `🟡 Ready to Sync` |
 | `SYNC-P3` | **امیرمهدی + کامران** | ادغام کامل **Alpha** در `Main_Game.unity` (حذف `NetworkTestUI`، اتصال منو+لابی+شاپ+دوئل+۳ دشمن) + نقد `Keep / Fix / Cut` | `AM-P3-T01..T20`, `KM-P3-T01..T22` | `Phase 4 (Beta)` | **AC:** چرخه کامل آنلاین ۲ PC (`Menu → Lobby → Waves → Shop → PvP → Winner → 3× Rematch`) بدون باگ `P0/P1` | 30m | `game-critical-review` | `🟡 Waiting AM-P3-T20 (KM ✅)` |
-| `SYNC-P4` | **امیرمهدی + کامران** | ادغام کامل **Beta** در `Main_Game.unity` (مدل‌های ۳D، قوطی ۶ رنگ، آیکون کارت‌ها، VFX، `AudioMixer`، موسیقی و `BALANCE_TABLE.md`) + نقد `Keep / Fix / Cut` | `AM-P4-T01..T18`, `KM-P4-T01..T18` | `Phase 5` | **AC:** تجربه کامل آنلاین ۲ Build با آرت/صدا/بالانس واقعی و صفر باگ `P0/P1` | 30m | `game-critical-review` | `🟡 Waiting AM-P4 (KM ✅)` |
+| `SYNC-P4` | **امیرمهدی + کامران** | ادغام کامل **Beta** در `Main_Game.unity` (مدل‌های ۳D، قوطی ۶ رنگ، آیکون کارت‌ها، VFX، `AudioMixer`، موسیقی و `BALANCE_TABLE.md`) + نقد `Keep / Fix / Cut` | `AM-P4-T01..T18`, `KM-P4-T01..T18` | `Phase 5` | **AC:** تجربه کامل آنلاین ۲ Build با آرت/صدا/بالانس واقعی و صفر باگ `P0/P1` | 30m | `game-critical-review` | `🟡 Ready to Sync` |
 
 ---
 
@@ -447,8 +447,8 @@ flowchart TD
 | فاز | عنوان | سهم امیرمهدی (Track A) | سهم کامران (Track B) | وضعیت |
 |---|---|---|---|---|
 | **Phase 3 (Alpha)** | Pre-Duel Shop + 1v1 PvP + Combat Upgrade + 3 Enemy Types | ۲۰ میکروتسک (`AM-P3-T01..T20`): هسته آنلاین PvP + `3-Hit Combo` + `Block/Parry` + `Juice` | ۲۲ میکروتسک (`KM-P3-T01..T22`): منوی اصلی + لابی + شاپ + HUD دوئل + `Ranged`/`Horseman` | `🔵 Active (AM: T20 \| KM: 22/22 ✅)` |
-| **Phase 4 (Beta)** | Monster Assets, Viewmodel, VFX, Audio & Balance | ۱۸ میکروتسک (`AM-P4-T01..T18`): `KayKit` شوالیه/شمشیر/سپر/آرنا + URP Bloom + VFX/SFX + `AudioMixer` + `BALANCE_TABLE` | ۱۸ میکروتسک (`KM-P4-T01..T18`): قوطی ۶ رنگ + ۴ آیکون کارت + `Skeletons`/`Horse` + موسیقی/UI SFX + پولیش ۷ پنل | `🔵 Active (AM: T18 \| KM: 18/18 ✅)` |
-| **Phase 5** | Abilities, Onboarding, Juice & Polish | ۱۴ میکروتسک (`AM-P5-T01..T14`): `Burn/Slow/Lifesteal/ShieldBreaker` + سینک PvP + `WeaponElementGlow` + `Input Buffer` + `FOV Kick` | ۱۴ میکروتسک (`KM-P5-T01..T14`): `Ability_*` Assets + جایگزینی `Placeholder` + `ControlsHintOverlay` + `StatusBadgeHud` + بالانس و پولیش UI | `🟡 Planned (منتظر AM-P4-T18 و SYNC-P3/P4)` |
+| **Phase 4 (Beta)** | Monster Assets, Viewmodel, VFX, Audio & Balance | ۱۸ میکروتسک (`AM-P4-T01..T18`): `KayKit` شوالیه/شمشیر/سپر/آرنا + URP Bloom + VFX/SFX + `AudioMixer` + `BALANCE_TABLE` | ۱۸ میکروتسک (`KM-P4-T01..T18`): قوطی ۶ رنگ + ۴ آیکون کارت + `Skeletons`/`Horse` + موسیقی/UI SFX + پولیش ۷ پنل | `🟡 Ready for SYNC-P4 (AM: 18/18 ✅ \| KM: 18/18 ✅)` |
+| **Phase 5** | Capsule 2-Arm Rig + Procedural Anims + Sword Skills `1/2/3` | ۱۴ میکروتسک (`AM-P5-T01..T14`): کپسول ۲-دست + انیمیشن کدی + `Dash Thrust / Whirlwind Spin / Leap Slam` + سینک PvP + SFX + `Input Buffer` | ۸ میکروتسک (`KM-P5-T01..T08`): `SkillBarHud (1-2-3)` + `ControlsHintOverlay` + تست دشمنان + پولیش `720p/1080p` | `🟡 Planned (منتظر تأیید شروع)` |
 | **Phase 6** | Online QA, Freeze & PC Build | Feature Freeze، تست ۲ PC واقعی روی اینترنت با Relay، بیلد نهایی Windows | چک‌لیست QA کور (P0–P3)، بالانس نهایی و پکیج ارائه | `⬜ Locked` |
 
 ---
@@ -548,6 +548,14 @@ flowchart TD
 | `2026-12-29` | `AM-P4-T16` (Apply Balance Data) | `Keep` | اعداد بالانس بدون دستکاری کد C# روی `DefaultKnightStats.asset` (`150 / 18 / 1.35`) و `Knight_FP.prefab` (`comboMultipliers[2] = 1.35` + هم‌ترازی پیش‌فرض‌های `HealthComponent`/`RuntimePlayerStats`) اعمال و DoD تأیید شد. |
 | `2026-12-29` | `AM-P4-T17` (Perf Audit + Audio Polish) | `Keep` | تبدیل `line.material` → `line.sharedMaterial` در `SecondWindVfxAudio.cs` (صفر نشت VFX/Material/AudioSource) + بازسازی گرم ۱۲ کلیپ صوتی با Pink Noise/Biquad Sweep (`Footsteps` نرم `225Hz/-18dB`, `Light Swings` بدون صدای کاغذ `642Hz/-10.5dB`, `Heavy` پرحجم‌تر `520Hz/-5dB`, `Dash` موج هوا `427Hz/-8.5dB`) + تفکیک `heavySwingVolume` و اصلاح `FootstepSfx.volume` (`0.884 → 0.35`) تأیید شد. |
 | `2026-12-29` | `Phase 5 Planning` (AM + KM) | `Keep` | طبق درخواست صریح کاربر، **۲۸ میکروتسک فاز ۵** (`14` AM + `14` KM + `SYNC-P5`) شامل ابیلیتی‌های خاص مانستر (`Burn`, `Slow`, `Lifesteal`, `ShieldBreaker` از `GDD 3.F`)، آموزش بدون متن، `Input Buffer`، `StatusBadgeHud` و Cut-Line در `docs/PHASE_5_TASKS.md` ثبت شد (`CURRENT_TASK_AMIRMAHDI` همچنان `AM-P4-T18`). |
+| `2026-12-29` | `AM-P4-T18` (Track A Phase 4 Beta End) | `Keep` | **پایان کامل Phase 4 شاخه امیرمهدی (`Track A` — ۱۸/۱۸ ✅)!** تست آنلاین ۲ نفره (`Editor + Windows Build`) با مدل‌های `KayKit`، دکور `Modular Arenas`، Post-Processing، VFX، صداهای گرم بازسازی‌شده، بالانس `150/18/1.35` و `3× Rematch` تأیید شد. هر دو Track A و Track B آماده **`SYNC-P4`** هستند. |
+| `2026-12-29` | `Phase 5 Pivot` (Capsule 2-Arm + Skills `1/2/3`) | `Fix` | طبق درخواست صریح کاربر، فاز ۵ بازنویسی شد: حذف مش بی‌انیمیشن `KayKit Knight` و بازگشت به **کپسول تمیز رنگی با ۲ دست مفصلی و انیمیشن کدی** + **۳ مهارت فعال روی کلیدهای `1/2/3`** (`Dash Thrust`, `Whirlwind Spin`, `Leap Slam`) با اعداد پایدار در `docs/BALANCE_TABLE.md` بخش ۸ و نقشه `docs/PHASE_5_TASKS.md`. |
+| `2026-12-29` | `AM-P5-T01` (KnightCapsuleRigBuilder) | `Keep` | `KnightCapsuleRigBuilder.cs` (کپسول رنگی + `Visor` + `Crest` + ۲ دست مفصلی + شمشیر و سپر کدی + `SpinPivot` بدون Collider) و `SetTargetRenderers` در `PlayerColorIdentity`/`NetworkRemoteVisualSync` تأیید شدند. |
+| `2026-12-29` | `AM-P5-T02` (KnightProceduralAnimator + Saved Rig Fix) | `Keep` | `KnightProceduralAnimator.cs` ساخته شد؛ `KnightCapsuleRigBuilder.cs` اصلاح شد تا `buildOnAwake = false` باشد و از متریال‌های واقعی `Assets/_Project/Materials/` استفاده کند (حفظ دائمی تغییرات دستی دست‌ها داخل Prefab). DoD تأیید شد. |
+| `2026-12-29` | `AM-P5-T03/T04` (Skill1/2/3 Inputs + SwordSkillSpec) | `Keep` | اکشن‌های `Skill1/2/3` (`1`/`2`/`3`) در `PlayerInputActions.inputactions` و `SwordSkillSpec.cs` (اعداد کامل `BALANCE_TABLE.md` بخش ۸ + ۶ افکت شمشیر) ساخته و DoD تأیید شدند. |
+| `2026-12-29` | `Match Format Lock (Best-of-3 / Max 9 Waves)` | `Keep` | ساختار مچ قفل شد: **بعد از هر ویو کارت رایگان استت (`HP/DMG/AS/MS`)** → بعد از هر ۳ ویو **شاپ امن بدون دمیج PvP** (خرید اسپشیال ابیلیتی `1/2/3` و افکت‌های شمشیر با قوطی کلاسیک) → دوئل **`First to 2 Points`** (**حداکثر ۹ ویو**). |
+| `2026-12-29` | `Phase 5 Core Code Complete` | `Keep` | هر ۵ سیستم کلیدی فاز ۵ ساخته و با نام متد/namespace واقعی چک شدند: `SwordEnchantSystem.cs` (۶ افکت + هاله تیغه + VFX اختیاری)، `NetworkSkillSync.cs` (سینک آنلاین `1/2/3` و افکت‌ها + گارد ضددمیج منطقه امن)، `SkillCooldownHud.cs` (نوار HUD بدون است خارجی)، `PreDuelSafeShopZone.cs` (دکه امن `[E]` خرید مهارت/افکت با قوطی کلاسیک)، و `BestOfThreeMatchTracker.cs` (۲ از ۳ / سقف ۹ ویو). |
+| `2026-12-29` | `ShopkeeperNpc + PreDuelSafeHub (60s)` | `Keep` | `ShopkeeperNpc.cs` (چرخش به سمت بازیکن + لیست عمودی کامل ۹ آیتم با توضیحات، کول‌داون و وضعیت خرید) و `PreDuelSafeHubController.cs` (اتاق امن بدون امکان حمله + تایمر `60s` + تلپورت خودکار به `Center_PvP_Arena`) ساخته و DoD تأیید شد. |
 | `2026-12-25` | `KM-P1-T16..T20` (Track B Phase 1 End) | `Keep` | **پایان کامل Phase 1 شاخه کامران (`Track B` — ۲۰/۲۰):** `LootDropper`، `UI_Sandbox` + `UpgradeCardView`، `DraftPanelUI`، و `WaveSpawner` (حلقه ۱→۲→۳ + ایونت‌ها) همگی تأیید شدند. |
 | `2026-12-26` | `KM-P2-T01` (Health + Flash on NPCs) | `Keep` | کامپوننت‌های `HealthComponent` (`100`/`60`) و `HitFlashFeedback` (`80ms` سفید) روی `TrainingDummy.prefab` و `NPC_Basic.prefab` وصل و تأیید شدند. |
 | `2026-12-26` | `KM-P2-T02` (EnemyUnit) | `Keep` | `EnemyUnit.cs` (`ApplyStats`, `OnEnemyDied`, اتصال `HealthComponent` و `LootDropper`) ساخته و با تست ۳ ضربه‌ای روی `NPC_Basic` تأیید شد. |

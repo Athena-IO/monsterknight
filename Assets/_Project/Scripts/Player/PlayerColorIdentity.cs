@@ -35,6 +35,15 @@ namespace MonsterKnight.Player
             ApplyIdentityMaterial();
         }
 
+        public void SetTargetRenderers(Renderer[] renderers, bool applyImmediately = true)
+        {
+            targetRenderers = renderers;
+            if (applyImmediately && NetworkManager != null && IsSpawned)
+            {
+                ApplyIdentityMaterial();
+            }
+        }
+
         private void ApplyIdentityMaterial()
         {
             if (NetworkManager == null)

@@ -1,0 +1,415 @@
+using MonsterKnight.Combat;
+using MonsterKnight.Network;
+using UnityEngine;
+
+namespace MonsterKnight.Player
+{
+    public enum KnightAnimPose
+    {
+        None = 0,
+        DashThrust = 1,
+        WhirlwindWindup = 2,
+        WhirlwindSpin = 3,
+        LeapWindup = 4,
+        LeapSlam = 5,
+        ParryDeflect = 6,
+        Stagger = 7
+    }
+
+    /// <summary>
+    /// Code-driven procedural animator for KnightCapsuleRigBuilder's two-arm Capsule Knight.
+    /// Drives Idle breathing, Walk arm swing, 3-step Combo swings, Block/Guard, Parry, Stagger,
+    /// and all 3 active sword skill poses (DashThrust, WhirlwindWindup/Spin, LeapWindup/Slam).
+    /// Also exposes PlayOneShotSwing / SetSkillPose hooks for NetworkSkillSync in PvP.
+    /// </summary>
+    public class KnightProceduralAnimator : MonoBehaviour
+    {
+        [Header("References")]
+        [SerializeField] private KnightCapsuleRigBuilder rigBuilder;
+        [SerializeField] private MeleeAttack meleeAttack;
+        [SerializeField] private PlayerBlockParry blockParry;
+        [SerializeField] private NetworkPvPCombat pvpCombat;
+
+        [Header("Motion Tuning")]
+        [SerializeField] private float blendSpeed = 14f;
+        [SerializeField] private float walkSwingAmplitude = 26f;
+        [SerializeField] private float walkCycleSpeed = 9.5f;
+        [SerializeField] private float idleBreathAmplitude = 0.03f;
+        [SerializeField] private float idleBreathSpeed = 2.2f;
+        [SerializeField] private float spinDegreesPerSecond = 960f;
+
+        [Header("Swing Durations")]
+        [SerializeField] private float lightSwingDuration = 0.28f;
+        [SerializeField] private float heavySwingDuration = 0.42f;
+        [SerializeField] private float parryDeflectDuration = 0.24f;
+
+        [Header("Debug Snapshot (Read-Only)")]
+        [SerializeField] private KnightAnimPose activePoseView = KnightAnimPose.None;
+        [SerializeField] private bool isBlockingView;
+        [SerializeField] private float moveSpeedView;
+
+        private KnightAnimPose _overridePose = KnightAnimPose.None;
+        private float _overrideTimer = -1f;
+        private float _swingTimer;
+        private float _swingDuration = 0.28f;
+        private int _swingStep;
+        private float _walkPhase;
+        private float _spinAngle;
+        private Vector3 _lastWorldPos;
+        private bool _hasLastPos;
+
+        public KnightAnimPose CurrentOverridePose => _overridePose;
+
+        private void Awake()
+        {
+            ResolveReferences();
+        }
+
+        private void OnEnable()
+        {
+            ResolveReferences();
+            _lastWorldPos = transform.position;
+            _hasLastPos = true;
+
+            if (meleeAttack != null)
+            {
+                meleeAttack.OnAttackStarted += HandleAttackStarted;
+            }
+
+            if (blockParry != null)
+            {
+                blockParry.OnParrySucceeded += HandleParrySucceeded;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (meleeAttack != null)
+            {
+                meleeAttack.OnAttackStarted -= HandleAttackStarted;
+            }
+
+            if (blockParry != null)
+            {
+                blockParry.OnParrySucceeded -= HandleParrySucceeded;
+            }
+        }
+
+        /// <summary>
+        /// Sets an active skill pose (DashThrust, WhirlwindWindup, WhirlwindSpin, LeapWindup, LeapSlam).
+        /// Pass duration &lt;= 0f to hold the pose until ClearSkillPose() is called.
+        /// </summary>
+        public void SetSkillPose(KnightAnimPose pose, float duration = -1f)
+        {
+            _overridePose = pose;
+            _overrideTimer = duration;
+            if (pose != KnightAnimPose.WhirlwindSpin)
+            {
+                _spinAngle = 0f;
+            }
+        }
+
+        /// <summary>
+        /// Clears any active skill override pose and smoothly blends back to Idle/Walk/Block.
+        /// </summary>
+        public void ClearSkillPose()
+        {
+            _overridePose = KnightAnimPose.None;
+            _overrideTimer = -1f;
+        }
+
+        /// <summary>
+        /// Plays a procedural 1/2/3 combo swing (usable both locally and from network RPCs).
+        /// </summary>
+        public void PlaySwing(int stepIndex, bool isHeavy)
+        {
+            _swingStep = Mathf.Clamp(stepIndex, 0, 2);
+            _swingDuration = isHeavy ? heavySwingDuration : lightSwingDuration;
+            _swingTimer = _swingDuration;
+        }
+
+        private void HandleAttackStarted()
+        {
+            if (meleeAttack == null)
+            {
+                return;
+            }
+
+            PlaySwing(meleeAttack.LastSwingStep, meleeAttack.LastSwingWasHeavy);
+        }
+
+        private void HandleParrySucceeded()
+        {
+            SetSkillPose(KnightAnimPose.ParryDeflect, parryDeflectDuration);
+        }
+
+        private void Update()
+        {
+            if (rigBuilder == null || !rigBuilder.IsBuilt)
+            {
+                return;
+            }
+
+            float dt = Time.deltaTime;
+            float horizSpeed = MeasureHorizontalSpeed(dt);
+            moveSpeedView = horizSpeed;
+
+            if (_overrideTimer > 0f)
+            {
+                _overrideTimer -= dt;
+                if (_overrideTimer <= 0f)
+                {
+                    ClearSkillPose();
+                }
+            }
+
+            if (_swingTimer > 0f)
+            {
+                _swingTimer = Mathf.Max(0f, _swingTimer - dt);
+            }
+
+            bool isBlocking = GetIsBlocking();
+            bool isStaggered = meleeAttack != null && meleeAttack.IsStaggered;
+            isBlockingView = isBlocking;
+
+            // Default neutral target poses
+            Vector3 bodyPos = Vector3.zero;
+            Quaternion bodyRot = Quaternion.identity;
+            Quaternion leftArmRot = Quaternion.Euler(8f, 0f, -10f);
+            Quaternion rightArmRot = Quaternion.Euler(-12f, 0f, 10f);
+            float targetSpinDelta = 0f;
+
+            // 1. Base idle breathing / walk swing
+            if (horizSpeed > 0.25f)
+            {
+                _walkPhase += dt * walkCycleSpeed * Mathf.Clamp(horizSpeed / 6f, 0.5f, 1.8f);
+                float swing = Mathf.Sin(_walkPhase) * walkSwingAmplitude;
+                leftArmRot = Quaternion.Euler(swing, 0f, -10f);
+                rightArmRot = Quaternion.Euler(-swing * 0.7f - 10f, 0f, 10f);
+                bodyPos.y = Mathf.Abs(Mathf.Sin(_walkPhase * 2f)) * 0.04f;
+                bodyRot = Quaternion.Euler(5f, 0f, 0f);
+            }
+            else
+            {
+                float breath = Mathf.Sin(Time.time * idleBreathSpeed) * idleBreathAmplitude;
+                bodyPos.y = breath;
+                leftArmRot = Quaternion.Euler(6f + breath * 80f, 0f, -10f);
+                rightArmRot = Quaternion.Euler(-12f - breath * 80f, 0f, 10f);
+            }
+
+            // 2. Block / Guard pose
+            if (isBlocking)
+            {
+                leftArmRot = Quaternion.Euler(-68f, 28f, -12f);
+                rightArmRot = Quaternion.Euler(-52f, -35f, 18f);
+                bodyRot = Quaternion.Euler(4f, -10f, 0f);
+            }
+
+            // 3. Combo 1 / 2 / 3 swings
+            if (_swingTimer > 0f && _overridePose == KnightAnimPose.None)
+            {
+                float t = 1f - (_swingTimer / Mathf.Max(0.01f, _swingDuration));
+                EvaluateComboPose(_swingStep, t, ref bodyRot, ref rightArmRot, ref leftArmRot);
+            }
+
+            // 4. Stagger overrides idle/block/combo
+            KnightAnimPose activePose = _overridePose;
+            if (activePose == KnightAnimPose.None && isStaggered)
+            {
+                activePose = KnightAnimPose.Stagger;
+            }
+
+            activePoseView = activePose;
+
+            switch (activePose)
+            {
+                case KnightAnimPose.DashThrust:
+                    bodyPos = new Vector3(0f, -0.08f, 0.14f);
+                    bodyRot = Quaternion.Euler(20f, 0f, 0f);
+                    rightArmRot = Quaternion.Euler(-92f, 0f, 0f);   // Sword snapped straight forward!
+                    leftArmRot = Quaternion.Euler(-62f, 18f, -12f);  // Shield tucked protecting torso
+                    break;
+
+                case KnightAnimPose.WhirlwindWindup:
+                    bodyPos = new Vector3(0f, 0.08f, 0f);
+                    bodyRot = Quaternion.Euler(-10f, 0f, 0f);
+                    rightArmRot = Quaternion.Euler(-168f, 0f, 18f);  // Both arms clearly raised overhead!
+                    leftArmRot = Quaternion.Euler(-162f, 0f, -18f);
+                    break;
+
+                case KnightAnimPose.WhirlwindSpin:
+                    bodyPos = new Vector3(0f, -0.04f, 0f);
+                    bodyRot = Quaternion.Euler(6f, 0f, 0f);
+                    rightArmRot = Quaternion.Euler(-85f, 0f, 75f);   // Extended sideways blade spin!
+                    leftArmRot = Quaternion.Euler(-85f, 0f, -75f);
+                    targetSpinDelta = spinDegreesPerSecond * dt;
+                    break;
+
+                case KnightAnimPose.LeapWindup:
+                    bodyPos = new Vector3(0f, 0.12f, -0.06f);
+                    bodyRot = Quaternion.Euler(-16f, 0f, 0f);
+                    rightArmRot = Quaternion.Euler(-172f, 0f, 10f);  // Sword pulled high overhead!
+                    leftArmRot = Quaternion.Euler(-158f, 0f, -16f);
+                    break;
+
+                case KnightAnimPose.LeapSlam:
+                    bodyPos = new Vector3(0f, -0.22f, 0.20f);
+                    bodyRot = Quaternion.Euler(28f, 0f, 0f);
+                    rightArmRot = Quaternion.Euler(-22f, -10f, 6f);  // Heavy smash straight down!
+                    leftArmRot = Quaternion.Euler(-38f, 18f, -20f);
+                    break;
+
+                case KnightAnimPose.ParryDeflect:
+                    bodyRot = Quaternion.Euler(-8f, -20f, 0f);
+                    leftArmRot = Quaternion.Euler(-88f, -28f, -35f);
+                    rightArmRot = Quaternion.Euler(-78f, 24f, 30f);
+                    break;
+
+                case KnightAnimPose.Stagger:
+                    bodyPos = new Vector3(0f, -0.06f, -0.14f);
+                    bodyRot = Quaternion.Euler(-22f, 0f, 0f);
+                    leftArmRot = Quaternion.Euler(-45f, -35f, -45f);
+                    rightArmRot = Quaternion.Euler(-35f, 35f, 45f);
+                    break;
+            }
+
+            float alpha = 1f - Mathf.Exp(-blendSpeed * dt);
+            rigBuilder.BodyPivot.localPosition = Vector3.Lerp(rigBuilder.BodyPivot.localPosition, bodyPos, alpha);
+            rigBuilder.BodyPivot.localRotation = Quaternion.Slerp(rigBuilder.BodyPivot.localRotation, bodyRot, alpha);
+            rigBuilder.LeftArmPivot.localRotation = Quaternion.Slerp(rigBuilder.LeftArmPivot.localRotation, leftArmRot, alpha);
+            rigBuilder.RightArmPivot.localRotation = Quaternion.Slerp(rigBuilder.RightArmPivot.localRotation, rightArmRot, alpha);
+
+            if (activePose == KnightAnimPose.WhirlwindSpin)
+            {
+                _spinAngle = Mathf.Repeat(_spinAngle + targetSpinDelta, 360f);
+                rigBuilder.SpinPivot.localRotation = Quaternion.Euler(0f, _spinAngle, 0f);
+            }
+            else
+            {
+                _spinAngle = Mathf.LerpAngle(_spinAngle, 0f, alpha);
+                rigBuilder.SpinPivot.localRotation = Quaternion.Slerp(rigBuilder.SpinPivot.localRotation, Quaternion.identity, alpha);
+            }
+        }
+
+        private static void EvaluateComboPose(
+            int step,
+            float t,
+            ref Quaternion bodyRot,
+            ref Quaternion rightArmRot,
+            ref Quaternion leftArmRot)
+        {
+            float curve = Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI);
+
+            switch (step)
+            {
+                case 0: // Right -> Left diagonal slash
+                    bodyRot = Quaternion.Euler(6f, Mathf.Lerp(20f, -24f, t), 0f);
+                    rightArmRot = Quaternion.Euler(Mathf.Lerp(-125f, -42f, t), Mathf.Lerp(45f, -55f, t), 22f * curve);
+                    leftArmRot = Quaternion.Euler(-20f, 10f, -20f);
+                    break;
+
+                case 1: // Left -> Right back-slash
+                    bodyRot = Quaternion.Euler(6f, Mathf.Lerp(-22f, 24f, t), 0f);
+                    rightArmRot = Quaternion.Euler(Mathf.Lerp(-72f, -108f, t), Mathf.Lerp(-58f, 52f, t), -24f * curve);
+                    leftArmRot = Quaternion.Euler(-28f, -10f, -24f);
+                    break;
+
+                default: // Heavy overhead finisher slam
+                    float slam = t < 0.4f ? t / 0.4f : 1f;
+                    if (t < 0.4f)
+                    {
+                        bodyRot = Quaternion.Euler(-12f * slam, 0f, 0f);
+                        rightArmRot = Quaternion.Euler(Mathf.Lerp(-30f, -170f, slam), 0f, 6f);
+                        leftArmRot = Quaternion.Euler(Mathf.Lerp(-15f, -120f, slam), 0f, -12f);
+                    }
+                    else
+                    {
+                        float down = (t - 0.4f) / 0.6f;
+                        bodyRot = Quaternion.Euler(Mathf.Lerp(-12f, 22f, down), 0f, 0f);
+                        rightArmRot = Quaternion.Euler(Mathf.Lerp(-170f, -18f, down), 0f, 0f);
+                        leftArmRot = Quaternion.Euler(Mathf.Lerp(-120f, -35f, down), 0f, -18f);
+                    }
+                    break;
+            }
+        }
+
+        private bool GetIsBlocking()
+        {
+            if (blockParry != null && blockParry.IsBlocking)
+            {
+                return true;
+            }
+
+            if (pvpCombat != null && pvpCombat.IsSpawned)
+            {
+                return pvpCombat.SyncedIsBlocking.Value;
+            }
+
+            return false;
+        }
+
+        private float MeasureHorizontalSpeed(float dt)
+        {
+            Vector3 current = transform.position;
+            if (!_hasLastPos || dt <= 0.0001f)
+            {
+                _lastWorldPos = current;
+                _hasLastPos = true;
+                return 0f;
+            }
+
+            Vector3 delta = current - _lastWorldPos;
+            _lastWorldPos = current;
+            delta.y = 0f;
+            float speed = delta.magnitude / dt;
+            // Filter out teleports
+            return speed > 30f ? 0f : speed;
+        }
+
+        private void ResolveReferences()
+        {
+            if (rigBuilder == null) rigBuilder = GetComponent<KnightCapsuleRigBuilder>();
+            if (meleeAttack == null) meleeAttack = GetComponent<MeleeAttack>();
+            if (blockParry == null) blockParry = GetComponent<PlayerBlockParry>();
+            if (pvpCombat == null) pvpCombat = GetComponent<NetworkPvPCombat>();
+        }
+
+        [ContextMenu("Debug: Test Dash Thrust Pose (1.2s)")]
+        private void DebugTestDashThrust()
+        {
+            if (Application.isPlaying) SetSkillPose(KnightAnimPose.DashThrust, 1.2f);
+        }
+
+        [ContextMenu("Debug: Test Whirlwind Windup + Spin")]
+        private void DebugTestWhirlwind()
+        {
+            if (Application.isPlaying)
+            {
+                StartCoroutine(DebugWhirlwindRoutine());
+            }
+        }
+
+        private System.Collections.IEnumerator DebugWhirlwindRoutine()
+        {
+            SetSkillPose(KnightAnimPose.WhirlwindWindup, 0.55f);
+            yield return new WaitForSeconds(0.55f);
+            SetSkillPose(KnightAnimPose.WhirlwindSpin, 2.6f);
+        }
+
+        [ContextMenu("Debug: Test Leap Windup + Slam")]
+        private void DebugTestLeapSlam()
+        {
+            if (Application.isPlaying)
+            {
+                StartCoroutine(DebugLeapSlamRoutine());
+            }
+        }
+
+        private System.Collections.IEnumerator DebugLeapSlamRoutine()
+        {
+            SetSkillPose(KnightAnimPose.LeapWindup, 0.5f);
+            yield return new WaitForSeconds(0.5f);
+            SetSkillPose(KnightAnimPose.LeapSlam, 0.45f);
+        }
+    }
+}

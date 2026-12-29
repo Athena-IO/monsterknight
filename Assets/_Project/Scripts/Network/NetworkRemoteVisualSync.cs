@@ -256,6 +256,13 @@ namespace MonsterKnight.Network
             }
         }
 
+        public void SetTargetRenderers(Renderer[] renderers)
+        {
+            ClearPropertyBlocks();
+            targetRenderers = renderers;
+            ApplyIdleOrGuardTint();
+        }
+
         private void ResolveReferences()
         {
             if (pvpCombat == null)
