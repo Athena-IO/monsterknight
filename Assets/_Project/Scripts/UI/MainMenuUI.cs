@@ -225,6 +225,7 @@ namespace MonsterKnight.UI
             try
             {
                 string joinCode = await relayHostJoin.HostMatchAsync();
+                if (this == null) return;
                 if (!string.IsNullOrEmpty(joinCode))
                 {
                     SetStatus($"Match created! Join Code: {joinCode}", isSuccess: true);
@@ -233,7 +234,7 @@ namespace MonsterKnight.UI
             }
             finally
             {
-                SetBusy(false);
+                if (this != null) SetBusy(false);
             }
         }
 
@@ -268,6 +269,7 @@ namespace MonsterKnight.UI
             try
             {
                 bool joined = await relayHostJoin.JoinMatchAsync(code);
+                if (this == null) return;
                 if (joined)
                 {
                     SetStatus($"Joined match: {code}", isSuccess: true);
@@ -276,7 +278,7 @@ namespace MonsterKnight.UI
             }
             finally
             {
-                SetBusy(false);
+                if (this != null) SetBusy(false);
             }
         }
 

@@ -46,6 +46,10 @@ namespace MonsterKnight.UI
             Instance = this;
             if (persistAcrossScenes)
             {
+                if (transform.parent != null)
+                {
+                    transform.SetParent(null, true);
+                }
                 DontDestroyOnLoad(gameObject);
             }
 

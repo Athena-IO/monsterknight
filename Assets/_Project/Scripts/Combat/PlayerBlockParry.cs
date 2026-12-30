@@ -53,6 +53,9 @@ namespace MonsterKnight.Combat
 
         private float _parryTimer;
         private float _nextParryAllowedTime;
+        private PlayerSwordSkills _swordSkills;
+        private MeleeAttack _meleeAttack;
+        private HealthComponent _healthComponent;
 
         private void Awake()
         {
@@ -60,6 +63,10 @@ namespace MonsterKnight.Combat
             {
                 cursorController = GetComponent<CursorController>();
             }
+
+            _swordSkills = GetComponent<PlayerSwordSkills>();
+            _meleeAttack = GetComponent<MeleeAttack>();
+            _healthComponent = GetComponent<HealthComponent>();
         }
 
         private void OnEnable()
@@ -86,8 +93,8 @@ namespace MonsterKnight.Combat
 
         private void Update()
         {
-            // Drop guard automatically if cursor unlocks / UI Mode opens while holding Right Click.
-            if (IsBlocking && cursorController != null && !cursorController.IsGameplayInputActive)
+            // Drop guard automatically if cursor unlocks, player dies, gets staggered, or casts an active skill.
+            if (IsBlocking && !CanBlockNow())
             {
                 CancelBlock();
                 return;
@@ -158,12 +165,37 @@ namespace MonsterKnight.Combat
 
         private void HandleBlockStarted(InputAction.CallbackContext context)
         {
-            if (cursorController != null && !cursorController.IsGameplayInputActive)
+            if (!CanBlockNow())
             {
                 return;
             }
 
             StartBlockAndTryParry();
+        }
+
+        private bool CanBlockNow()
+        {
+            if (cursorController != null && !cursorController.IsGameplayInputActive)
+            {
+                return false;
+            }
+
+            if (_healthComponent != null && !_healthComponent.IsAlive)
+            {
+                return false;
+            }
+
+            if (_swordSkills != null && _swordSkills.IsSkillActive)
+            {
+                return false;
+            }
+
+            if (_meleeAttack != null && _meleeAttack.IsStaggered)
+            {
+                return false;
+            }
+
+            return true;
         }
 
         private void HandleBlockCanceled(InputAction.CallbackContext context)

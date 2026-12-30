@@ -20,6 +20,8 @@ namespace MonsterKnight.Player
         /// <summary>When true, PauseMenuUI owns the Escape key so the two never fight each other.</summary>
         public bool IgnoreInternalPauseKey { get; set; }
 
+        private bool _ownsCursorState;
+
         /// <summary>
         /// True when the cursor is locked and FPS gameplay controls should process input.
         /// </summary>
@@ -56,9 +58,13 @@ namespace MonsterKnight.Player
 
         private void OnDestroy()
         {
-            // Never leave the OS cursor trapped if this object is destroyed mid-match.
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            // Never leave the OS cursor trapped if the local player's object is destroyed mid-match,
+            // and never unlock the local player's cursor when a remote opponent disconnects.
+            if (_ownsCursorState)
+            {
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
         }
 
         /// <summary>
@@ -66,6 +72,7 @@ namespace MonsterKnight.Player
         /// </summary>
         public void SetGameplayInputActive(bool active)
         {
+            _ownsCursorState = true;
             IsGameplayInputActive = active;
             Cursor.lockState = active ? CursorLockMode.Locked : CursorLockMode.None;
             Cursor.visible = !active;

@@ -19,7 +19,13 @@ namespace MonsterKnight.Network
         [SerializeField] private PlayerDash playerDash;
         [SerializeField] private MeleeAttack meleeAttack;
         [SerializeField] private PlayerBlockParry playerBlockParry;
+        [SerializeField] private PlayerSwordSkills playerSwordSkills;
         [SerializeField] private SwordSwingFeedback swordSwingFeedback;
+        [SerializeField] private SwordTrailAndGlow swordTrailAndGlow;
+        [SerializeField] private ShieldGuardVisual shieldGuardVisual;
+        [SerializeField] private ImpactCameraJuice impactCameraJuice;
+        [SerializeField] private FootstepSfx footstepSfx;
+        [SerializeField] private SecondWindVfxAudio secondWindVfxAudio;
         [SerializeField] private CursorController cursorController;
         [SerializeField] private SecondWindRespawn secondWindRespawn;
 
@@ -88,9 +94,39 @@ namespace MonsterKnight.Network
                 playerBlockParry = GetComponent<PlayerBlockParry>();
             }
 
+            if (playerSwordSkills == null)
+            {
+                playerSwordSkills = GetComponent<PlayerSwordSkills>();
+            }
+
             if (swordSwingFeedback == null)
             {
                 swordSwingFeedback = GetComponent<SwordSwingFeedback>();
+            }
+
+            if (swordTrailAndGlow == null)
+            {
+                swordTrailAndGlow = GetComponent<SwordTrailAndGlow>();
+            }
+
+            if (shieldGuardVisual == null)
+            {
+                shieldGuardVisual = GetComponent<ShieldGuardVisual>();
+            }
+
+            if (impactCameraJuice == null)
+            {
+                impactCameraJuice = GetComponent<ImpactCameraJuice>();
+            }
+
+            if (footstepSfx == null)
+            {
+                footstepSfx = GetComponent<FootstepSfx>();
+            }
+
+            if (secondWindVfxAudio == null)
+            {
+                secondWindVfxAudio = GetComponent<SecondWindVfxAudio>();
             }
 
             if (cursorController == null)
@@ -142,9 +178,39 @@ namespace MonsterKnight.Network
                 playerBlockParry.enabled = isLocalOwner;
             }
 
+            if (playerSwordSkills != null)
+            {
+                playerSwordSkills.enabled = isLocalOwner;
+            }
+
             if (swordSwingFeedback != null)
             {
                 swordSwingFeedback.enabled = isLocalOwner;
+            }
+
+            if (swordTrailAndGlow != null)
+            {
+                swordTrailAndGlow.enabled = isLocalOwner;
+            }
+
+            if (shieldGuardVisual != null)
+            {
+                shieldGuardVisual.enabled = isLocalOwner;
+            }
+
+            if (impactCameraJuice != null)
+            {
+                impactCameraJuice.enabled = isLocalOwner;
+            }
+
+            if (footstepSfx != null)
+            {
+                footstepSfx.enabled = isLocalOwner;
+            }
+
+            if (secondWindVfxAudio != null)
+            {
+                secondWindVfxAudio.enabled = isLocalOwner;
             }
 
             if (cursorController != null)

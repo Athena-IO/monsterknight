@@ -128,7 +128,7 @@ namespace MonsterKnight.Combat
                 return;
             }
 
-            bool isHeavy = meleeAttack != null && meleeAttack.LastSwingWasHeavy;
+            bool isHeavy = pvpCombat != null ? pvpCombat.LastServerHitWasHeavy : (meleeAttack != null && meleeAttack.LastSwingWasHeavy);
             float distance = isHeavy ? heavyKnockbackDistance : normalKnockbackDistance;
             Vector3 flatDir = ComputeFlatDirection(transform.position, victimClient.PlayerObject.transform.position, transform.forward);
 

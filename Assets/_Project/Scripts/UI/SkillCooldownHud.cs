@@ -1,4 +1,7 @@
+using System.Collections.Generic;
 using MonsterKnight.Combat;
+using MonsterKnight.Match;
+using MonsterKnight.Network;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UI;
@@ -6,50 +9,99 @@ using UnityEngine.UI;
 namespace MonsterKnight.UI
 {
     /// <summary>
-    /// Self-contained procedural uGUI Skill & Sword Enchant Cooldown HUD (zero external assets required).
-    /// Styled in Monster Dark (#0D0F0E) + Neon Green (#44FF1A).
-    /// Displays [1] THRUST, [2] SPIN, [3] SLAM (LOCKED / READY / exact remaining seconds + fill bar)
-    /// and the active Sword Enchant with its LIVE cooldown readout (e.g. "LIGHTNING 6.4s" or "READY").
+    /// Clean, zero-overlap bottom-center Skill & Enchant HUD:
+    /// - EXACTLY 1 large Skill button ([1] THRUST / SPIN / SLAM) showing READY / exact cooldown seconds.
+    /// - Up to 3 compact Enchant pills beside it (e.g. FIRE 4.2s, SLOW READY, LIGHTNING 8.1s).
+    /// Uses explicit LayoutElements and non-overlapping anchor bands so nothing collides at 720p or 1080p!
     /// </summary>
     public class SkillCooldownHud : MonoBehaviour
     {
-        [Header("Optional Manual Binding (Auto-finds local player if empty)")]
+        [Header("Optional Manual Binding (Auto-finds local player)")]
         [SerializeField] private PlayerSwordSkills swordSkills;
         [SerializeField] private SwordEnchantSystem enchantSystem;
 
         [Header("Layout")]
-        [SerializeField] private Vector2 bottomOffset = new Vector2(0f, 24f);
-        [SerializeField] private bool showEvenWhenLocked = true;
+        [SerializeField] private Vector2 bottomOffset = new Vector2(0f, 22f);
 
         private struct SlotUI
         {
+            public GameObject root;
             public Image bg;
             public Image fill;
+            public Outline outline;
             public Text keyText;
             public Text titleText;
             public Text statusText;
         }
 
-        private Canvas _canvas;
-        private SlotUI _slot1;
-        private SlotUI _slot2;
-        private SlotUI _slot3;
-        private SlotUI _enchantSlot;
-        private float _rebindTimer;
+        private static SkillCooldownHud _activeInstance;
 
-        private static readonly Color BgDark = new Color(0.05f, 0.06f, 0.055f, 0.88f);
+        private SlotUI _skillSlot;
+        private readonly SlotUI[] _enchantSlots = new SlotUI[SwordEnchantSystem.MaxActiveEnchants];
+        private GameObject _barRoot;
+        private readonly UiModalGuard _modalGuard = new UiModalGuard();
+        private float _rebindTimer;
+        private bool _isDuplicate;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticInstance()
+        {
+            _activeInstance = null;
+        }
+
+        private static readonly Color BgDark = new Color(0.045f, 0.058f, 0.050f, 0.92f);
+        private static readonly Color EmptyBg = new Color(0.055f, 0.062f, 0.058f, 0.55f);
         private static readonly Color NeonGreen = new Color(0.267f, 1f, 0.102f, 1f);
-        private static readonly Color MutedGray = new Color(0.55f, 0.58f, 0.60f, 1f);
-        private static readonly Color LockedBg = new Color(0.07f, 0.07f, 0.08f, 0.60f);
+        private static readonly Color Amber = new Color(1f, 0.78f, 0.25f, 1f);
+        private static readonly Color MutedGray = new Color(0.58f, 0.63f, 0.60f, 1f);
+
+        private void Awake()
+        {
+            if (_activeInstance != null && _activeInstance != this)
+            {
+                _isDuplicate = true;
+                enabled = false;
+                return;
+            }
+
+            _activeInstance = this;
+        }
+
+        private void OnDestroy()
+        {
+            if (_activeInstance == this)
+            {
+                _activeInstance = null;
+            }
+        }
 
         private void Start()
         {
+            if (_isDuplicate) return;
+            _modalGuard.CacheReferences();
             BuildHudCanvas();
             TryFindLocalPlayer();
         }
 
         private void Update()
         {
+            if (_isDuplicate || _barRoot == null) return;
+
+            bool hideForPhase = NetworkMatchManager.Instance != null &&
+                                NetworkMatchManager.Instance.IsSpawned &&
+                                (NetworkMatchManager.Instance.CurrentPhase.Value == MatchPhase.Lobby ||
+                                 NetworkMatchManager.Instance.CurrentPhase.Value == MatchPhase.MatchOver);
+            bool shouldShow = !hideForPhase && !_modalGuard.IsAnyModalVisible();
+            if (_barRoot.activeSelf != shouldShow)
+            {
+                _barRoot.SetActive(shouldShow);
+            }
+
+            if (!shouldShow)
+            {
+                return;
+            }
+
             if (swordSkills == null || enchantSystem == null)
             {
                 _rebindTimer -= Time.deltaTime;
@@ -60,101 +112,145 @@ namespace MonsterKnight.UI
                 }
             }
 
-            RefreshSkillSlot(_slot1, SwordSkillId.DashThrust, "THRUST");
-            RefreshSkillSlot(_slot2, SwordSkillId.WhirlwindSpin, "SPIN");
-            RefreshSkillSlot(_slot3, SwordSkillId.LeapSlam, "SLAM");
-            RefreshEnchantSlot();
+            RefreshSingleSkillSlot();
+            RefreshEnchantPills();
         }
 
-        private void RefreshSkillSlot(SlotUI slot, SwordSkillId id, string label)
+        private void RefreshSingleSkillSlot()
         {
-            if (slot.bg == null) return;
+            SwordSkillId equipped = swordSkills != null ? swordSkills.EquippedSkill : SwordSkillId.None;
 
-            if (swordSkills == null)
+            if (equipped == SwordSkillId.None)
             {
-                slot.bg.color = LockedBg;
-                slot.fill.fillAmount = 0f;
-                slot.statusText.text = "--";
-                slot.statusText.color = MutedGray;
+                _skillSlot.bg.color = EmptyBg;
+                _skillSlot.outline.effectColor = new Color(MutedGray.r, MutedGray.g, MutedGray.b, 0.35f);
+                ApplyBarFill(_skillSlot.fill, 0f);
+                _skillSlot.keyText.text = "KEY [1]";
+                _skillSlot.keyText.color = MutedGray;
+                _skillSlot.titleText.text = "NO SKILL";
+                _skillSlot.titleText.color = MutedGray;
+                _skillSlot.statusText.text = "BUY AT SHOP";
+                _skillSlot.statusText.color = MutedGray;
                 return;
             }
 
-            bool unlocked = swordSkills.IsSkillUnlocked(id);
-            slot.bg.gameObject.SetActive(unlocked || showEvenWhenLocked);
-            if (!unlocked)
+            string label = equipped switch
             {
-                slot.bg.color = LockedBg;
-                slot.fill.fillAmount = 0f;
-                slot.titleText.text = label;
-                slot.titleText.color = MutedGray;
-                slot.statusText.text = "LOCKED";
-                slot.statusText.color = MutedGray;
-                return;
-            }
+                SwordSkillId.DashThrust => "DASH THRUST",
+                SwordSkillId.WhirlwindSpin => "WHIRLWIND",
+                SwordSkillId.LeapSlam => "LEAP SLAM",
+                _ => "SKILL"
+            };
 
-            float rem = swordSkills.GetCooldownRemaining(id);
-            float max = Mathf.Max(0.01f, swordSkills.GetCooldown(id));
-            slot.bg.color = BgDark;
-            slot.titleText.text = label;
-            slot.titleText.color = Color.white;
+            float rem = swordSkills.GetCooldownRemaining(equipped);
+            float max = Mathf.Max(0.01f, swordSkills.GetCooldown(equipped));
+
+            _skillSlot.bg.color = BgDark;
+            _skillSlot.keyText.text = "KEY [1]";
+            _skillSlot.keyText.color = NeonGreen;
+            _skillSlot.titleText.text = label;
+            _skillSlot.titleText.color = Color.white;
 
             if (rem <= 0.01f)
             {
-                slot.fill.fillAmount = 1f;
-                slot.fill.color = new Color(NeonGreen.r, NeonGreen.g, NeonGreen.b, 0.35f);
-                slot.statusText.text = "READY";
-                slot.statusText.color = NeonGreen;
+                _skillSlot.outline.effectColor = NeonGreen;
+                ApplyBarFill(_skillSlot.fill, 1f);
+                _skillSlot.fill.color = new Color(NeonGreen.r, NeonGreen.g, NeonGreen.b, 0.28f);
+                _skillSlot.statusText.text = "READY";
+                _skillSlot.statusText.color = NeonGreen;
             }
             else
             {
-                slot.fill.fillAmount = Mathf.Clamp01(1f - (rem / max));
-                slot.fill.color = new Color(1f, 0.72f, 0f, 0.30f);
-                slot.statusText.text = $"{rem:0.0}s";
-                slot.statusText.color = new Color(1f, 0.85f, 0.35f, 1f);
+                _skillSlot.outline.effectColor = new Color(Amber.r, Amber.g, Amber.b, 0.75f);
+                ApplyBarFill(_skillSlot.fill, Mathf.Clamp01(1f - (rem / max)));
+                _skillSlot.fill.color = new Color(Amber.r, Amber.g, Amber.b, 0.22f);
+                _skillSlot.statusText.text = $"{rem:0.0}s";
+                _skillSlot.statusText.color = Amber;
             }
         }
 
-        private void RefreshEnchantSlot()
+        private void RefreshEnchantPills()
         {
-            if (_enchantSlot.bg == null) return;
+            IReadOnlyList<SwordEnchantType> list = enchantSystem != null ? enchantSystem.EquippedEnchants : null;
+            int count = list != null ? list.Count : 0;
 
-            if (enchantSystem == null || enchantSystem.ActiveEnchant == SwordEnchantType.None)
+            for (int i = 0; i < _enchantSlots.Length; i++)
             {
-                _enchantSlot.bg.color = LockedBg;
-                _enchantSlot.fill.fillAmount = 0f;
-                _enchantSlot.keyText.text = "E";
-                _enchantSlot.titleText.text = "NO ENCHANT";
-                _enchantSlot.titleText.color = MutedGray;
-                _enchantSlot.statusText.text = "SHOP";
-                _enchantSlot.statusText.color = MutedGray;
+                SlotUI slot = _enchantSlots[i];
+                if (i >= count)
+                {
+                    // Compact sleek empty placeholder pill
+                    slot.bg.color = EmptyBg;
+                    slot.outline.effectColor = new Color(MutedGray.r, MutedGray.g, MutedGray.b, 0.22f);
+                    ApplyBarFill(slot.fill, 0f);
+                    slot.keyText.text = $"ENCHANT {i + 1}";
+                    slot.keyText.color = new Color(MutedGray.r, MutedGray.g, MutedGray.b, 0.65f);
+                    slot.titleText.text = "EMPTY";
+                    slot.titleText.color = new Color(MutedGray.r, MutedGray.g, MutedGray.b, 0.55f);
+                    slot.statusText.text = "---";
+                    slot.statusText.color = new Color(MutedGray.r, MutedGray.g, MutedGray.b, 0.45f);
+                    continue;
+                }
+
+                SwordEnchantType enchant = list[i];
+                Color tint = SwordEnchantSystem.GetEnchantColor(enchant);
+                float rem = enchantSystem.GetEnchantCooldownRemaining(enchant);
+                float max = Mathf.Max(0.01f, enchantSystem.GetCooldownForEnchant(enchant));
+
+                slot.bg.color = BgDark;
+                slot.outline.effectColor = new Color(tint.r, tint.g, tint.b, rem <= 0.01f ? 0.90f : 0.40f);
+                slot.keyText.text = "ON-HIT";
+                slot.keyText.color = tint;
+                slot.titleText.text = FormatEnchantShortName(enchant);
+                slot.titleText.color = Color.white;
+
+                if (rem <= 0.01f)
+                {
+                    ApplyBarFill(slot.fill, 1f);
+                    slot.fill.color = new Color(tint.r, tint.g, tint.b, 0.26f);
+                    slot.statusText.text = "READY";
+                    slot.statusText.color = tint;
+                }
+                else
+                {
+                    ApplyBarFill(slot.fill, Mathf.Clamp01(1f - (rem / max)));
+                    slot.fill.color = new Color(tint.r, tint.g, tint.b, 0.16f);
+                    slot.statusText.text = $"{rem:0.0}s";
+                    slot.statusText.color = Color.white;
+                }
+            }
+        }
+
+        private static void ApplyBarFill(Image fillImage, float ratio)
+        {
+            if (fillImage == null)
+            {
                 return;
             }
 
-            SwordEnchantType enchant = enchantSystem.ActiveEnchant;
-            Color tint = SwordEnchantSystem.GetEnchantColor(enchant);
-            float rem = enchantSystem.CooldownRemaining;
-            float max = Mathf.Max(0.01f, enchantSystem.CooldownMax);
-
-            _enchantSlot.bg.color = BgDark;
-            _enchantSlot.keyText.text = "ON-HIT";
-            _enchantSlot.keyText.color = tint;
-            _enchantSlot.titleText.text = enchant.ToString().ToUpperInvariant();
-            _enchantSlot.titleText.color = tint;
-
-            if (rem <= 0.01f)
+            float clamped = Mathf.Clamp01(ratio);
+            if (fillImage.type == Image.Type.Filled && fillImage.sprite != null)
             {
-                _enchantSlot.fill.fillAmount = 1f;
-                _enchantSlot.fill.color = new Color(tint.r, tint.g, tint.b, 0.35f);
-                _enchantSlot.statusText.text = "READY";
-                _enchantSlot.statusText.color = tint;
+                fillImage.fillAmount = clamped;
+                return;
             }
-            else
+
+            RectTransform rt = fillImage.rectTransform;
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = new Vector2(clamped, 1f);
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+        }
+
+        private static string FormatEnchantShortName(SwordEnchantType type)
+        {
+            return type switch
             {
-                _enchantSlot.fill.fillAmount = Mathf.Clamp01(1f - (rem / max));
-                _enchantSlot.fill.color = new Color(tint.r, tint.g, tint.b, 0.22f);
-                _enchantSlot.statusText.text = $"{rem:0.0}s";
-                _enchantSlot.statusText.color = Color.white;
-            }
+                SwordEnchantType.GuardBreaker => "BREAK",
+                SwordEnchantType.Lightning => "BOLT",
+                SwordEnchantType.Lifesteal => "LEECH",
+                _ => type.ToString().ToUpperInvariant()
+            };
         }
 
         private void TryFindLocalPlayer()
@@ -176,51 +272,72 @@ namespace MonsterKnight.UI
         {
             GameObject canvasGo = new GameObject("SkillCooldownHud_Canvas");
             canvasGo.transform.SetParent(transform, false);
-            _canvas = canvasGo.AddComponent<Canvas>();
-            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            _canvas.sortingOrder = 25;
+            Canvas canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 25;
 
             CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
 
-            GameObject bar = new GameObject("SkillBar");
+            // Main horizontal bar anchored bottom-center with strict LayoutElements (ZERO overlap!)
+            GameObject bar = new GameObject("SkillAndEnchantsBar");
+            _barRoot = bar;
             bar.transform.SetParent(canvasGo.transform, false);
             RectTransform barRect = bar.AddComponent<RectTransform>();
             barRect.anchorMin = new Vector2(0.5f, 0f);
             barRect.anchorMax = new Vector2(0.5f, 0f);
             barRect.pivot = new Vector2(0.5f, 0f);
             barRect.anchoredPosition = bottomOffset;
-            barRect.sizeDelta = new Vector2(580f, 78f);
+            barRect.sizeDelta = new Vector2(720f, 90f);
 
             HorizontalLayoutGroup hlg = bar.AddComponent<HorizontalLayoutGroup>();
-            hlg.spacing = 12f;
-            hlg.childAlignment = TextAnchor.MiddleCenter;
+            hlg.spacing = 14f;
+            hlg.childAlignment = TextAnchor.LowerCenter;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
             hlg.childForceExpandWidth = false;
             hlg.childForceExpandHeight = false;
 
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            _slot1 = CreateSlot(bar.transform, "1", "THRUST", 122f, font);
-            _slot2 = CreateSlot(bar.transform, "2", "SPIN", 122f, font);
-            _slot3 = CreateSlot(bar.transform, "3", "SLAM", 122f, font);
-            _enchantSlot = CreateSlot(bar.transform, "ON-HIT", "NO ENCHANT", 164f, font);
+
+            // 1. Single prominent Active Skill box (224 x 84)
+            _skillSlot = CreateSlot(bar.transform, "ActiveSkill", 224f, 84f, font, 13, 18, 15);
+
+            // 2. Crisp visual gap between Skill and the 3 Enchant pills
+            GameObject spacer = new GameObject("Spacer");
+            spacer.transform.SetParent(bar.transform, false);
+            LayoutElement spLe = spacer.AddComponent<LayoutElement>();
+            spLe.preferredWidth = 14f;
+            spLe.preferredHeight = 10f;
+
+            // 3. Up to 3 compact Enchant pills (126 x 68 each)
+            for (int i = 0; i < _enchantSlots.Length; i++)
+            {
+                _enchantSlots[i] = CreateSlot(bar.transform, $"Enchant_{i + 1}", 126f, 68f, font, 10, 15, 13);
+            }
         }
 
-        private static SlotUI CreateSlot(Transform parent, string key, string title, float width, Font font)
+        private static SlotUI CreateSlot(Transform parent, string name, float width, float height, Font font, int keySize, int titleSize, int statusSize)
         {
-            GameObject go = new GameObject($"Slot_{title}");
+            GameObject go = new GameObject(name);
             go.transform.SetParent(parent, false);
-            RectTransform rt = go.AddComponent<RectTransform>();
-            rt.sizeDelta = new Vector2(width, 72f);
+
+            LayoutElement le = go.AddComponent<LayoutElement>();
+            le.preferredWidth = width;
+            le.preferredHeight = height;
+            le.minWidth = width;
+            le.minHeight = height;
 
             Image bg = go.AddComponent<Image>();
             bg.color = BgDark;
 
             Outline outline = go.AddComponent<Outline>();
-            outline.effectColor = new Color(NeonGreen.r, NeonGreen.g, NeonGreen.b, 0.55f);
+            outline.effectColor = new Color(NeonGreen.r, NeonGreen.g, NeonGreen.b, 0.65f);
             outline.effectDistance = new Vector2(1.5f, -1.5f);
 
+            // Progress fill overlay
             GameObject fillGo = new GameObject("CooldownFill");
             fillGo.transform.SetParent(go.transform, false);
             RectTransform frt = fillGo.AddComponent<RectTransform>();
@@ -229,35 +346,56 @@ namespace MonsterKnight.UI
             frt.offsetMin = Vector2.zero;
             frt.offsetMax = Vector2.zero;
             Image fill = fillGo.AddComponent<Image>();
-            fill.type = Image.Type.Filled;
-            fill.fillMethod = Image.FillMethod.Horizontal;
-            fill.color = new Color(NeonGreen.r, NeonGreen.g, NeonGreen.b, 0.3f);
+            // Use anchor-based horizontal scaling (works cleanly with null sprite in Unity uGUI!)
+            fill.type = Image.Type.Simple;
+            fill.color = new Color(NeonGreen.r, NeonGreen.g, NeonGreen.b, 0.25f);
+            fill.raycastTarget = false;
 
-            Text keyText = CreateText(go.transform, "Key", key, 13, font, new Vector2(0f, 18f), new Vector2(width - 10f, 20f), NeonGreen, TextAnchor.MiddleCenter);
-            Text titleText = CreateText(go.transform, "Title", title, 14, font, new Vector2(0f, 0f), new Vector2(width - 10f, 22f), Color.white, TextAnchor.MiddleCenter);
-            Text statusText = CreateText(go.transform, "Status", "READY", 13, font, new Vector2(0f, -19f), new Vector2(width - 10f, 20f), NeonGreen, TextAnchor.MiddleCenter);
+            // Strict non-overlapping normalized vertical bands:
+            // Top band (0.68..0.95) -> Key tag
+            // Mid band (0.34..0.70) -> Title
+            // Bot band (0.06..0.35) -> Status / Cooldown timer
+            Text keyText = CreateBandText(go.transform, "Key", "", keySize, font, 0.68f, 0.95f, NeonGreen);
+            Text titleText = CreateBandText(go.transform, "Title", "", titleSize, font, 0.34f, 0.70f, Color.white);
+            Text statusText = CreateBandText(go.transform, "Status", "", statusSize, font, 0.06f, 0.35f, NeonGreen);
 
-            return new SlotUI { bg = bg, fill = fill, keyText = keyText, titleText = titleText, statusText = statusText };
+            return new SlotUI
+            {
+                root = go,
+                bg = bg,
+                fill = fill,
+                outline = outline,
+                keyText = keyText,
+                titleText = titleText,
+                statusText = statusText
+            };
         }
 
-        private static Text CreateText(Transform parent, string name, string text, int size, Font font, Vector2 pos, Vector2 box, Color color, TextAnchor align)
+        private static Text CreateBandText(Transform parent, string name, string text, int fontSize, Font font, float yMin, float yMax, Color color)
         {
             GameObject go = new GameObject(name);
             go.transform.SetParent(parent, false);
             RectTransform rt = go.AddComponent<RectTransform>();
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = box;
+            rt.anchorMin = new Vector2(0.05f, yMin);
+            rt.anchorMax = new Vector2(0.95f, yMax);
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+
             Text t = go.AddComponent<Text>();
             t.text = text;
             t.font = font;
-            t.fontSize = size;
+            t.fontSize = fontSize;
             t.fontStyle = FontStyle.Bold;
             t.color = color;
-            t.alignment = align;
+            t.alignment = TextAnchor.MiddleCenter;
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = 9;
+            t.resizeTextMaxSize = fontSize;
             t.raycastTarget = false;
+
             Shadow sh = go.AddComponent<Shadow>();
             sh.effectColor = new Color(0f, 0f, 0f, 0.85f);
-            sh.effectDistance = new Vector2(1.2f, -1.2f);
+            sh.effectDistance = new Vector2(1.1f, -1.1f);
             return t;
         }
     }

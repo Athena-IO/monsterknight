@@ -1,4 +1,5 @@
 using System;
+using MonsterKnight.Combat;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -29,6 +30,8 @@ namespace MonsterKnight.Player
         [SerializeField] private float inputBufferDuration = 0.1f;
 
         private CharacterController _controller;
+        private PlayerSwordSkills _swordSkills;
+        private HealthComponent _healthComponent;
         private Vector3 _dashDirection;
         private float _dashTimer;
         private float _cooldownTimer;
@@ -48,6 +51,8 @@ namespace MonsterKnight.Player
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
+            _swordSkills = GetComponent<PlayerSwordSkills>();
+            _healthComponent = GetComponent<HealthComponent>();
             if (runtimeStats == null)
             {
                 runtimeStats = GetComponent<RuntimePlayerStats>();
@@ -130,7 +135,9 @@ namespace MonsterKnight.Player
 
         private bool CanDash()
         {
-            return HasStats && (cursorController == null || cursorController.IsGameplayInputActive);
+            bool isCastingSkill = _swordSkills != null && _swordSkills.IsSkillActive;
+            bool isDead = _healthComponent != null && !_healthComponent.IsAlive;
+            return HasStats && !isCastingSkill && !isDead && (cursorController == null || cursorController.IsGameplayInputActive);
         }
 
         private void StartDash()

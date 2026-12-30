@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using MonsterKnight.Core;
 using MonsterKnight.Network;
 using MonsterKnight.Player;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -58,6 +59,8 @@ namespace MonsterKnight.Combat
         [SerializeField] private float cd3View;
 
         private CharacterController _controller;
+        private NetworkObject _networkObject;
+        private HealthComponent _healthComponent;
         private Coroutine _activeRoutine;
         private SwordSkillId _activeSkill = SwordSkillId.None;
         private float _cd1;
@@ -67,7 +70,21 @@ namespace MonsterKnight.Combat
         private Quaternion _fpSwordRestRot;
         private bool _hasFpSwordRest;
         private static Material _sharedRingMat;
+        private static int _activeInstanceCount;
         private readonly HashSet<Transform> _hitSet = new HashSet<Transform>();
+        private readonly List<GameObject> _activeRings = new List<GameObject>();
+        private readonly List<Coroutine> _ringRoutines = new List<Coroutine>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticResources()
+        {
+            _activeInstanceCount = 0;
+            if (_sharedRingMat != null)
+            {
+                DestroyImmediate(_sharedRingMat);
+                _sharedRingMat = null;
+            }
+        }
 
         public SwordSkillId ActiveSkill => _activeSkill;
         public bool IsSkillActive => _activeSkill != SwordSkillId.None;
@@ -86,9 +103,22 @@ namespace MonsterKnight.Combat
 
         private void Awake()
         {
+            _activeInstanceCount++;
             _controller = GetComponent<CharacterController>();
+            _networkObject = GetComponent<NetworkObject>();
             ResolveReferences();
             CacheFpSwordRest();
+        }
+
+        private void OnDestroy()
+        {
+            CleanupActiveRings();
+            _activeInstanceCount = Mathf.Max(0, _activeInstanceCount - 1);
+            if (_activeInstanceCount == 0 && _sharedRingMat != null)
+            {
+                Destroy(_sharedRingMat);
+                _sharedRingMat = null;
+            }
         }
 
         private void OnEnable()
@@ -128,6 +158,7 @@ namespace MonsterKnight.Combat
             }
 
             CancelActiveSkill();
+            CleanupActiveRings();
         }
 
         private void Update()
@@ -165,6 +196,17 @@ namespace MonsterKnight.Combat
             };
         }
 
+        public SwordSkillId EquippedSkill
+        {
+            get
+            {
+                if (thrustUnlocked) return SwordSkillId.DashThrust;
+                if (spinUnlocked) return SwordSkillId.WhirlwindSpin;
+                if (leapUnlocked) return SwordSkillId.LeapSlam;
+                return SwordSkillId.None;
+            }
+        }
+
         public bool IsSkillUnlocked(SwordSkillId id)
         {
             if (unlockAllForDebug)
@@ -181,46 +223,70 @@ namespace MonsterKnight.Combat
             };
         }
 
+        /// <summary>
+        /// Single-skill rule: equipping a new skill replaces any previously equipped skill!
+        /// </summary>
         public void UnlockSkill(SwordSkillId id)
         {
-            bool changed = false;
-            switch (id)
+            if (id == SwordSkillId.None)
             {
-                case SwordSkillId.DashThrust:
-                    changed = !thrustUnlocked;
-                    thrustUnlocked = true;
-                    break;
-                case SwordSkillId.WhirlwindSpin:
-                    changed = !spinUnlocked;
-                    spinUnlocked = true;
-                    break;
-                case SwordSkillId.LeapSlam:
-                    changed = !leapUnlocked;
-                    leapUnlocked = true;
-                    break;
+                return;
             }
 
-            if (changed)
+            if (_activeSkill != SwordSkillId.None && _activeSkill != id)
             {
-                OnSkillUnlockChanged?.Invoke(id, true);
+                CancelActiveSkill();
             }
+
+            bool prevThrust = thrustUnlocked;
+            bool prevSpin = spinUnlocked;
+            bool prevLeap = leapUnlocked;
+
+            thrustUnlocked = id == SwordSkillId.DashThrust;
+            spinUnlocked = id == SwordSkillId.WhirlwindSpin;
+            leapUnlocked = id == SwordSkillId.LeapSlam;
+
+            // Reset cooldown when newly equipping/swapping to a different skill.
+            if (id == SwordSkillId.DashThrust && !prevThrust) { _cd1 = 0f; OnCooldownUpdated?.Invoke(id, 0f, GetCooldown(id)); }
+            if (id == SwordSkillId.WhirlwindSpin && !prevSpin) { _cd2 = 0f; OnCooldownUpdated?.Invoke(id, 0f, GetCooldown(id)); }
+            if (id == SwordSkillId.LeapSlam && !prevLeap) { _cd3 = 0f; OnCooldownUpdated?.Invoke(id, 0f, GetCooldown(id)); }
+
+            if (prevThrust != thrustUnlocked) OnSkillUnlockChanged?.Invoke(SwordSkillId.DashThrust, thrustUnlocked);
+            if (prevSpin != spinUnlocked) OnSkillUnlockChanged?.Invoke(SwordSkillId.WhirlwindSpin, spinUnlocked);
+            if (prevLeap != leapUnlocked) OnSkillUnlockChanged?.Invoke(SwordSkillId.LeapSlam, leapUnlocked);
+        }
+
+        /// <summary>
+        /// Resets active casts, cooldowns, and unlocked skills cleanly for full match Rematch.
+        /// </summary>
+        public void ResetForRematch()
+        {
+            ResetAllSkills(lockSkills: true);
         }
 
         public void ResetAllSkills(bool lockSkills = true)
         {
             CancelActiveSkill();
+            CleanupActiveRings();
             _cd1 = 0f;
             _cd2 = 0f;
             _cd3 = 0f;
+            cd1View = 0f;
+            cd2View = 0f;
+            cd3View = 0f;
+            activeSkillView = SwordSkillId.None;
 
             if (lockSkills)
             {
+                bool prevThrust = thrustUnlocked;
+                bool prevSpin = spinUnlocked;
+                bool prevLeap = leapUnlocked;
                 thrustUnlocked = false;
                 spinUnlocked = false;
                 leapUnlocked = false;
-                OnSkillUnlockChanged?.Invoke(SwordSkillId.DashThrust, false);
-                OnSkillUnlockChanged?.Invoke(SwordSkillId.WhirlwindSpin, false);
-                OnSkillUnlockChanged?.Invoke(SwordSkillId.LeapSlam, false);
+                if (prevThrust) OnSkillUnlockChanged?.Invoke(SwordSkillId.DashThrust, false);
+                if (prevSpin) OnSkillUnlockChanged?.Invoke(SwordSkillId.WhirlwindSpin, false);
+                if (prevLeap) OnSkillUnlockChanged?.Invoke(SwordSkillId.LeapSlam, false);
             }
 
             OnCooldownUpdated?.Invoke(SwordSkillId.DashThrust, 0f, GetCooldown(SwordSkillId.DashThrust));
@@ -237,9 +303,10 @@ namespace MonsterKnight.Combat
             }
 
             _activeSkill = SwordSkillId.None;
+            activeSkillView = SwordSkillId.None;
             if (motor != null)
             {
-                motor.SetSpeedMultiplier(1f);
+                motor.ClearSpeedMultiplier(this);
                 motor.SetGravityEnabled(true);
             }
 
@@ -283,7 +350,17 @@ namespace MonsterKnight.Combat
 
         private bool CanUseSkill(SwordSkillId id)
         {
-            if (IsSkillActive || id == SwordSkillId.None || !IsSkillUnlocked(id))
+            if (!isActiveAndEnabled || IsSkillActive || id == SwordSkillId.None || !IsSkillUnlocked(id))
+            {
+                return false;
+            }
+
+            if (_networkObject != null && _networkObject.IsSpawned && !_networkObject.IsOwner)
+            {
+                return false;
+            }
+
+            if (_healthComponent != null && !_healthComponent.IsAlive)
             {
                 return false;
             }
@@ -330,7 +407,8 @@ namespace MonsterKnight.Combat
                 elapsed += dt;
 
                 float step = speed * dt;
-                if (!Physics.Raycast(transform.position + Vector3.up * 0.9f, forward, step + 0.55f, wallLayers, QueryTriggerInteraction.Ignore))
+                if (!HasBlockingWallAhead(transform.position + Vector3.up * 0.9f, forward, step + 0.55f) &&
+                    _controller != null && _controller.enabled)
                 {
                     _controller.Move(forward * step);
                 }
@@ -368,7 +446,7 @@ namespace MonsterKnight.Combat
             SetPose(KnightAnimPose.WhirlwindSpin, duration);
             if (motor != null)
             {
-                motor.SetSpeedMultiplier(moveMult);
+                motor.SetSpeedMultiplier(this, moveMult);
             }
 
             float elapsed = 0f;
@@ -378,8 +456,8 @@ namespace MonsterKnight.Combat
                 float dt = Time.deltaTime;
                 elapsed += dt;
 
-                // Smooth spinning blade sweep visible in first person too
-                if (fpSwordPivot != null && _hasFpSwordRest)
+                // Smooth spinning blade sweep visible in first person too (only when KnightProceduralAnimator doesn't own the rig)
+                if (proceduralAnimator == null && fpSwordPivot != null && _hasFpSwordRest)
                 {
                     float spin = elapsed * 960f;
                     fpSwordPivot.localPosition = _fpSwordRestPos + new Vector3(-0.18f, 0.02f, 0.14f);
@@ -399,7 +477,7 @@ namespace MonsterKnight.Combat
 
             if (motor != null)
             {
-                motor.SetSpeedMultiplier(1f);
+                motor.ClearSpeedMultiplier(this);
             }
 
             RestoreFpSword();
@@ -432,6 +510,7 @@ namespace MonsterKnight.Combat
 
             float elapsed = 0f;
             float prevArcY = 0f;
+            bool hitCeiling = false;
             while (elapsed < airDuration)
             {
                 float dt = Time.deltaTime;
@@ -441,15 +520,31 @@ namespace MonsterKnight.Combat
                 float arcY = 4f * height * u * (1f - u);
                 float deltaY = arcY - prevArcY;
                 prevArcY = arcY;
+                if (hitCeiling && deltaY > 0f)
+                {
+                    deltaY = 0f;
+                }
 
                 Vector3 move = Vector3.up * deltaY;
                 float stepFwd = forwardSpeed * dt;
-                if (!Physics.Raycast(transform.position + Vector3.up * 1.0f, forward, stepFwd + 0.55f, wallLayers, QueryTriggerInteraction.Ignore))
+                if (!HasBlockingWallAhead(transform.position + Vector3.up * 1.0f, forward, stepFwd + 0.55f))
                 {
                     move += forward * stepFwd;
                 }
 
-                _controller.Move(move);
+                if (_controller != null && _controller.enabled)
+                {
+                    CollisionFlags flags = _controller.Move(move);
+                    if ((flags & CollisionFlags.Above) != 0)
+                    {
+                        hitCeiling = true;
+                    }
+                    if (u > 0.5f && (flags & CollisionFlags.Below) != 0)
+                    {
+                        break;
+                    }
+                }
+
                 yield return null;
             }
 
@@ -505,7 +600,7 @@ namespace MonsterKnight.Combat
                 }
 
                 IDamageable damageable = col.GetComponentInParent<IDamageable>();
-                if (damageable == null)
+                if (damageable == null || !damageable.IsAlive)
                 {
                     continue;
                 }
@@ -543,21 +638,79 @@ namespace MonsterKnight.Combat
             }
             dir.Normalize();
 
-            if (!Physics.Raycast(target.position + Vector3.up * 0.6f, dir, distance + 0.55f, wallLayers, QueryTriggerInteraction.Ignore))
+            const float clearance = 0.55f;
+            float castLen = distance + clearance;
+            RaycastHit[] hits = Physics.RaycastAll(target.position + Vector3.up * 0.6f, dir, castLen, wallLayers, QueryTriggerInteraction.Ignore);
+            float closest = castLen;
+            for (int i = 0; i < hits.Length; i++)
             {
-                target.position += dir * distance;
+                Transform ht = hits[i].transform;
+                if (ht == null || ht.root == target.root || ht.root == transform.root)
+                {
+                    continue;
+                }
+
+                if (hits[i].distance < closest)
+                {
+                    closest = hits[i].distance;
+                }
             }
+
+            float safeDist = Mathf.Clamp(closest - clearance, 0f, distance);
+            if (safeDist <= 0.01f)
+            {
+                return;
+            }
+
+            CharacterController cc = target.GetComponent<CharacterController>();
+            if (cc != null && cc.enabled)
+            {
+                cc.Move(dir * safeDist);
+            }
+            else
+            {
+                target.position += dir * safeDist;
+            }
+        }
+
+        private bool HasBlockingWallAhead(Vector3 origin, Vector3 direction, float maxDistance)
+        {
+            RaycastHit[] hits = Physics.RaycastAll(origin, direction, maxDistance, wallLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Transform ht = hits[i].transform;
+                if (ht == null || ht.root == transform.root)
+                {
+                    continue;
+                }
+
+                // Ignore targets that take damage (so players can lunge right up to enemies without stopping short)
+                if (ht.GetComponentInParent<IDamageable>() != null)
+                {
+                    continue;
+                }
+
+                return true;
+            }
+
+            return false;
         }
 
         private void SpawnRadialRing(Vector3 origin, float maxRadius, Color startColor, float duration)
         {
-            StartCoroutine(ShockwaveRingRoutine(origin, maxRadius, startColor, duration));
+            Coroutine co = null;
+            co = StartCoroutine(ShockwaveRingRoutine(origin, maxRadius, startColor, duration, () =>
+            {
+                if (co != null) _ringRoutines.Remove(co);
+            }));
+            _ringRoutines.Add(co);
         }
 
-        private static IEnumerator ShockwaveRingRoutine(Vector3 origin, float maxRadius, Color startColor, float duration)
+        private IEnumerator ShockwaveRingRoutine(Vector3 origin, float maxRadius, Color startColor, float duration, Action onComplete)
         {
             GameObject ring = new GameObject("Skill_ShockwaveRing");
             ring.transform.position = origin;
+            _activeRings.Add(ring);
 
             LineRenderer line = ring.AddComponent<LineRenderer>();
             line.useWorldSpace = false;
@@ -565,13 +718,18 @@ namespace MonsterKnight.Combat
             line.positionCount = 36;
             line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             line.receiveShadows = false;
-            line.sharedMaterial = GetSharedRingMaterial();
+            Material sharedMat = GetSharedRingMaterial();
+            if (sharedMat != null)
+            {
+                line.sharedMaterial = sharedMat;
+            }
 
             Color endColor = new Color(startColor.r, startColor.g, startColor.b, 0f);
             float elapsed = 0f;
-            while (elapsed < duration && ring != null)
+            float safeDuration = Mathf.Max(0.05f, duration);
+            while (elapsed < safeDuration && ring != null)
             {
-                float t = Mathf.Clamp01(elapsed / duration);
+                float t = Mathf.Clamp01(elapsed / safeDuration);
                 float r = Mathf.Lerp(0.4f, maxRadius, 1f - Mathf.Pow(1f - t, 3f));
                 float w = Mathf.Lerp(0.20f, 0.02f, t);
                 line.startWidth = w;
@@ -591,8 +749,32 @@ namespace MonsterKnight.Combat
 
             if (ring != null)
             {
+                _activeRings.Remove(ring);
                 Destroy(ring);
             }
+
+            onComplete?.Invoke();
+        }
+
+        private void CleanupActiveRings()
+        {
+            for (int i = 0; i < _ringRoutines.Count; i++)
+            {
+                if (_ringRoutines[i] != null)
+                {
+                    StopCoroutine(_ringRoutines[i]);
+                }
+            }
+            _ringRoutines.Clear();
+
+            for (int i = 0; i < _activeRings.Count; i++)
+            {
+                if (_activeRings[i] != null)
+                {
+                    Destroy(_activeRings[i]);
+                }
+            }
+            _activeRings.Clear();
         }
 
         private static Material GetSharedRingMaterial()
@@ -601,7 +783,11 @@ namespace MonsterKnight.Combat
             {
                 Shader shader = Shader.Find("Sprites/Default");
                 if (shader == null) shader = Shader.Find("Universal Render Pipeline/Unlit");
-                _sharedRingMat = new Material(shader) { name = "Mat_SkillRing_Shared", hideFlags = HideFlags.HideAndDontSave };
+                if (shader == null) shader = Shader.Find("Standard");
+                if (shader != null)
+                {
+                    _sharedRingMat = new Material(shader) { name = "Mat_SkillRing_Shared", hideFlags = HideFlags.HideAndDontSave };
+                }
             }
             return _sharedRingMat;
         }
@@ -618,7 +804,7 @@ namespace MonsterKnight.Combat
 
         private void SetFpSwordOffset(Vector3 posOffset, Quaternion rot)
         {
-            if (fpSwordPivot == null || !_hasFpSwordRest)
+            if (proceduralAnimator != null || fpSwordPivot == null || !_hasFpSwordRest)
             {
                 return;
             }
@@ -629,7 +815,7 @@ namespace MonsterKnight.Combat
 
         private void RestoreFpSword()
         {
-            if (fpSwordPivot == null || !_hasFpSwordRest)
+            if (proceduralAnimator != null || fpSwordPivot == null || !_hasFpSwordRest)
             {
                 return;
             }
@@ -666,12 +852,40 @@ namespace MonsterKnight.Combat
             OnCooldownUpdated?.Invoke(id, timer, maxCd);
         }
 
-        private void HandleSkill1(InputAction.CallbackContext ctx) => TryTriggerSkill(SwordSkillId.DashThrust);
-        private void HandleSkill2(InputAction.CallbackContext ctx) => TryTriggerSkill(SwordSkillId.WhirlwindSpin);
-        private void HandleSkill3(InputAction.CallbackContext ctx) => TryTriggerSkill(SwordSkillId.LeapSlam);
+        // Single-skill rule: Key [1] always casts the player's currently equipped skill!
+        // Keys [2]/[3] are strictly disabled unless unlockAllForDebug is enabled for Editor testing.
+        private void HandleSkill1(InputAction.CallbackContext ctx)
+        {
+            if (_networkObject != null && _networkObject.IsSpawned && !_networkObject.IsOwner)
+            {
+                return;
+            }
+
+            SwordSkillId equipped = EquippedSkill;
+            if (equipped != SwordSkillId.None)
+            {
+                TryTriggerSkill(equipped);
+            }
+            else if (unlockAllForDebug)
+            {
+                TryTriggerSkill(SwordSkillId.DashThrust);
+            }
+        }
+        private void HandleSkill2(InputAction.CallbackContext ctx)
+        {
+            if (_networkObject != null && _networkObject.IsSpawned && !_networkObject.IsOwner) return;
+            if (unlockAllForDebug) TryTriggerSkill(SwordSkillId.WhirlwindSpin);
+        }
+        private void HandleSkill3(InputAction.CallbackContext ctx)
+        {
+            if (_networkObject != null && _networkObject.IsSpawned && !_networkObject.IsOwner) return;
+            if (unlockAllForDebug) TryTriggerSkill(SwordSkillId.LeapSlam);
+        }
 
         private void ResolveReferences()
         {
+            if (_networkObject == null) _networkObject = GetComponent<NetworkObject>();
+            if (_healthComponent == null) _healthComponent = GetComponent<HealthComponent>();
             if (cursorController == null) cursorController = GetComponent<CursorController>();
             if (motor == null) motor = GetComponent<FirstPersonMotor>();
             if (meleeAttack == null) meleeAttack = GetComponent<MeleeAttack>();

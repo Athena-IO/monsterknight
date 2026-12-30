@@ -81,7 +81,12 @@ namespace MonsterKnight.Combat
             _currentKickOffset = Vector3.zero;
             ClearFlash();
 
-            if (shieldPivot != null && _capturedRestPose)
+            if (_proceduralAnimator == null)
+            {
+                _proceduralAnimator = GetComponent<MonsterKnight.Player.KnightProceduralAnimator>();
+            }
+
+            if (_proceduralAnimator == null && shieldPivot != null && _capturedRestPose)
             {
                 shieldPivot.localPosition = _restLocalPosition;
                 shieldPivot.localRotation = _restLocalRotation;

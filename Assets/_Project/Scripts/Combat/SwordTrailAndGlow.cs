@@ -39,6 +39,7 @@ namespace MonsterKnight.Combat
         private float _baseTrailWidth = 0.08f;
         private bool _capturedTrailWidth;
         private bool _isBlocking;
+        private SwordEnchantSystem _enchantSystem;
 
         private void Awake()
         {
@@ -236,6 +237,16 @@ namespace MonsterKnight.Combat
                 {
                     swordRenderers[i].SetPropertyBlock(null);
                 }
+            }
+
+            if (_enchantSystem == null)
+            {
+                _enchantSystem = GetComponent<SwordEnchantSystem>();
+            }
+
+            if (_enchantSystem != null && _enchantSystem.ActiveEnchant != SwordEnchantType.None)
+            {
+                _enchantSystem.ReapplyBladeTint();
             }
         }
 

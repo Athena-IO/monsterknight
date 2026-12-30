@@ -1,4 +1,5 @@
 using System;
+using MonsterKnight.Match;
 using MonsterKnight.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -52,6 +53,7 @@ namespace MonsterKnight.UI
         private bool _isMuted;
         private bool _hasBeenToggledExternally;
         private Func<bool> _canOpenCheck;
+        private readonly UiModalGuard _modalGuard = new UiModalGuard();
 
         /// <summary>Optional guard so Esc doesn't open PauseMenu while on MainMenu or Lobby.</summary>
         public void SetCanOpenCheck(Func<bool> check)
@@ -212,7 +214,7 @@ namespace MonsterKnight.UI
             {
                 Resume();
             }
-            else if (_canOpenCheck == null || _canOpenCheck())
+            else if (!ShopkeeperNpc.WasClosedThisFrame && !_modalGuard.IsAnyModalVisible() && (_canOpenCheck == null || _canOpenCheck()))
             {
                 Show();
             }
@@ -222,6 +224,13 @@ namespace MonsterKnight.UI
         {
             Hide();
             ResolveLocalCursorIfMissing();
+
+            if (_modalGuard.IsAnyModalVisible())
+            {
+                Debug.Log("[PauseMenuUI] Resume clicked (another modal still open, keeping cursor free).", this);
+                OnResumed?.Invoke();
+                return;
+            }
 
             if (cursorController != null)
             {

@@ -147,7 +147,12 @@ namespace MonsterKnight.Combat
             _isBlocking = false;
             _weaponFreezeTimer = 0f;
 
-            if (swordPivot != null)
+            if (_proceduralAnimator == null)
+            {
+                _proceduralAnimator = GetComponent<MonsterKnight.Player.KnightProceduralAnimator>();
+            }
+
+            if (_proceduralAnimator == null && swordPivot != null)
             {
                 swordPivot.localPosition = _restLocalPosition;
                 swordPivot.localRotation = _restLocalRotation;

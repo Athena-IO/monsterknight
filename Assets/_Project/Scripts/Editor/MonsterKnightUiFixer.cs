@@ -177,7 +177,7 @@ namespace MonsterKnight.EditorTools
             EnsureRootPrefab("MusicManager");
             EnsureRootPrefab("UiSfxPlayer");
 
-            // 8. Ensure GameController has MainGameMatchFlowBridge & SkillCooldownHud
+            // 8. Ensure GameController has MainGameMatchFlowBridge & single SkillCooldownHud
             GameObject controllerGo = GameObject.Find("GameController");
             if (controllerGo == null)
             {
@@ -186,7 +186,18 @@ namespace MonsterKnight.EditorTools
             EnsureComponent<MainGameMatchFlowBridge>(controllerGo);
             EnsureComponent<SkillCooldownHud>(controllerGo);
 
-            // 8b. Ensure WaveSpawner exists with Wave_01..03 and Arena_A spawn points!
+            int removedDuplicateSkillHuds = 0;
+            SkillCooldownHud[] allSkillHuds = UnityEngine.Object.FindObjectsByType<SkillCooldownHud>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < allSkillHuds.Length; i++)
+            {
+                if (allSkillHuds[i] != null && allSkillHuds[i].gameObject != controllerGo)
+                {
+                    UnityEngine.Object.DestroyImmediate(allSkillHuds[i]);
+                    removedDuplicateSkillHuds++;
+                }
+            }
+
+            // 8b. Ensure WaveSpawner exists with Wave_01..09 and Arena_A spawn points!
             EnsureWaveSpawner();
 
             // 9. Ensure EventSystem uses InputSystemUIInputModule so every button is clickable!
@@ -208,10 +219,13 @@ namespace MonsterKnight.EditorTools
             EditorSceneManager.SaveScene(activeScene);
             AssetDatabase.SaveAssets();
 
+            LogRemainingManualWarnings();
+
             Debug.Log(
                 $"[MonsterKnightUiFixer] ✅ COMPLETE! Polished {prefabsPolished} prefabs ({prefabTextsFixed} texts), " +
                 $"instantiated {spawnedCount} real UI prefabs inside MainCanvas, disabled {disabledLegacy} legacy NetworkTestUI(s), " +
-                $"fixed {sceneTextsFixed} scene texts, verified InputSystemUIInputModule, set Main_Game.unity as Build Index 0, and SAVED!");
+                $"removed {removedDuplicateSkillHuds} duplicate SkillCooldownHud(s), fixed {sceneTextsFixed} scene texts, " +
+                $"verified InputSystemUIInputModule, set Main_Game.unity as Build Index 0, and SAVED!");
         }
 
         private static void SetPanelRootVisibility(GameObject instance, bool visible)
@@ -306,26 +320,55 @@ namespace MonsterKnight.EditorTools
                 }
             }
 
-            // Find EnemySpawn_01..04 cleanly (handles trailing whitespace on 'EnemySpawns ')
-            List<Transform> spawns = new List<Transform>();
+            // Find Arena_A EnemySpawn_* points strictly (exclude BuildTest_B / Arena_B / blocking walls!)
+            List<Transform> arenaASpawns = new List<Transform>();
+            List<Transform> fallbackSpawns = new List<Transform>();
             Transform[] allTransforms = UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             for (int i = 0; i < allTransforms.Length; i++)
             {
-                string n = allTransforms[i].name.Trim();
-                if (n.StartsWith("EnemySpawn_"))
+                Transform tf = allTransforms[i];
+                string n = tf.name.Trim();
+                if (!n.StartsWith("EnemySpawn_"))
                 {
-                    spawns.Add(allTransforms[i]);
+                    continue;
+                }
+
+                string path = GetHierarchyPath(tf);
+                bool inSafeHub = path.Contains("BuildTest_B");
+                bool inArenaA = path.Contains("Arena_A");
+                bool inBlockingWall = path.ToLowerInvariant().Contains("blocking wall") || path.ToLowerInvariant().Contains("block doors");
+
+                if (inArenaA && !inSafeHub && !inBlockingWall)
+                {
+                    arenaASpawns.Add(tf);
+                }
+                else if (!inSafeHub && !path.Contains("Arena_B"))
+                {
+                    fallbackSpawns.Add(tf);
+                }
+                else if (inSafeHub)
+                {
+                    Debug.LogWarning($"[MonsterKnightUiFixer] Ignored misplaced EnemySpawn inside Safe Shop Hub: '{path}'. Move it to Arena_A!", tf);
                 }
             }
-            spawns.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+
+            List<Transform> chosenSpawns = arenaASpawns.Count > 0 ? arenaASpawns : fallbackSpawns;
+            chosenSpawns.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
 
             SerializedProperty spProp = so.FindProperty("spawnPoints");
-            if (spProp != null && spawns.Count > 0)
+            if (spProp != null)
             {
-                spProp.arraySize = spawns.Count;
-                for (int i = 0; i < spawns.Count; i++)
+                if (chosenSpawns.Count > 0)
                 {
-                    spProp.GetArrayElementAtIndex(i).objectReferenceValue = spawns[i];
+                    spProp.arraySize = chosenSpawns.Count;
+                    for (int i = 0; i < chosenSpawns.Count; i++)
+                    {
+                        spProp.GetArrayElementAtIndex(i).objectReferenceValue = chosenSpawns[i];
+                    }
+                }
+                else
+                {
+                    Debug.LogWarning("[MonsterKnightUiFixer] No clean Arena_A EnemySpawn_* points found! Verify WaveSpawner.spawnPoints manually in Inspector.", spawner);
                 }
             }
 
@@ -338,14 +381,62 @@ namespace MonsterKnight.EditorTools
             SerializedProperty perRoundProp = so.FindProperty("wavesPerRound");
             if (perRoundProp != null) perRoundProp.intValue = 3; // Stop after Wave 3, 6, 9 for Safe Shop + Duel!
 
+            SerializedProperty breakProp = so.FindProperty("interWaveBreakSeconds");
+            if (breakProp != null) breakProp.floatValue = 5f;
+
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(spawner);
         }
 
+        private static string GetHierarchyPath(Transform t)
+        {
+            string path = t.name;
+            Transform cur = t.parent;
+            while (cur != null)
+            {
+                path = cur.name + "/" + path;
+                cur = cur.parent;
+            }
+            return path;
+        }
+
+        private static void LogRemainingManualWarnings()
+        {
+            GameObject p1 = GameObject.Find("ShopSpawn_P1");
+            GameObject p2 = GameObject.Find("ShopSpawn_P2");
+            if (p1 != null && p2 != null && Vector3.Distance(p1.transform.position, p2.transform.position) < 0.5f)
+            {
+                Debug.LogWarning("[MonsterKnightUiFixer] ShopSpawn_P1 and ShopSpawn_P2 are stacked (<0.5m apart)! Separate them manually in BuildTest_B.");
+            }
+
+            if (UnityEngine.Object.FindFirstObjectByType<MonsterKnight.Upgrades.WaveDraftFlowController>(FindObjectsInactive.Include) == null)
+            {
+                Debug.LogWarning("[MonsterKnightUiFixer] Note: WaveDraftFlowController / DraftPanelUI are NOT in Main_Game.unity, so free post-wave stat draft cards are currently inactive.");
+            }
+
+            MusicManager mm = UnityEngine.Object.FindFirstObjectByType<MusicManager>(FindObjectsInactive.Include);
+            if (mm != null && new SerializedObject(mm).FindProperty("musicMixerGroup")?.objectReferenceValue == null)
+            {
+                Debug.LogWarning("[MonsterKnightUiFixer] Note: MusicManager.musicMixerGroup is unassigned. Wire it to MainAudioMixer/Music if you want independent Music slider control.");
+            }
+
+            UiSfxPlayer sfx = UnityEngine.Object.FindFirstObjectByType<UiSfxPlayer>(FindObjectsInactive.Include);
+            if (sfx != null && new SerializedObject(sfx).FindProperty("sfxMixerGroup")?.objectReferenceValue == null)
+            {
+                Debug.LogWarning("[MonsterKnightUiFixer] Note: UiSfxPlayer.sfxMixerGroup is unassigned. Wire it to MainAudioMixer/SFX.");
+            }
+        }
+
         private static void EnsureRootPrefab(string prefabName)
         {
-            if (GameObject.Find(prefabName) != null)
+            GameObject existing = GameObject.Find(prefabName);
+            if (existing != null)
             {
+                if (existing.transform.parent != null)
+                {
+                    existing.transform.SetParent(null, true);
+                    EditorUtility.SetDirty(existing);
+                }
                 return;
             }
 
@@ -355,6 +446,10 @@ namespace MonsterKnight.EditorTools
             {
                 GameObject inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
                 inst.name = prefabName;
+                if (inst.transform.parent != null)
+                {
+                    inst.transform.SetParent(null, true);
+                }
             }
         }
 

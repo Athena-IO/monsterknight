@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using MonsterKnight.Combat;
+using MonsterKnight.Economy;
 using MonsterKnight.Match;
 using MonsterKnight.Player;
 using Unity.Netcode;
@@ -20,6 +21,8 @@ namespace MonsterKnight.Network
         [SerializeField] private PvPTeleportController teleportController;
         [SerializeField] private PvPDuelCountdown duelCountdown;
         [SerializeField] private NetworkDuelEndHandler duelEndHandler;
+        [SerializeField] private BestOfThreeMatchTracker bestOfThree;
+        [SerializeField] private PreDuelSafeHubController safeHubController;
 
         [Header("Settings")]
         [Tooltip("If true, all connected players must request Rematch before resetting.")]
@@ -55,10 +58,12 @@ namespace MonsterKnight.Network
         public override void OnNetworkSpawn()
         {
             ResolveReferences();
+            RematchVotesCount.OnValueChanged -= HandleVotesChanged;
             RematchVotesCount.OnValueChanged += HandleVotesChanged;
 
             if (IsServer && NetworkManager != null)
             {
+                NetworkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
                 NetworkManager.OnClientDisconnectCallback += HandleClientDisconnected;
             }
 
@@ -140,6 +145,16 @@ namespace MonsterKnight.Network
             RematchVotesCount.Value = 0;
             rematchVotesView = 0;
 
+            if (bestOfThree != null)
+            {
+                bestOfThree.ResetMatchScoresServer();
+            }
+
+            if (safeHubController != null)
+            {
+                safeHubController.ResetHubForRematchServer();
+            }
+
             if (duelCountdown != null)
             {
                 duelCountdown.ResetCountdown();
@@ -148,6 +163,19 @@ namespace MonsterKnight.Network
             if (duelEndHandler != null)
             {
                 duelEndHandler.ResetOutcomeState();
+            }
+
+            if (NetworkManager != null)
+            {
+                IReadOnlyList<NetworkClient> clients = NetworkManager.ConnectedClientsList;
+                for (int i = 0; i < clients.Count; i++)
+                {
+                    NetworkObject playerObj = clients[i].PlayerObject;
+                    if (playerObj != null && playerObj.TryGetComponent(out NetworkPlayerStatsSync statsSync))
+                    {
+                        statsSync.ResetAuthoritativeStatsServer();
+                    }
+                }
             }
 
             ResetPlayersForRematchRpc();
@@ -169,6 +197,13 @@ namespace MonsterKnight.Network
             if (NetworkManager == null)
             {
                 return;
+            }
+
+            MonsterKnight.Enemies.WaveSpawner spawner = FindFirstObjectByType<MonsterKnight.Enemies.WaveSpawner>(FindObjectsInactive.Include);
+            if (spawner != null)
+            {
+                spawner.StopInterWaveCountdown();
+                spawner.ResetSequence();
             }
 
             NetworkObject localPlayer = NetworkManager.LocalClient?.PlayerObject;
@@ -204,6 +239,43 @@ namespace MonsterKnight.Network
             if (playerObject.TryGetComponent(out PlayerUpgradeReceiver upgradeReceiver))
             {
                 upgradeReceiver.ClearAppliedCards();
+            }
+
+            if (playerObject.TryGetComponent(out CurrencyWallet wallet))
+            {
+                wallet.ResetWallet();
+            }
+
+            if (playerObject.TryGetComponent(out NetworkSkillSync skillSync))
+            {
+                skillSync.ResetForRematch();
+            }
+            else
+            {
+                if (playerObject.TryGetComponent(out PlayerSwordSkills skills))
+                {
+                    skills.ResetForRematch();
+                }
+
+                if (playerObject.TryGetComponent(out SwordEnchantSystem enchants))
+                {
+                    enchants.ResetForRematch();
+                }
+            }
+
+            if (playerObject.TryGetComponent(out MeleeComboState comboState))
+            {
+                comboState.ResetCombo();
+            }
+
+            if (playerObject.TryGetComponent(out PlayerBlockParry blockParry))
+            {
+                blockParry.CancelBlock();
+            }
+
+            if (playerObject.TryGetComponent(out NetworkPvPCombat pvpCombat))
+            {
+                pvpCombat.ClearLastServerHit();
             }
 
             if (playerObject.TryGetComponent(out HealthComponent health))
@@ -275,6 +347,16 @@ namespace MonsterKnight.Network
             if (duelEndHandler == null)
             {
                 duelEndHandler = GetComponent<NetworkDuelEndHandler>();
+            }
+
+            if (bestOfThree == null)
+            {
+                bestOfThree = GetComponent<BestOfThreeMatchTracker>() ?? FindFirstObjectByType<BestOfThreeMatchTracker>();
+            }
+
+            if (safeHubController == null)
+            {
+                safeHubController = GetComponent<PreDuelSafeHubController>() ?? FindFirstObjectByType<PreDuelSafeHubController>();
             }
         }
 

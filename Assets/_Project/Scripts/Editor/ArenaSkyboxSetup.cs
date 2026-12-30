@@ -95,6 +95,10 @@ namespace MonsterKnight.EditorTools
                 if (clipProp != null) clipProp.objectReferenceValue = clip;
                 so.ApplyModifiedPropertiesWithoutUndo();
             }
+            else
+            {
+                Debug.LogWarning($"[ArenaSkyboxSetup] Rain ambience clip not found at '{rainClipPath}'. Assign manually on RealisticRainWeather.");
+            }
 
             EditorUtility.SetDirty(existing);
             EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -24,11 +25,63 @@ namespace MonsterKnight.Player
         private CharacterController _controller;
         private float _verticalVelocity;
         private float _speedMultiplier = 1f;
+        private readonly Dictionary<object, float> _speedMultiplierSources = new Dictionary<object, float>();
         private bool _gravityEnabled = true;
 
+        /// <summary>
+        /// Backward-compatible single multiplier setter (writes to the default slot).
+        /// Prefer SetSpeedMultiplier(this, mult) / ClearSpeedMultiplier(this) for overlapping effects.
+        /// </summary>
         public void SetSpeedMultiplier(float multiplier)
         {
-            _speedMultiplier = Mathf.Clamp(multiplier, 0.1f, 2.0f);
+            SetSpeedMultiplier(this, multiplier);
+        }
+
+        /// <summary>
+        /// Applies a keyed movement speed multiplier so overlapping effects (e.g., Slow enchant + Whirlwind)
+        /// never clobber or prematurely clear each other. Does NOT affect PlayerDash.
+        /// </summary>
+        public void SetSpeedMultiplier(object source, float multiplier)
+        {
+            if (source == null)
+            {
+                source = this;
+            }
+
+            float clamped = Mathf.Clamp(multiplier, 0.1f, 2.0f);
+            if (Mathf.Approximately(clamped, 1f))
+            {
+                _speedMultiplierSources.Remove(source);
+            }
+            else
+            {
+                _speedMultiplierSources[source] = clamped;
+            }
+
+            RecomputeSpeedMultiplier();
+        }
+
+        public void ClearSpeedMultiplier(object source)
+        {
+            if (source == null)
+            {
+                source = this;
+            }
+
+            if (_speedMultiplierSources.Remove(source))
+            {
+                RecomputeSpeedMultiplier();
+            }
+        }
+
+        private void RecomputeSpeedMultiplier()
+        {
+            float result = 1f;
+            foreach (KeyValuePair<object, float> pair in _speedMultiplierSources)
+            {
+                result = Mathf.Min(result, pair.Value);
+            }
+            _speedMultiplier = Mathf.Clamp(result, 0.1f, 2.0f);
         }
 
         public void SetGravityEnabled(bool isEnabled)
@@ -61,6 +114,8 @@ namespace MonsterKnight.Player
         {
             // Intentionally do NOT disable moveAction: InputActionReference is shared across all
             // spawned knights, so disabling a remote knight would freeze the local player's movement.
+            _gravityEnabled = true;
+            _verticalVelocity = 0f;
         }
 
         private void Update()
@@ -113,6 +168,18 @@ namespace MonsterKnight.Player
         /// </summary>
         public void Teleport(Vector3 position, Quaternion rotation)
         {
+            if (_controller == null)
+            {
+                _controller = GetComponent<CharacterController>();
+            }
+
+            if (_controller == null)
+            {
+                transform.SetPositionAndRotation(position, rotation);
+                _verticalVelocity = 0f;
+                return;
+            }
+
             bool wasEnabled = _controller.enabled;
             _controller.enabled = false;
             transform.SetPositionAndRotation(position, rotation);

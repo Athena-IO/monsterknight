@@ -142,6 +142,7 @@ namespace MonsterKnight.Network
                 return;
             }
 
+            IsBusy = true;
             try
             {
                 ISession sessionToLeave = CurrentSession;
@@ -161,6 +162,10 @@ namespace MonsterKnight.Network
             catch (Exception ex)
             {
                 ReportError($"Leave failed: {ex.Message}");
+            }
+            finally
+            {
+                IsBusy = false;
             }
         }
 

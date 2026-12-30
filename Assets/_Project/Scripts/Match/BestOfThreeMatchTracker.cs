@@ -28,6 +28,10 @@ namespace MonsterKnight.Match
 
         public override void OnNetworkSpawn()
         {
+            Player1Score.OnValueChanged -= NotifyChanged;
+            Player2Score.OnValueChanged -= NotifyChanged;
+            CurrentRound.OnValueChanged -= NotifyChanged;
+
             Player1Score.OnValueChanged += NotifyChanged;
             Player2Score.OnValueChanged += NotifyChanged;
             CurrentRound.OnValueChanged += NotifyChanged;

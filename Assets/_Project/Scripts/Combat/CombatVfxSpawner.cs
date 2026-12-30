@@ -92,7 +92,7 @@ namespace MonsterKnight.Combat
                 return;
             }
 
-            bool isHeavy = meleeAttack != null && meleeAttack.LastSwingWasHeavy;
+            bool isHeavy = pvpCombat != null ? pvpCombat.LastServerHitWasHeavy : (meleeAttack != null && meleeAttack.LastSwingWasHeavy);
             SpawnVfxRpc(isHeavy ? CombatVfxType.HeavyHit : CombatVfxType.LightHit, hitPoint);
         }
 

@@ -37,8 +37,20 @@ namespace MonsterKnight.Player
         [Min(0.2f)] [SerializeField] private float vfxLifetime = 2f;
 
         private static Material _sharedRingMaterial;
+        private static int _activeInstanceCount;
         private GameObject _activeRingObject;
         private Coroutine _ringCoroutine;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticResources()
+        {
+            _activeInstanceCount = 0;
+            if (_sharedRingMaterial != null)
+            {
+                DestroyImmediate(_sharedRingMaterial);
+                _sharedRingMaterial = null;
+            }
+        }
 
         /// <summary>
         /// Assigns the AudioMixerGroup (MainAudioMixer/SFX) at runtime or from tooling.
@@ -51,8 +63,20 @@ namespace MonsterKnight.Player
 
         private void Awake()
         {
+            _activeInstanceCount++;
             ResolveReferences();
             ApplyMixerGroup();
+        }
+
+        private void OnDestroy()
+        {
+            CleanupActiveRing();
+            _activeInstanceCount = Mathf.Max(0, _activeInstanceCount - 1);
+            if (_activeInstanceCount == 0 && _sharedRingMaterial != null)
+            {
+                Destroy(_sharedRingMaterial);
+                _sharedRingMaterial = null;
+            }
         }
 
         private void OnEnable()
@@ -151,7 +175,11 @@ namespace MonsterKnight.Player
             line.endWidth = waveLineWidth;
             line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             line.receiveShadows = false;
-            line.sharedMaterial = GetSharedRingMaterial();
+            Material sharedMat = GetSharedRingMaterial();
+            if (sharedMat != null)
+            {
+                line.sharedMaterial = sharedMat;
+            }
 
             float elapsed = 0f;
             while (elapsed < waveDuration && _activeRingObject != null)
@@ -204,12 +232,19 @@ namespace MonsterKnight.Player
                 {
                     shader = Shader.Find("Universal Render Pipeline/Unlit");
                 }
-
-                _sharedRingMaterial = new Material(shader)
+                if (shader == null)
                 {
-                    name = "Mat_SecondWindRing_Shared",
-                    hideFlags = HideFlags.HideAndDontSave
-                };
+                    shader = Shader.Find("Standard");
+                }
+
+                if (shader != null)
+                {
+                    _sharedRingMaterial = new Material(shader)
+                    {
+                        name = "Mat_SecondWindRing_Shared",
+                        hideFlags = HideFlags.HideAndDontSave
+                    };
+                }
             }
 
             return _sharedRingMaterial;

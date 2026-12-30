@@ -45,6 +45,7 @@ namespace MonsterKnight.UI
 
         private GameObject _beaconRoot;
         private LineRenderer _beaconLine;
+        private Material _beaconMat;
 
         private Coroutine _bannerRoutine;
         private Coroutine _beaconRoutine;
@@ -86,6 +87,12 @@ namespace MonsterKnight.UI
             {
                 Destroy(_beaconRoot);
             }
+
+            if (_beaconMat != null)
+            {
+                Destroy(_beaconMat);
+                _beaconMat = null;
+            }
         }
 
         private void Update()
@@ -120,10 +127,11 @@ namespace MonsterKnight.UI
                 return;
             }
 
+            bool hasHorseman = waveNumber >= 5;
             if (_bannerTitleText != null)
             {
                 _bannerTitleText.text = $"WAVE {waveNumber}";
-                _bannerTitleText.color = waveNumber >= 3 ? EnemyRed : NeonGreen;
+                _bannerTitleText.color = hasHorseman ? EnemyRed : NeonGreen;
             }
 
             if (_bannerSubText != null)
@@ -131,14 +139,15 @@ namespace MonsterKnight.UI
                 _bannerSubText.text = waveNumber switch
                 {
                     1 => "SLAY SKELETONS  •  GRAB GREEN CANS",
-                    2 => "RANGED MAGES INCOMING",
-                    _ => "HORSEMAN BOSS INCOMING"
+                    2 or 3 or 4 => "RANGED MAGES INCOMING",
+                    5 or 6 or 7 => "HORSEMAN BOSS INCOMING",
+                    _ => "DOUBLE HORSEMAN ASSAULT"
                 };
             }
 
             if (_bannerOutline != null)
             {
-                _bannerOutline.effectColor = waveNumber >= 3
+                _bannerOutline.effectColor = hasHorseman
                     ? new Color(EnemyRed.r, EnemyRed.g, EnemyRed.b, 0.85f)
                     : new Color(NeonGreen.r, NeonGreen.g, NeonGreen.b, 0.85f);
             }
@@ -477,7 +486,8 @@ namespace MonsterKnight.UI
             Shader shader = Shader.Find("Sprites/Default");
             if (shader != null)
             {
-                _beaconLine.material = new Material(shader);
+                _beaconMat = new Material(shader) { name = "Mat_WaveSpawnBeacon_Runtime" };
+                _beaconLine.sharedMaterial = _beaconMat;
             }
 
             UpdateBeaconRingPoints(beaconBaseRadius);

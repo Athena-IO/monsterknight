@@ -177,6 +177,35 @@ namespace MonsterKnight.Network
                 }
             }
 
+            if (playerObject.TryGetComponent(out NetworkSkillSync skillSync))
+            {
+                skillSync.ClearCombatStateForNewRound();
+            }
+            else if (playerObject.TryGetComponent(out SwordEnchantSystem enchants))
+            {
+                enchants.ClearIncomingDebuffs();
+            }
+
+            if (playerObject.TryGetComponent(out PlayerSwordSkills skills))
+            {
+                skills.CancelActiveSkill();
+            }
+
+            if (playerObject.TryGetComponent(out PlayerBlockParry blockParry))
+            {
+                blockParry.CancelBlock();
+            }
+
+            if (playerObject.TryGetComponent(out MeleeComboState comboState))
+            {
+                comboState.ResetCombo();
+            }
+
+            if (playerObject.TryGetComponent(out NetworkPvPCombat pvpCombat))
+            {
+                pvpCombat.ClearLastServerHit();
+            }
+
             if (playerObject.TryGetComponent(out HealthComponent health))
             {
                 health.ResetHealth();

@@ -25,12 +25,21 @@ namespace MonsterKnight.Network
         [SerializeField] private bool lastIsDrawView;
 
         /// <summary>
-        /// Fired on Host and all clients when a duel ends: (winnerClientId, isDraw).
+        /// Fired on Host and all clients ONLY when the full match ends (2-0, 2-1, or isolated duel with no Bo3 tracker).
+        /// WinnerScreenUI listens to this so REMATCH cannot be clicked during mid-match round transitions.
         /// </summary>
         public event Action<ulong, bool> OnDuelEnded;
 
+        /// <summary>
+        /// Fired on Host and all clients after EVERY duel round ends (including Round 1->2 and 2->3 transitions):
+        /// (winnerClientId, isDraw, p1Score, p2Score, currentOrNextRound, isMatchOver).
+        /// </summary>
+        public event Action<ulong, bool, int, int, int, bool> OnRoundEnded;
+
         private readonly Dictionary<ulong, HealthComponent> _trackedHealth = new();
         private bool _evaluationPending;
+        private bool _hasEndedThisRound;
+        private BestOfThreeMatchTracker _bestOfThree;
 
         private void Awake()
         {
@@ -68,6 +77,7 @@ namespace MonsterKnight.Network
             }
 
             _evaluationPending = false;
+            _hasEndedThisRound = false;
             UnsubscribeAll();
         }
 
@@ -93,6 +103,7 @@ namespace MonsterKnight.Network
         public void ResetOutcomeState()
         {
             _evaluationPending = false;
+            _hasEndedThisRound = false;
             duelEndedFiredView = false;
             lastWinnerClientIdView = NetworkMatchManager.NoWinnerClientId;
             lastIsDrawView = false;
@@ -218,7 +229,7 @@ namespace MonsterKnight.Network
         private void EvaluateDuelOutcome()
         {
             ResolveMatchManager();
-            if (matchManager == null || matchManager.CurrentPhase.Value != MatchPhase.PvP || NetworkManager == null)
+            if (_hasEndedThisRound || matchManager == null || matchManager.CurrentPhase.Value != MatchPhase.PvP || NetworkManager == null)
             {
                 return;
             }
@@ -270,26 +281,98 @@ namespace MonsterKnight.Network
                 return;
             }
 
-            matchManager.SetMatchResult(winnerClientId, isDraw);
-            NotifyDuelEndedRpc(winnerClientId, isDraw);
+            _hasEndedThisRound = true;
+
+            // Record Best-of-3 score on Server BEFORE notifying clients so both Host and Client
+            // know whether this is a mid-match round transition or the true final MatchOver!
+            bool isMatchOver = true;
+            int p1Score = 0;
+            int p2Score = 0;
+            int roundNum = 1;
+
+            if (_bestOfThree != null && _bestOfThree.IsSpawned)
+            {
+                isMatchOver = _bestOfThree.RecordDuelResultServer(winnerClientId, isDraw);
+                p1Score = _bestOfThree.Player1Score.Value;
+                p2Score = _bestOfThree.Player2Score.Value;
+                roundNum = _bestOfThree.CurrentRound.Value;
+            }
+
+            if (isMatchOver)
+            {
+                matchManager.SetMatchResult(winnerClientId, isDraw);
+            }
+
+            NotifyDuelEndedRpc(winnerClientId, isDraw, p1Score, p2Score, roundNum, isMatchOver);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void NotifyDuelEndedRpc(ulong winnerClientId, bool isDraw)
+        private void NotifyDuelEndedRpc(
+            ulong winnerClientId,
+            bool isDraw,
+            int p1Score,
+            int p2Score,
+            int roundNumber,
+            bool isMatchOver)
         {
+            _hasEndedThisRound = true;
             duelEndedFiredView = true;
             lastWinnerClientIdView = winnerClientId;
             lastIsDrawView = isDraw;
 
+            // Immediately clear active DOTs/Lightning/Slow/skills on local player so nobody dies during transitions.
             if (NetworkManager != null && NetworkManager.LocalClient?.PlayerObject != null)
             {
-                if (NetworkManager.LocalClient.PlayerObject.TryGetComponent(out PlayerUiFocusBridge focusBridge))
+                NetworkObject localObj = NetworkManager.LocalClient.PlayerObject;
+                if (localObj.TryGetComponent(out NetworkSkillSync skillSync))
+                {
+                    skillSync.ClearCombatStateForNewRound();
+                }
+                else if (localObj.TryGetComponent(out SwordEnchantSystem enchants))
+                {
+                    enchants.ClearIncomingDebuffs();
+                }
+
+                if (localObj.TryGetComponent(out PlayerSwordSkills skills))
+                {
+                    skills.CancelActiveSkill();
+                }
+
+                if (localObj.TryGetComponent(out PlayerBlockParry blockParry))
+                {
+                    blockParry.CancelBlock();
+                }
+
+                if (localObj.TryGetComponent(out NetworkPvPCombat pvpCombat))
+                {
+                    pvpCombat.ClearLastServerHit();
+                }
+
+                if (isMatchOver && localObj.TryGetComponent(out PlayerUiFocusBridge focusBridge))
                 {
                     focusBridge.EnterUiMode(disableSecondWind: true);
                 }
             }
 
-            OnDuelEnded?.Invoke(winnerClientId, isDraw);
+            if (IsServer && NetworkManager != null)
+            {
+                IReadOnlyList<NetworkClient> clients = NetworkManager.ConnectedClientsList;
+                for (int i = 0; i < clients.Count; i++)
+                {
+                    NetworkObject pObj = clients[i].PlayerObject;
+                    if (pObj == null) continue;
+                    if (pObj.TryGetComponent(out NetworkSkillSync s)) s.ClearCombatStateForNewRound();
+                    if (pObj.TryGetComponent(out NetworkPvPCombat c)) c.ClearLastServerHit();
+                }
+            }
+
+            OnRoundEnded?.Invoke(winnerClientId, isDraw, p1Score, p2Score, roundNumber, isMatchOver);
+
+            // Only raise OnDuelEnded (which opens WinnerScreenUI + clickable REMATCH) when the full match is over!
+            if (isMatchOver)
+            {
+                OnDuelEnded?.Invoke(winnerClientId, isDraw);
+            }
         }
 
         private void ResolveMatchManager()
@@ -302,6 +385,11 @@ namespace MonsterKnight.Network
             if (matchManager == null)
             {
                 matchManager = NetworkMatchManager.Instance;
+            }
+
+            if (_bestOfThree == null)
+            {
+                _bestOfThree = GetComponent<BestOfThreeMatchTracker>() ?? FindFirstObjectByType<BestOfThreeMatchTracker>();
             }
         }
 

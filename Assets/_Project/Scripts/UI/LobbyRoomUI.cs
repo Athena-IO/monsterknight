@@ -161,8 +161,24 @@ namespace MonsterKnight.UI
 
         public void SetAllowSoloStart(bool allow)
         {
+#if UNITY_EDITOR
             allowSoloStart = allow;
+#else
+            allowSoloStart = false;
+#endif
             UpdatePlayers(_connectedPlayers, _isHost);
+        }
+
+        private bool EffectiveAllowSoloStart
+        {
+            get
+            {
+#if UNITY_EDITOR
+                return allowSoloStart;
+#else
+                return false;
+#endif
+            }
         }
 
         /// <summary>
@@ -172,7 +188,8 @@ namespace MonsterKnight.UI
         {
             _isHost = isHost;
             _connectedPlayers = Mathf.Clamp(connectedCount, 0, 2);
-            int required = allowSoloStart ? 1 : 2;
+            bool soloAllowed = EffectiveAllowSoloStart;
+            int required = soloAllowed ? 1 : 2;
 
             if (player1StatusText != null)
             {
@@ -200,7 +217,7 @@ namespace MonsterKnight.UI
             {
                 startButtonLabel.text = _connectedPlayers >= 2
                     ? "START MATCH"
-                    : (allowSoloStart ? "START SOLO TEST" : "WAITING FOR PLAYER 2");
+                    : (soloAllowed ? "START SOLO TEST" : "WAITING FOR PLAYER 2");
             }
 
             if (footerHintText != null)
@@ -210,7 +227,9 @@ namespace MonsterKnight.UI
                 {
                     footerHintText.text = _connectedPlayers >= 2
                         ? "Both knights are connected! Click START MATCH to begin."
-                        : "Share the Join Code above so Player 2 can join.";
+                        : (soloAllowed
+                            ? "Share the Join Code for 2P, or click START SOLO TEST (Editor only)."
+                            : "Share the Join Code above so Player 2 can join.");
                 }
                 else
                 {
@@ -260,7 +279,7 @@ namespace MonsterKnight.UI
 
         private void HandleStartMatchClicked()
         {
-            int required = allowSoloStart ? 1 : 2;
+            int required = EffectiveAllowSoloStart ? 1 : 2;
             if (!_isHost || _connectedPlayers < required || _startClicked)
             {
                 return;

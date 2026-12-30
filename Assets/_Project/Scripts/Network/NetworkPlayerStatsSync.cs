@@ -25,25 +25,25 @@ namespace MonsterKnight.Network
         [SerializeField] private Vector2 moveSpeedBounds = new Vector2(2f, 16f);
 
         [Header("Debug (Read-Only Server Snapshot)")]
-        [SerializeField] private float authMaxHpView = 100f;
-        [SerializeField] private float authDamageView = 20f;
-        [SerializeField] private float authAttackSpeedView = 1.5f;
+        [SerializeField] private float authMaxHpView = 150f;
+        [SerializeField] private float authDamageView = 18f;
+        [SerializeField] private float authAttackSpeedView = 1.35f;
         [SerializeField] private float authMoveSpeedView = 6f;
 
         public readonly NetworkVariable<float> AuthoritativeMaxHp = new NetworkVariable<float>(
-            100f,
+            150f,
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server
         );
 
         public readonly NetworkVariable<float> AuthoritativeDamage = new NetworkVariable<float>(
-            20f,
+            18f,
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server
         );
 
         public readonly NetworkVariable<float> AuthoritativeAttackSpeed = new NetworkVariable<float>(
-            1.5f,
+            1.35f,
             NetworkVariableReadPermission.Everyone,
             NetworkVariableWritePermission.Server
         );
@@ -196,6 +196,35 @@ namespace MonsterKnight.Network
             }
         }
 
+        /// <summary>
+        /// Server-only: resets authoritative NetworkVariable stats back to base asset values (used on Rematch).
+        /// </summary>
+        public void ResetAuthoritativeStatsServer()
+        {
+            if (!IsServer || !IsSpawned)
+            {
+                return;
+            }
+
+            ResolveReferences();
+            if (runtimeStats == null)
+            {
+                return;
+            }
+
+            runtimeStats.ResetToBase();
+            float clampedMaxHp = Mathf.Clamp(runtimeStats.MaxHp, maxHpBounds.x, maxHpBounds.y);
+            float clampedDamage = Mathf.Clamp(runtimeStats.AttackDamage, damageBounds.x, damageBounds.y);
+            float clampedAttackSpeed = Mathf.Clamp(runtimeStats.AttackSpeed, attackSpeedBounds.x, attackSpeedBounds.y);
+            float clampedMoveSpeed = Mathf.Clamp(runtimeStats.MoveSpeed, moveSpeedBounds.x, moveSpeedBounds.y);
+
+            AuthoritativeMaxHp.Value = clampedMaxHp;
+            AuthoritativeDamage.Value = clampedDamage;
+            AuthoritativeAttackSpeed.Value = clampedAttackSpeed;
+            AuthoritativeMoveSpeed.Value = clampedMoveSpeed;
+            SyncDebugViews();
+        }
+
         private void HandleLocalStatsChanged()
         {
             PushLocalStatsToServer();
@@ -203,7 +232,7 @@ namespace MonsterKnight.Network
 
         private void HandlePhaseChanged(MatchPhase phase)
         {
-            if (IsOwner && phase == MatchPhase.DuelCountdown)
+            if (IsOwner && (phase == MatchPhase.DuelCountdown || phase == MatchPhase.Waves))
             {
                 PushLocalStatsToServer();
             }

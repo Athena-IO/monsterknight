@@ -16,8 +16,10 @@
 | *Impact Sounds* | Combat SFX | Kenney — https://kenney.nl/assets/impact-sounds | **CC0 1.0** (Public Domain) | `Assets/_Project/ThirdParty/Audio/Combat_SFX/` | برخورد، فلز، بلاک/پری و ضربات (`AM-P4-T08`) |
 | *RPG Audio* | Combat & Footstep SFX | Kenney — https://kenney.nl/assets/rpg-audio | **CC0 1.0** (Public Domain) | `Assets/_Project/ThirdParty/Audio/Combat_SFX/` | صدای شمشیر، قدم، تجهیزات و فانتزی (`182` فایل کل در پوشه — `AM-P4-T08`) |
 | *Hit Impact Effects FREE* | Combat VFX | Travis Game Assets — Unity Asset Store | **Unity Asset Store Standard EULA** (Free) | `Assets/Travis Game Assets/` | افکت‌های جرقه/برخورد، Heavy، Block و Parry (`AM-P4-T08`/`T10`) |
-| *MonsterKnight Custom Combat & Footstep SFX* | Combat & Footstep SFX | Internal (تولید صوتی اختصاصی تیم با Python/NumPy) | Internal Jam Asset | `Assets/_Project/Audio/Generated_SFX/` (`24` فایل `.wav`) | شمشیر (بریدن هوا)، سپر (بالا آوردن نرم / کلنگ برخورد)، Parry، Dash، آسیب، قدم و Second Wind (`AM-P4-T11`/`T12`/`T14`) |
-| *(مدل‌ها، فونت‌ها و صداهای فاز ۴ اینجا اضافه می‌شوند)* | — | — | — | — | — |
+| *MonsterKnight Custom Combat, Footstep & Ambient SFX* | Combat, Footstep & Weather SFX | Internal (تولید صوتی اختصاصی تیم با Python/NumPy) | Internal Jam Asset | `Assets/_Project/Audio/Generated_SFX/` (`25` فایل شناخته‌شده `.wav`)* | شمشیر (بریدن هوا)، سپر (بالا آوردن نرم / کلنگ برخورد)، Parry، Dash، آسیب، قدم، Second Wind (`sfx_second_wind_revive.wav` — `AM-P4-T14`) و حلقه باران (`sfx_rain_ambience_loop.wav` — تأییدشده با `.meta` روی دیسک) |
+| *(مدل‌ها، فونت‌ها و صداهای فاز ۴ اینجا اضافه می‌شوند)* | — | — | — | — | *یادداشت ممیزی: ردیف‌های `Soda Can`، `KayKit Skeletons`، `UI_SFX`، `Music` و `ithappy Animals FREE` در چک‌لیست بخش ۳ تأیید شده‌اند ولی از جدول بخش ۱ حذف/گم شده‌اند — پیش از انتشار نهایی با URL و نام سازنده کامل شوند.* |
+
+> *\*یادداشت شمارش دقیق `Generated_SFX`:* تا پیش از اضافه شدن صدای باران، `23` فایل در `AM-P4-T12` + `sfx_second_wind_revive.wav` در `AM-P4-T14` (`24` فایل) ثبت شده بود و وجود `sfx_rain_ambience_loop.wav` نیز مستقیم از روی فایل `.meta` در این بازبینی تأیید شد (`= 25`). چون فهرست‌گیری دایرکتوری شل در این نشست به‌دلیل تایم‌اوت اجازه کاربر انجام نشد، هنگام Feature Freeze یک بار تعداد کل `.wav`ها در پوشه کنترل شود.
 
 ---
 

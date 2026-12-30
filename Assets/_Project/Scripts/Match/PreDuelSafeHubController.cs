@@ -35,6 +35,8 @@ namespace MonsterKnight.Match
 
         private GameObject _bannerObj;
         private Text _timerText;
+        private float _serverTimeRemainingLocal;
+        private float _nextTimerPublishAt;
 
         private void Awake()
         {
@@ -48,10 +50,12 @@ namespace MonsterKnight.Match
             if (matchManager == null) matchManager = GetComponent<NetworkMatchManager>() ?? FindFirstObjectByType<NetworkMatchManager>();
             if (matchManager != null)
             {
+                matchManager.OnPhaseChanged -= HandlePhaseChanged;
                 matchManager.OnPhaseChanged += HandlePhaseChanged;
             }
 
-            SyncedHubActive.OnValueChanged += (_, active) => SetBannerVisible(active);
+            SyncedHubActive.OnValueChanged -= HandleHubActiveChanged;
+            SyncedHubActive.OnValueChanged += HandleHubActiveChanged;
             SetBannerVisible(SyncedHubActive.Value);
         }
 
@@ -61,16 +65,24 @@ namespace MonsterKnight.Match
             {
                 matchManager.OnPhaseChanged -= HandlePhaseChanged;
             }
+
+            SyncedHubActive.OnValueChanged -= HandleHubActiveChanged;
+            SetBannerVisible(false);
+            CloseAllShopkeeperUis();
         }
 
         private void Update()
         {
             if (IsServer && IsSpawned && SyncedHubActive.Value)
             {
-                float next = Mathf.Max(0f, SyncedTimeRemaining.Value - Time.deltaTime);
-                SyncedTimeRemaining.Value = next;
+                _serverTimeRemainingLocal = Mathf.Max(0f, _serverTimeRemainingLocal - Time.deltaTime);
+                if (_serverTimeRemainingLocal <= 0f || Time.unscaledTime >= _nextTimerPublishAt)
+                {
+                    _nextTimerPublishAt = Time.unscaledTime + 0.25f;
+                    SyncedTimeRemaining.Value = _serverTimeRemainingLocal;
+                }
 
-                if (next <= 0f)
+                if (_serverTimeRemainingLocal <= 0f)
                 {
                     EndSafeShopAndStartDuel();
                 }
@@ -83,6 +95,11 @@ namespace MonsterKnight.Match
                 int secs = totalSec % 60;
                 _timerText.text = $"SAFE SHOP • DUEL IN  {mins}:{secs:00}   ([E] MERCHANT)";
             }
+        }
+
+        private void HandleHubActiveChanged(bool previous, bool active)
+        {
+            SetBannerVisible(active);
         }
 
         /// <summary>
@@ -108,12 +125,32 @@ namespace MonsterKnight.Match
                 return;
             }
 
+            _serverTimeRemainingLocal = shopDurationSeconds;
+            _nextTimerPublishAt = Time.unscaledTime + 0.25f;
             SyncedTimeRemaining.Value = shopDurationSeconds;
             SyncedHubActive.Value = true;
+
+            PvPDuelCountdown duelCountdown = GetComponent<PvPDuelCountdown>() ?? FindFirstObjectByType<PvPDuelCountdown>();
+            if (duelCountdown != null)
+            {
+                duelCountdown.ResetCountdown();
+            }
 
             if (matchManager != null && matchManager.CurrentPhase.Value != MatchPhase.Shop)
             {
                 matchManager.SetPhase(MatchPhase.Shop);
+            }
+
+            Vector3 p1Pos = shopSpawnP1 != null ? shopSpawnP1.position : fallbackSpawnP1;
+            Vector3 p2Pos = shopSpawnP2 != null ? shopSpawnP2.position : fallbackSpawnP2;
+            Quaternion p1Rot = shopSpawnP1 != null ? shopSpawnP1.rotation : Quaternion.identity;
+            Quaternion p2Rot = shopSpawnP2 != null ? shopSpawnP2.rotation : Quaternion.identity;
+
+            // Runtime safety against overlapping shop spawn transforms in scene.
+            if ((p1Pos - p2Pos).sqrMagnitude < 0.25f)
+            {
+                p1Pos += new Vector3(-2.0f, 0f, 0f);
+                p2Pos += new Vector3(2.0f, 0f, 0f);
             }
 
             IReadOnlyList<NetworkClient> clients = NetworkManager.ConnectedClientsList;
@@ -121,20 +158,38 @@ namespace MonsterKnight.Match
             {
                 ulong clientId = clients[i].ClientId;
                 bool isHost = clientId == NetworkManager.ServerClientId;
-                Transform sp = isHost ? shopSpawnP1 : shopSpawnP2;
-                Vector3 pos = sp != null ? sp.position : (isHost ? fallbackSpawnP1 : fallbackSpawnP2);
-                Quaternion rot = sp != null ? sp.rotation : Quaternion.identity;
+                Vector3 pos = isHost ? p1Pos : p2Pos;
+                Quaternion rot = isHost ? p1Rot : p2Rot;
 
                 EnterHubPlayerRpc(clientId, pos, rot);
             }
+        }
+
+        /// <summary>
+        /// Server-only: closes Safe Shop Hub cleanly on full Rematch or abort.
+        /// </summary>
+        public void ResetHubForRematchServer()
+        {
+            if (!IsServer || !IsSpawned)
+            {
+                return;
+            }
+
+            _serverTimeRemainingLocal = 0f;
+            SyncedTimeRemaining.Value = 0f;
+            SyncedHubActive.Value = false;
+            ExitHubAllRpc(unlockCombat: true);
         }
 
         private void EndSafeShopAndStartDuel()
         {
             if (!IsServer) return;
 
+            _serverTimeRemainingLocal = 0f;
+            SyncedTimeRemaining.Value = 0f;
             SyncedHubActive.Value = false;
-            ExitHubAllRpc();
+            // Do NOT unlock combat when entering DuelCountdown — PvPDuelCountdown owns locking during 3-2-1!
+            ExitHubAllRpc(unlockCombat: false);
 
             if (matchManager != null)
             {
@@ -152,8 +207,17 @@ namespace MonsterKnight.Match
             }
             else if (nextPhase == MatchPhase.DuelCountdown && SyncedHubActive.Value)
             {
+                _serverTimeRemainingLocal = 0f;
+                SyncedTimeRemaining.Value = 0f;
                 SyncedHubActive.Value = false;
-                ExitHubAllRpc();
+                ExitHubAllRpc(unlockCombat: false);
+            }
+            else if ((nextPhase == MatchPhase.Lobby || nextPhase == MatchPhase.Waves || nextPhase == MatchPhase.MatchOver) && SyncedHubActive.Value)
+            {
+                _serverTimeRemainingLocal = 0f;
+                SyncedTimeRemaining.Value = 0f;
+                SyncedHubActive.Value = false;
+                ExitHubAllRpc(unlockCombat: nextPhase == MatchPhase.Waves);
             }
         }
 
@@ -173,7 +237,7 @@ namespace MonsterKnight.Match
                 progress.SetReadyForPvP(false);
             }
 
-            // Clear any leftover local wave enemies & inter-wave timers so nobody dies inside the Safe Shop!
+            // Clear lingering wave enemies, timers, debuffs, active skills & block so nobody dies inside the Safe Shop!
             MonsterKnight.Enemies.WaveSpawner spawner = FindFirstObjectByType<MonsterKnight.Enemies.WaveSpawner>(FindObjectsInactive.Include);
             if (spawner != null)
             {
@@ -181,26 +245,66 @@ namespace MonsterKnight.Match
                 spawner.ResetSpawner();
             }
 
+            if (localObj.TryGetComponent(out NetworkSkillSync skillSync))
+            {
+                skillSync.ClearCombatStateForNewRound();
+            }
+            else if (localObj.TryGetComponent(out SwordEnchantSystem enchants))
+            {
+                enchants.ClearIncomingDebuffs();
+            }
+
+            if (localObj.TryGetComponent(out NetworkPvPCombat pvpCombat))
+            {
+                pvpCombat.ClearLastServerHit();
+            }
+
+            if (localObj.TryGetComponent(out SecondWindRespawn secondWind))
+            {
+                secondWind.SetWavePhaseActive(false);
+            }
+
+            if (localObj.TryGetComponent(out HealthComponent health))
+            {
+                health.ResetHealth();
+            }
+
             SetLocalCombatEnabled(localObj, false);
+
+            if (localObj.TryGetComponent(out CursorController cursor))
+            {
+                cursor.SetGameplayInputActive(true);
+            }
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void ExitHubAllRpc()
+        private void ExitHubAllRpc(bool unlockCombat)
+        {
+            CloseAllShopkeeperUis();
+
+            GameObject localObj = NetworkManager?.LocalClient?.PlayerObject?.gameObject;
+            if (localObj != null)
+            {
+                // Race guard: never re-enable combat if DuelCountdown has already arrived on this client!
+                bool inCountdown = matchManager != null && matchManager.CurrentPhase.Value == MatchPhase.DuelCountdown;
+                if (unlockCombat && !inCountdown)
+                {
+                    SetLocalCombatEnabled(localObj, true);
+                }
+
+                if (localObj.TryGetComponent(out CursorController cursor))
+                {
+                    cursor.SetGameplayInputActive(true);
+                }
+            }
+        }
+
+        private static void CloseAllShopkeeperUis()
         {
             ShopkeeperNpc[] npcs = FindObjectsByType<ShopkeeperNpc>(FindObjectsSortMode.None);
             for (int i = 0; i < npcs.Length; i++)
             {
                 npcs[i].ForceCloseWithoutRelocking();
-            }
-
-            GameObject localObj = NetworkManager?.LocalClient?.PlayerObject?.gameObject;
-            if (localObj != null)
-            {
-                SetLocalCombatEnabled(localObj, true);
-                if (localObj.TryGetComponent(out CursorController cursor))
-                {
-                    cursor.SetGameplayInputActive(true);
-                }
             }
         }
 

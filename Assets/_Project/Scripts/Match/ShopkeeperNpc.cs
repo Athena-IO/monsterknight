@@ -4,6 +4,7 @@ using MonsterKnight.Combat;
 using MonsterKnight.Economy;
 using MonsterKnight.Network;
 using MonsterKnight.Player;
+using MonsterKnight.UI;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -74,6 +75,20 @@ namespace MonsterKnight.Match
         private Text _balanceText;
         private bool _isOpen;
         private bool _inRange;
+        private MatchPhase _lastObservedPhase = MatchPhase.Lobby;
+        private bool _hasObservedPhase;
+
+        private static readonly HashSet<ShopkeeperNpc> OpenShops = new HashSet<ShopkeeperNpc>();
+        private static int _lastClosedFrame = -1;
+        public static bool IsAnyOpen => OpenShops.Count > 0;
+        public static bool WasClosedThisFrame => _lastClosedFrame == Time.frameCount;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticOpenState()
+        {
+            OpenShops.Clear();
+            _lastClosedFrame = -1;
+        }
 
         public bool IsOpen => _isOpen;
 
@@ -81,6 +96,25 @@ namespace MonsterKnight.Match
         {
             BuildMerchantListUi();
             _panel.SetActive(false);
+            BindMatchManager(FindFirstObjectByType<NetworkMatchManager>());
+        }
+
+        private void OnDisable()
+        {
+            ForceCloseWithoutRelocking();
+            if (_hintRoot != null)
+            {
+                _hintRoot.SetActive(false);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            OpenShops.Remove(this);
+            if (matchManager != null)
+            {
+                matchManager.OnPhaseChanged -= HandleMatchPhaseChanged;
+            }
         }
 
         private void Update()
@@ -92,7 +126,16 @@ namespace MonsterKnight.Match
 
             if (localSkills == null)
             {
+                if (_hintRoot != null && _hintRoot.activeSelf)
+                {
+                    _hintRoot.SetActive(false);
+                }
                 return;
+            }
+
+            if (matchManager == null && NetworkMatchManager.Instance != null)
+            {
+                BindMatchManager(NetworkMatchManager.Instance);
             }
 
             Vector3 toPlayer = localSkills.transform.position - transform.position;
@@ -108,18 +151,28 @@ namespace MonsterKnight.Match
             _inRange = dist <= interactRange;
             if (_hintRoot != null)
             {
-                _hintText.text = $"[E] / CLICK  {npcDisplayName}";
-                _hintRoot.SetActive(_inRange && !_isOpen);
+                bool showHint = _inRange && !_isOpen && (localCursor == null || localCursor.IsGameplayInputActive);
+                if (showHint)
+                {
+                    _hintText.text = $"[E] / CLICK  {npcDisplayName}";
+                }
+                _hintRoot.SetActive(showHint);
             }
 
-            if (_inRange && !_isOpen && TryCheckClickOnMerchant())
+            if (_isOpen && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                CloseShop();
+                return;
+            }
+
+            if (_inRange && !_isOpen && (localCursor == null || localCursor.IsGameplayInputActive) && TryCheckClickOnMerchant())
             {
                 OpenShop();
             }
             else if (_inRange && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
             {
                 if (_isOpen) CloseShop();
-                else OpenShop();
+                else if (localCursor == null || localCursor.IsGameplayInputActive) OpenShop();
             }
             else if (_isOpen && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
             {
@@ -163,8 +216,19 @@ namespace MonsterKnight.Match
         {
             TryBindLocalPlayer();
             _isOpen = true;
-            _panel.SetActive(true);
-            localCursor?.SetGameplayInputActive(false);
+            OpenShops.Add(this);
+            if (_panel != null) _panel.SetActive(true);
+            if (_hintRoot != null) _hintRoot.SetActive(false);
+            if (localCursor != null)
+            {
+                localCursor.SetGameplayInputActive(false);
+            }
+            else
+            {
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
+            UiSfxPlayer.Instance?.PlayClick();
             RefreshListState();
         }
 
@@ -172,14 +236,27 @@ namespace MonsterKnight.Match
         {
             if (!_isOpen) return;
             _isOpen = false;
+            _lastClosedFrame = Time.frameCount;
+            OpenShops.Remove(this);
             if (_panel != null) _panel.SetActive(false);
-            localCursor?.SetGameplayInputActive(true);
+            if (localCursor != null)
+            {
+                localCursor.SetGameplayInputActive(true);
+            }
+            else
+            {
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+            }
+            UiSfxPlayer.Instance?.PlayClick();
         }
 
         public void ForceCloseWithoutRelocking()
         {
             _isOpen = false;
+            OpenShops.Remove(this);
             if (_panel != null) _panel.SetActive(false);
+            if (_hintRoot != null) _hintRoot.SetActive(false);
         }
 
         private void HandleBuyClicked(ShopEntry entry)
@@ -191,15 +268,25 @@ namespace MonsterKnight.Match
 
             if (entry.isSkill)
             {
-                if (localSkills == null || localSkills.IsSkillUnlocked(entry.skillId)) return;
-                if (localWallet != null && !localWallet.TrySpend(entry.cost)) return;
+                if (localSkills == null || localSkills.EquippedSkill == entry.skillId) return;
+                if (localWallet != null && !localWallet.TrySpend(entry.cost))
+                {
+                    UiSfxPlayer.Instance?.PlayErrorBuzz();
+                    return;
+                }
                 localSkills.UnlockSkill(entry.skillId);
+                UiSfxPlayer.Instance?.PlayShopBuy();
             }
             else
             {
-                if (localEnchants == null || localEnchants.ActiveEnchant == entry.enchantType) return;
-                if (localWallet != null && !localWallet.TrySpend(entry.cost)) return;
-                localEnchants.SetActiveEnchant(entry.enchantType);
+                if (localEnchants == null || !localEnchants.CanAddEnchant(entry.enchantType)) return;
+                if (localWallet != null && !localWallet.TrySpend(entry.cost))
+                {
+                    UiSfxPlayer.Instance?.PlayErrorBuzz();
+                    return;
+                }
+                localEnchants.TryAddEnchant(entry.enchantType);
+                UiSfxPlayer.Instance?.PlayShopBuy();
             }
 
             RefreshListState();
@@ -207,6 +294,7 @@ namespace MonsterKnight.Match
 
         private void MarkReadyForDuel()
         {
+            UiSfxPlayer.Instance?.PlayCardPick();
             CloseShop();
             if (localSkills != null && localSkills.TryGetComponent(out PlayerMatchProgress progress))
             {
@@ -221,29 +309,39 @@ namespace MonsterKnight.Match
         private void RefreshListState()
         {
             int cans = localWallet != null ? localWallet.ClassicCans : 0;
+            int enchantCount = localEnchants != null ? localEnchants.EquippedCount : 0;
+            bool enchantsFull = enchantCount >= SwordEnchantSystem.MaxActiveEnchants;
+
             if (_balanceText != null)
             {
-                _balanceText.text = $"CLASSIC CANS: {cans}";
+                _balanceText.text = $"CANS: {cans}  •  ENCH: {enchantCount}/3";
             }
 
             for (int i = 0; i < _rows.Count; i++)
             {
                 EntryRowUI row = _rows[i];
                 bool owned = row.data.isSkill
-                    ? (localSkills != null && localSkills.IsSkillUnlocked(row.data.skillId))
-                    : (localEnchants != null && localEnchants.ActiveEnchant == row.data.enchantType);
+                    ? (localSkills != null && localSkills.EquippedSkill == row.data.skillId)
+                    : (localEnchants != null && localEnchants.HasEnchant(row.data.enchantType));
 
+                bool hasOtherSkill = row.data.isSkill && localSkills != null && localSkills.EquippedSkill != SwordSkillId.None && !owned;
                 bool canAfford = cans >= row.data.cost || localWallet == null;
 
                 if (owned)
                 {
-                    row.buttonText.text = row.data.isSkill ? "OWNED" : "EQUIPPED";
+                    row.buttonText.text = "EQUIPPED";
                     row.buttonBg.color = new Color(0.16f, 0.36f, 0.16f, 1f);
+                    row.buyButton.interactable = false;
+                }
+                else if (!row.data.isSkill && enchantsFull)
+                {
+                    row.buttonText.text = "MAX 3/3";
+                    row.buttonBg.color = new Color(0.22f, 0.22f, 0.24f, 1f);
                     row.buyButton.interactable = false;
                 }
                 else if (canAfford)
                 {
-                    row.buttonText.text = $"BUY ({row.data.cost})";
+                    row.buttonText.text = hasOtherSkill ? $"SWAP ({row.data.cost})" : $"BUY ({row.data.cost})";
                     row.buttonBg.color = new Color(0.14f, 0.56f, 0.08f, 1f);
                     row.buyButton.interactable = true;
                 }
@@ -261,8 +359,8 @@ namespace MonsterKnight.Match
             return new List<ShopEntry>
             {
                 new ShopEntry { isSkill = true, skillId = SwordSkillId.DashThrust, keyTag = "[KEY 1]", title = "Dash Thrust", description = "Dash forward with sword straight ahead. 26 DMG (1.45x) • CD 5s", cost = thrustCost, accentColor = new Color(0.267f, 1f, 0.102f, 1f) },
-                new ShopEntry { isSkill = true, skillId = SwordSkillId.WhirlwindSpin, keyTag = "[KEY 2]", title = "Whirlwind Spin", description = "Raise arms overhead, then spin 360° for 2.6s. 8 DMG/tick AoE • CD 11s", cost = spinCost, accentColor = new Color(0.267f, 1f, 0.102f, 1f) },
-                new ShopEntry { isSkill = true, skillId = SwordSkillId.LeapSlam, keyTag = "[KEY 3]", title = "Leap Slam", description = "Jump forward and slam down in AoE (3.2m) + knockback. 40 DMG • CD 9s", cost = leapCost, accentColor = new Color(1f, 0.722f, 0f, 1f) },
+                new ShopEntry { isSkill = true, skillId = SwordSkillId.WhirlwindSpin, keyTag = "[KEY 1]", title = "Whirlwind Spin", description = "Raise arms overhead, then spin 360° for 2.6s. 8 DMG/tick AoE • CD 11s", cost = spinCost, accentColor = new Color(0.267f, 1f, 0.102f, 1f) },
+                new ShopEntry { isSkill = true, skillId = SwordSkillId.LeapSlam, keyTag = "[KEY 1]", title = "Leap Slam", description = "Jump forward and slam down in AoE (3.2m) + knockback. 40 DMG • CD 9s", cost = leapCost, accentColor = new Color(1f, 0.722f, 0f, 1f) },
 
                 new ShopEntry { isSkill = false, enchantType = SwordEnchantType.Fire, keyTag = "ON-HIT", title = "Fire (Burn)", description = "Ignites target: 2 DMG every 0.5s for 2s (8 DMG total) • CD 6s", cost = fireCost, accentColor = SwordEnchantSystem.GetEnchantColor(SwordEnchantType.Fire) },
                 new ShopEntry { isSkill = false, enchantType = SwordEnchantType.Slow, keyTag = "ON-HIT", title = "Slow (Frost)", description = "Slows walk speed by -35% for 1.0s (Dash still allowed!) • CD 5s", cost = slowCost, accentColor = SwordEnchantSystem.GetEnchantColor(SwordEnchantType.Slow) },
@@ -349,7 +447,7 @@ namespace MonsterKnight.Match
             Outline pillOutline = pill.AddComponent<Outline>();
             pillOutline.effectColor = neon;
             pillOutline.effectDistance = new Vector2(1.5f, -1.5f);
-            _balanceText = MakeText(pill.transform, "CLASSIC CANS: 0", 22, Vector2.zero, new Vector2(320f, 46f), Color.white, font, TextAnchor.MiddleCenter);
+            _balanceText = MakeText(pill.transform, "CANS: 0  •  ENCH: 0/3", 22, Vector2.zero, new Vector2(320f, 46f), Color.white, font, TextAnchor.MiddleCenter);
 
             // Vertical list container with clean section dividers
             GameObject listRoot = new GameObject("ItemsList");
@@ -377,12 +475,12 @@ namespace MonsterKnight.Match
                 if (entry.isSkill && !addedSkillsHeader)
                 {
                     addedSkillsHeader = true;
-                    AddSectionHeader(listRoot.transform, "ACTIVE SWORD SKILLS  •  KEYS 1 / 2 / 3", new Color(1f, 0.84f, 0.30f, 1f), font);
+                    AddSectionHeader(listRoot.transform, "ACTIVE SWORD SKILL  •  MAX 1 (PRESS KEY [1])", new Color(1f, 0.84f, 0.30f, 1f), font);
                 }
                 else if (!entry.isSkill && !addedEnchantsHeader)
                 {
                     addedEnchantsHeader = true;
-                    AddSectionHeader(listRoot.transform, "SWORD ENCHANTS  •  ON-HIT (1 ACTIVE AT A TIME)", new Color(0.70f, 0.44f, 1f, 1f), font);
+                    AddSectionHeader(listRoot.transform, "SWORD ENCHANTS  •  ON-HIT (MAX 3 ACTIVE)", new Color(0.70f, 0.44f, 1f, 1f), font);
                 }
 
                 GameObject rowGo = new GameObject($"Row_{entry.title}");
@@ -428,8 +526,9 @@ namespace MonsterKnight.Match
             }
 
             // Clean spacious footer bar
-            MakeActionButton(card.transform, "CLOSE  [E]", new Vector2(-240f, -382f), new Vector2(290f, 52f), new Color(0.20f, 0.22f, 0.24f, 1f), font, CloseShop);
-            MakeActionButton(card.transform, "READY FOR DUEL", new Vector2(240f, -382f), new Vector2(320f, 52f), new Color(0.14f, 0.62f, 0.08f, 1f), font, MarkReadyForDuel);
+            MakeActionButton(card.transform, "CLOSE  [E]", new Vector2(-340f, -382f), new Vector2(220f, 52f), new Color(0.20f, 0.22f, 0.24f, 1f), font, CloseShop);
+            MakeActionButton(card.transform, "CLEAR ENCHANTS", new Vector2(-40f, -382f), new Vector2(250f, 52f), new Color(0.42f, 0.18f, 0.18f, 1f), font, () => { localEnchants?.ClearAllEnchants(); UiSfxPlayer.Instance?.PlayClick(); RefreshListState(); });
+            MakeActionButton(card.transform, "READY FOR DUEL", new Vector2(300f, -382f), new Vector2(300f, 52f), new Color(0.14f, 0.62f, 0.08f, 1f), font, MarkReadyForDuel);
         }
 
         private static void AddSectionHeader(Transform parent, string title, Color color, Font font)
@@ -456,6 +555,9 @@ namespace MonsterKnight.Match
             t.fontStyle = FontStyle.Bold;
             t.color = color;
             t.alignment = align;
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = Mathf.Max(10, size - 6);
+            t.resizeTextMaxSize = size;
             t.raycastTarget = false;
             Shadow sh = go.AddComponent<Shadow>();
             sh.effectColor = new Color(0f, 0f, 0f, 0.85f);
@@ -495,7 +597,45 @@ namespace MonsterKnight.Match
 
             if (matchManager == null)
             {
-                matchManager = FindFirstObjectByType<NetworkMatchManager>();
+                BindMatchManager(FindFirstObjectByType<NetworkMatchManager>());
+            }
+        }
+
+        private void BindMatchManager(NetworkMatchManager mgr)
+        {
+            if (matchManager == mgr)
+            {
+                return;
+            }
+
+            if (matchManager != null)
+            {
+                matchManager.OnPhaseChanged -= HandleMatchPhaseChanged;
+            }
+
+            matchManager = mgr;
+            if (matchManager != null)
+            {
+                matchManager.OnPhaseChanged += HandleMatchPhaseChanged;
+                if (matchManager.IsSpawned)
+                {
+                    _lastObservedPhase = matchManager.CurrentPhase.Value;
+                    _hasObservedPhase = true;
+                }
+            }
+        }
+
+        private void HandleMatchPhaseChanged(MatchPhase nextPhase)
+        {
+            bool leavingShop = _hasObservedPhase &&
+                               (_lastObservedPhase == MatchPhase.Shop || _lastObservedPhase == MatchPhase.WaitingForOpponent) &&
+                               (nextPhase != MatchPhase.Shop && nextPhase != MatchPhase.WaitingForOpponent);
+            _lastObservedPhase = nextPhase;
+            _hasObservedPhase = true;
+
+            if (_isOpen && (leavingShop || nextPhase == MatchPhase.DuelCountdown || nextPhase == MatchPhase.PvP || nextPhase == MatchPhase.Lobby || nextPhase == MatchPhase.MatchOver))
+            {
+                ForceCloseWithoutRelocking();
             }
         }
     }

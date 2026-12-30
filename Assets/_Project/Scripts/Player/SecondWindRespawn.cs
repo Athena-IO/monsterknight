@@ -46,6 +46,8 @@ namespace MonsterKnight.Player
         [SerializeField] private FirstPersonMotor firstPersonMotor;
         [SerializeField] private PlayerDash playerDash;
         [SerializeField] private MeleeAttack meleeAttack;
+        [SerializeField] private PlayerSwordSkills playerSwordSkills;
+        [SerializeField] private PlayerBlockParry playerBlockParry;
 
         [Header("Optional Spawn Override")]
         [SerializeField] private Transform spawnPoint;
@@ -86,6 +88,16 @@ namespace MonsterKnight.Player
             if (meleeAttack == null)
             {
                 meleeAttack = GetComponent<MeleeAttack>();
+            }
+
+            if (playerSwordSkills == null)
+            {
+                playerSwordSkills = GetComponent<PlayerSwordSkills>();
+            }
+
+            if (playerBlockParry == null)
+            {
+                playerBlockParry = GetComponent<PlayerBlockParry>();
             }
         }
 
@@ -262,6 +274,18 @@ namespace MonsterKnight.Player
             if (meleeAttack != null)
             {
                 meleeAttack.enabled = isEnabled;
+            }
+
+            if (playerSwordSkills != null)
+            {
+                if (!isEnabled) playerSwordSkills.CancelActiveSkill();
+                playerSwordSkills.enabled = isEnabled;
+            }
+
+            if (playerBlockParry != null)
+            {
+                if (!isEnabled) playerBlockParry.CancelBlock();
+                playerBlockParry.enabled = isEnabled;
             }
         }
 

@@ -410,6 +410,12 @@ namespace MonsterKnight.UI
                 _hideFightRoutine = null;
             }
 
+            UiTweenJuice.StopTracked(this, ref _countdownPulseRoutine);
+            if (countdownText != null)
+            {
+                countdownText.transform.localScale = Vector3.one;
+            }
+
             if (_debugSimulateRoutine != null)
             {
                 StopCoroutine(_debugSimulateRoutine);

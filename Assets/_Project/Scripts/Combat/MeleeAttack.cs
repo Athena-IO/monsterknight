@@ -42,6 +42,8 @@ namespace MonsterKnight.Combat
         private float _cooldownTimer;
         private float _bufferTimer;
         private float _staggerTimer;
+        private PlayerSwordSkills _swordSkills;
+        private HealthComponent _healthComponent;
 
         public event Action OnAttackStarted;
         public event Action<IDamageable, Vector3> OnHitTarget;
@@ -54,6 +56,7 @@ namespace MonsterKnight.Combat
 
         public int LastSwingStep { get; private set; }
         public float LastDamageMultiplier { get; private set; } = 1f;
+        public float LastFinalDamage { get; private set; }
         public bool LastSwingWasHeavy { get; private set; }
         public bool IsStaggered => _staggerTimer > 0f;
 
@@ -78,6 +81,16 @@ namespace MonsterKnight.Combat
             {
                 blockParry = GetComponent<PlayerBlockParry>();
             }
+
+            if (_swordSkills == null)
+            {
+                _swordSkills = GetComponent<PlayerSwordSkills>();
+            }
+
+            if (_healthComponent == null)
+            {
+                _healthComponent = GetComponent<HealthComponent>();
+            }
         }
 
         private void OnEnable()
@@ -96,6 +109,8 @@ namespace MonsterKnight.Combat
                 attackAction.action.performed -= HandleAttackPerformed;
                 // Do NOT disable shared attackAction: remote spawned knights share the same asset.
             }
+
+            _bufferTimer = 0f;
         }
 
         private void Update()
@@ -160,8 +175,12 @@ namespace MonsterKnight.Combat
         private bool CanAttack()
         {
             bool isBlocking = blockParry != null && blockParry.IsBlocking;
+            bool isCastingSkill = _swordSkills != null && _swordSkills.IsSkillActive;
+            bool isDead = _healthComponent != null && !_healthComponent.IsAlive;
             return HasStats &&
                    attackOrigin != null &&
+                   !isDead &&
+                   !isCastingSkill &&
                    !IsStaggered &&
                    !isBlocking &&
                    (cursorController == null || cursorController.IsGameplayInputActive);
@@ -185,6 +204,7 @@ namespace MonsterKnight.Combat
             LastSwingWasHeavy = isHeavy;
 
             float finalDamage = CurrentDamage * damageMultiplier;
+            LastFinalDamage = finalDamage;
             OnAttackStarted?.Invoke();
 
             float range = CurrentRange;

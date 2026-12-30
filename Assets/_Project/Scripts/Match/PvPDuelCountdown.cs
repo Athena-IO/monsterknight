@@ -47,6 +47,8 @@ namespace MonsterKnight.Match
         private FirstPersonMotor _cachedMotor;
         private PlayerDash _cachedDash;
         private MeleeAttack _cachedMelee;
+        private PlayerSwordSkills _cachedSkills;
+        private PlayerBlockParry _cachedBlockParry;
         private NetworkObject _cachedLocalPlayer;
 
         private void Awake()
@@ -91,10 +93,20 @@ namespace MonsterKnight.Match
 
         private void Update()
         {
-            // Retry lock cleanly if DuelCountdown began before the local PlayerObject finished spawning.
-            if (IsSpawned && IsCountingDown && !_controlsLocked)
+            // Retry lock cleanly if DuelCountdown began before the local PlayerObject finished spawning
+            // or if another script unexpectedly re-enabled a movement/combat component mid-countdown.
+            if (IsSpawned && IsCountingDown)
             {
-                SetLocalControlsLocked(true);
+                bool anyUnlocked = !_controlsLocked ||
+                                   (_cachedMotor != null && _cachedMotor.enabled) ||
+                                   (_cachedDash != null && _cachedDash.enabled) ||
+                                   (_cachedMelee != null && _cachedMelee.enabled) ||
+                                   (_cachedSkills != null && _cachedSkills.enabled) ||
+                                   (_cachedBlockParry != null && _cachedBlockParry.enabled);
+                if (anyUnlocked)
+                {
+                    SetLocalControlsLocked(true);
+                }
             }
         }
 
@@ -216,6 +228,16 @@ namespace MonsterKnight.Match
                 if (_cachedMotor != null) _cachedMotor.enabled = false;
                 if (_cachedDash != null) _cachedDash.enabled = false;
                 if (_cachedMelee != null) _cachedMelee.enabled = false;
+                if (_cachedSkills != null)
+                {
+                    _cachedSkills.CancelActiveSkill();
+                    _cachedSkills.enabled = false;
+                }
+                if (_cachedBlockParry != null)
+                {
+                    _cachedBlockParry.CancelBlock();
+                    _cachedBlockParry.enabled = false;
+                }
                 // Intentionally keep FirstPersonLook enabled so players can look at their opponent during 3-2-1.
 
                 _controlsLocked = true;
@@ -232,6 +254,8 @@ namespace MonsterKnight.Match
                 if (_cachedMotor != null) _cachedMotor.enabled = true;
                 if (_cachedDash != null) _cachedDash.enabled = true;
                 if (_cachedMelee != null) _cachedMelee.enabled = true;
+                if (_cachedSkills != null) _cachedSkills.enabled = true;
+                if (_cachedBlockParry != null) _cachedBlockParry.enabled = true;
             }
 
             _controlsLocked = false;
@@ -273,6 +297,8 @@ namespace MonsterKnight.Match
                 _cachedMotor = localPlayer.GetComponent<FirstPersonMotor>();
                 _cachedDash = localPlayer.GetComponent<PlayerDash>();
                 _cachedMelee = localPlayer.GetComponent<MeleeAttack>();
+                _cachedSkills = localPlayer.GetComponent<PlayerSwordSkills>();
+                _cachedBlockParry = localPlayer.GetComponent<PlayerBlockParry>();
             }
 
             return true;
@@ -284,6 +310,8 @@ namespace MonsterKnight.Match
             _cachedMotor = null;
             _cachedDash = null;
             _cachedMelee = null;
+            _cachedSkills = null;
+            _cachedBlockParry = null;
         }
 
         private void StopCountdownRoutine()

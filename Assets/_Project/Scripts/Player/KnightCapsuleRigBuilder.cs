@@ -57,7 +57,7 @@ namespace MonsterKnight.Player
         public Transform LeftHandSocket => leftHandSocket;
         public Transform RightHandSocket => rightHandSocket;
         public Renderer BladeRenderer => bladeRenderer;
-        public bool IsBuilt => spinPivot != null && leftArmPivot != null && rightArmPivot != null;
+        public bool IsBuilt => spinPivot != null && bodyPivot != null && leftArmPivot != null && rightArmPivot != null;
 
         private void Awake()
         {

@@ -1,4 +1,5 @@
 using System;
+using MonsterKnight.Match;
 using MonsterKnight.Network;
 using Unity.Netcode;
 using UnityEngine;
@@ -24,6 +25,7 @@ namespace MonsterKnight.UI
         [SerializeField] private GameObject panelRoot;
         [SerializeField] private NetworkDuelEndHandler duelEndHandler;
         [SerializeField] private NetworkRematchController rematchController;
+        [SerializeField] private BestOfThreeMatchTracker bestOfThree;
 
         [Header("UI References")]
         [SerializeField] private Image accentStripeImage;
@@ -55,6 +57,7 @@ namespace MonsterKnight.UI
         public event Action OnMainMenuClicked;
 
         private bool _hasVotedRematch;
+        private bool _rematchAllowed = true;
         private bool _hasBeenToggledExternally;
         private float _shownAtUnscaledTime;
 
@@ -95,7 +98,7 @@ namespace MonsterKnight.UI
 
         private void Update()
         {
-            if (!enableKeyboardRematchShortcut || !IsVisible || _hasVotedRematch)
+            if (!enableKeyboardRematchShortcut || !IsVisible || _hasVotedRematch || !_rematchAllowed)
             {
                 return;
             }
@@ -147,7 +150,30 @@ namespace MonsterKnight.UI
         }
 
         /// <summary>
-        /// Opens the winner screen with the given outcome and makes both Rematch and Main Menu immediately clickable.
+        /// Controls whether the Rematch button and [R]/[Enter] shortcut are available
+        /// (disabled/hidden during Best-of-3 round transitions before a player reaches 2 wins).
+        /// </summary>
+        public void SetRematchAllowed(bool allowed)
+        {
+            _rematchAllowed = allowed;
+            if (rematchButton != null)
+            {
+                rematchButton.gameObject.SetActive(allowed);
+                rematchButton.interactable = allowed && !_hasVotedRematch;
+            }
+
+            if (rematchVoteText != null && !allowed)
+            {
+                rematchVoteText.text = "Next round starting shortly...";
+            }
+            else if (rematchVoteText != null && allowed && !_hasVotedRematch && rematchVoteText.text == "Next round starting shortly...")
+            {
+                rematchVoteText.text = string.Empty;
+            }
+        }
+
+        /// <summary>
+        /// Opens the winner screen with the given outcome and enables/disables Rematch based on Best-of-3 state.
         /// </summary>
         public void ShowResult(ResultType result, string customSubtitle = null)
         {
@@ -162,6 +188,11 @@ namespace MonsterKnight.UI
             ApplyResultVisuals(result, customSubtitle);
             ResetButtonsForFreshOutcome();
 
+            bool isRoundTransition = (!string.IsNullOrEmpty(customSubtitle) &&
+                                      customSubtitle.StartsWith("ROUND OVER", StringComparison.OrdinalIgnoreCase))
+                                     || IsBestOfThreeRoundInProgress();
+            SetRematchAllowed(!isRoundTransition);
+
             switch (result)
             {
                 case ResultType.Victory:
@@ -174,6 +205,22 @@ namespace MonsterKnight.UI
                     UiSfxPlayer.Instance?.PlayDraw();
                     break;
             }
+        }
+
+        private bool IsBestOfThreeRoundInProgress()
+        {
+            if (bestOfThree == null)
+            {
+                bestOfThree = FindFirstObjectByType<BestOfThreeMatchTracker>();
+            }
+
+            if (bestOfThree == null || !bestOfThree.IsSpawned)
+            {
+                return false;
+            }
+
+            return bestOfThree.Player1Score.Value < BestOfThreeMatchTracker.PointsToWinMatch &&
+                   bestOfThree.Player2Score.Value < BestOfThreeMatchTracker.PointsToWinMatch;
         }
 
         public void Hide()
@@ -298,7 +345,7 @@ namespace MonsterKnight.UI
 
         private void HandleRematchClicked()
         {
-            if (_hasVotedRematch)
+            if (_hasVotedRematch || !_rematchAllowed)
             {
                 return;
             }
@@ -338,14 +385,48 @@ namespace MonsterKnight.UI
 
         private void HandleDuelEnded(ulong winnerClientId, bool isDraw)
         {
+            string scoreSubtitle = null;
+            if (bestOfThree == null)
+            {
+                bestOfThree = FindFirstObjectByType<BestOfThreeMatchTracker>();
+            }
+
+            if (bestOfThree != null && bestOfThree.IsSpawned)
+            {
+                string score = $"SCORE  P1 {bestOfThree.Player1Score.Value} : {bestOfThree.Player2Score.Value} P2";
+                bool matchOver = bestOfThree.Player1Score.Value >= BestOfThreeMatchTracker.PointsToWinMatch ||
+                                 bestOfThree.Player2Score.Value >= BestOfThreeMatchTracker.PointsToWinMatch;
+                scoreSubtitle = matchOver ? $"FINAL MATCH • {score}" : $"ROUND OVER • {score}  (Next Waves Coming...)";
+            }
+
             if (isDraw || winnerClientId == NetworkMatchManager.NoWinnerClientId)
             {
-                ShowResult(ResultType.Draw);
+                ShowResult(ResultType.Draw, scoreSubtitle);
                 return;
             }
 
             bool localWon = NetworkManager.Singleton != null && winnerClientId == NetworkManager.Singleton.LocalClientId;
-            ShowResult(localWon ? ResultType.Victory : ResultType.Defeat);
+            ShowResult(localWon ? ResultType.Victory : ResultType.Defeat, scoreSubtitle);
+        }
+
+        private void HandleBestOfThreeUpdated(int p1Score, int p2Score, int round)
+        {
+            if (!IsVisible)
+            {
+                return;
+            }
+
+            bool matchOver = p1Score >= BestOfThreeMatchTracker.PointsToWinMatch ||
+                             p2Score >= BestOfThreeMatchTracker.PointsToWinMatch;
+            string score = $"SCORE  P1 {p1Score} : {p2Score} P2";
+            if (subtitleText != null)
+            {
+                subtitleText.text = matchOver
+                    ? $"FINAL MATCH • {score}"
+                    : $"ROUND OVER • {score}  (Next Waves Coming...)";
+            }
+
+            SetRematchAllowed(matchOver);
         }
 
         private void HandleRematchVotesChanged(int currentVotes, int connectedPlayerCount)
@@ -370,6 +451,17 @@ namespace MonsterKnight.UI
                 rematchController.OnRematchVotesChanged += HandleRematchVotesChanged;
                 rematchController.OnMatchReset += HandleMatchReset;
             }
+
+            if (bestOfThree == null)
+            {
+                bestOfThree = FindFirstObjectByType<BestOfThreeMatchTracker>();
+            }
+
+            if (bestOfThree != null)
+            {
+                bestOfThree.OnScoreOrRoundChanged -= HandleBestOfThreeUpdated;
+                bestOfThree.OnScoreOrRoundChanged += HandleBestOfThreeUpdated;
+            }
         }
 
         private void UnsubscribeNetwork()
@@ -383,6 +475,11 @@ namespace MonsterKnight.UI
             {
                 rematchController.OnRematchVotesChanged -= HandleRematchVotesChanged;
                 rematchController.OnMatchReset -= HandleMatchReset;
+            }
+
+            if (bestOfThree != null)
+            {
+                bestOfThree.OnScoreOrRoundChanged -= HandleBestOfThreeUpdated;
             }
         }
 

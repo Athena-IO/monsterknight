@@ -26,6 +26,14 @@ namespace MonsterKnight.UI
         private static SpecialAbilitySpec _sharedAbilitySpec;
         private static event Action OnSharedStateChanged;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStaticState()
+        {
+            _sharedAbilityType = SpecialAbilityType.None;
+            _sharedAbilitySpec = null;
+            OnSharedStateChanged = null;
+        }
+
         [Header("Layout Target")]
         [SerializeField] private RectTransform badgeParent;
         [SerializeField] private Vector2 selfAnchorPosition = new Vector2(32f, -138f);

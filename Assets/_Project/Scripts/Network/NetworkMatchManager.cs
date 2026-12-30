@@ -55,6 +55,11 @@ namespace MonsterKnight.Network
         public int RequiredPlayers => requiredPlayers;
 
         private readonly Dictionary<ulong, PlayerMatchProgress> _trackedPlayers = new();
+        private bool _hasNotifiedPhase;
+        private MatchPhase _lastNotifiedPhase = MatchPhase.Lobby;
+#if UNITY_EDITOR
+        private bool _soloEditorTestMode;
+#endif
 
         private void Awake()
         {
@@ -79,16 +84,24 @@ namespace MonsterKnight.Network
 
         public override void OnNetworkSpawn()
         {
+            CurrentPhase.OnValueChanged -= HandlePhaseChanged;
+            WinnerClientId.OnValueChanged -= HandleWinnerChanged;
+            IsDraw.OnValueChanged -= HandleDrawChanged;
+
             CurrentPhase.OnValueChanged += HandlePhaseChanged;
             WinnerClientId.OnValueChanged += HandleWinnerChanged;
             IsDraw.OnValueChanged += HandleDrawChanged;
 
             SyncDebugViews();
+            _hasNotifiedPhase = true;
+            _lastNotifiedPhase = CurrentPhase.Value;
             OnPhaseChanged?.Invoke(CurrentPhase.Value);
             OnMatchResultChanged?.Invoke(WinnerClientId.Value, IsDraw.Value);
 
             if (IsServer && NetworkManager != null)
             {
+                NetworkManager.OnClientConnectedCallback -= HandleClientConnected;
+                NetworkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
                 NetworkManager.OnClientConnectedCallback += HandleClientConnected;
                 NetworkManager.OnClientDisconnectCallback += HandleClientDisconnected;
                 SyncedConnectedCount.Value = NetworkManager.ConnectedClientsList.Count;
@@ -108,7 +121,23 @@ namespace MonsterKnight.Network
                 NetworkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
             }
 
+            _hasNotifiedPhase = false;
+            _lastNotifiedPhase = MatchPhase.Lobby;
+#if UNITY_EDITOR
+            _soloEditorTestMode = false;
+#endif
             UnsubscribeAllTrackedPlayers();
+        }
+
+        /// <summary>
+        /// Editor-only toggle set when Host explicitly launches Solo Test so clicking Ready in Shop works with 1 player.
+        /// Builds always enforce requiredPlayers (2).
+        /// </summary>
+        public void SetSoloEditorTestMode(bool enabled)
+        {
+#if UNITY_EDITOR
+            _soloEditorTestMode = enabled;
+#endif
         }
 
         /// <summary>
@@ -149,6 +178,18 @@ namespace MonsterKnight.Network
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         private void BroadcastPhaseRpc(MatchPhase phase)
         {
+            NotifyPhaseChangedOnce(phase);
+        }
+
+        private void NotifyPhaseChangedOnce(MatchPhase phase)
+        {
+            if (_hasNotifiedPhase && _lastNotifiedPhase == phase)
+            {
+                return;
+            }
+
+            _hasNotifiedPhase = true;
+            _lastNotifiedPhase = phase;
             currentPhaseView = phase;
             OnPhaseChanged?.Invoke(phase);
         }
@@ -205,7 +246,14 @@ namespace MonsterKnight.Network
             BindConnectedPlayers();
 
             IReadOnlyList<NetworkClient> clients = NetworkManager.ConnectedClientsList;
-            if (clients.Count < requiredPlayers)
+            int minPlayers = requiredPlayers;
+#if UNITY_EDITOR
+            if (_soloEditorTestMode)
+            {
+                minPlayers = 1;
+            }
+#endif
+            if (clients.Count < minPlayers)
             {
                 return;
             }
@@ -231,7 +279,14 @@ namespace MonsterKnight.Network
         {
             if (IsServer && NetworkManager != null)
             {
-                SyncedConnectedCount.Value = NetworkManager.ConnectedClientsList.Count;
+                int count = NetworkManager.ConnectedClientsList.Count;
+                SyncedConnectedCount.Value = count;
+#if UNITY_EDITOR
+                if (count >= 2)
+                {
+                    _soloEditorTestMode = false;
+                }
+#endif
             }
             BindPlayer(clientId);
         }
@@ -240,7 +295,17 @@ namespace MonsterKnight.Network
         {
             if (IsServer && NetworkManager != null)
             {
-                SyncedConnectedCount.Value = NetworkManager.ConnectedClientsList.Count;
+                // NGO may still list the disconnecting client inside this callback; exclude it explicitly.
+                int remaining = 0;
+                IReadOnlyList<NetworkClient> clients = NetworkManager.ConnectedClientsList;
+                for (int i = 0; i < clients.Count; i++)
+                {
+                    if (clients[i].ClientId != clientId)
+                    {
+                        remaining++;
+                    }
+                }
+                SyncedConnectedCount.Value = Mathf.Max(0, remaining);
             }
             UnbindPlayer(clientId);
             trackedPlayerCountView = _trackedPlayers.Count;
@@ -330,7 +395,7 @@ namespace MonsterKnight.Network
         private void HandlePhaseChanged(MatchPhase previous, MatchPhase next)
         {
             SyncDebugViews();
-            OnPhaseChanged?.Invoke(next);
+            NotifyPhaseChangedOnce(next);
         }
 
         private void HandleWinnerChanged(ulong previous, ulong next)

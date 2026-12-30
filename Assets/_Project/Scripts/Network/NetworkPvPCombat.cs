@@ -47,6 +47,11 @@ namespace MonsterKnight.Network
         );
 
         /// <summary>
+        /// True if the last server-validated melee hit performed by this attacker was a Heavy combo finisher.
+        /// </summary>
+        public bool LastServerHitWasHeavy { get; private set; }
+
+        /// <summary>
         /// Optional server-side damage modifier hook: (attacker, victim, baseDamage, hitPoint) -> finalDamage.
         /// </summary>
         public Func<NetworkObject, NetworkObject, float, Vector3, float> ServerDamageModifier;
@@ -68,6 +73,14 @@ namespace MonsterKnight.Network
 
         private double _serverParryUntil = -1.0;
         private double _nextServerParryAllowedTime = -1.0;
+        private NetworkSkillSync _skillSync;
+        private bool _hasLastServerHit;
+        private ulong _lastServerHitVictimClientId = ulong.MaxValue;
+        private float _lastServerHitDamage;
+        private bool _lastServerHitWasBlocked;
+        private bool _lastServerHitWasParried;
+        private double _lastServerHitTime = -10.0;
+        private int _lastServerHitSequence;
 
         private void Awake()
         {
@@ -114,6 +127,62 @@ namespace MonsterKnight.Network
             {
                 blockParry.OnBlockStateChanged -= HandleLocalBlockStateChanged;
             }
+
+            _serverParryUntil = -1.0;
+            _nextServerParryAllowedTime = -1.0;
+            ClearLastServerHit();
+        }
+
+        /// <summary>
+        /// Server-only: clears cached hit metadata (used on round transitions, Rematch, and despawn).
+        /// </summary>
+        public void ClearLastServerHit()
+        {
+            _hasLastServerHit = false;
+            _lastServerHitVictimClientId = ulong.MaxValue;
+            _lastServerHitDamage = 0f;
+            _lastServerHitWasBlocked = false;
+            _lastServerHitWasParried = false;
+            _lastServerHitTime = -10.0;
+            LastServerHitWasHeavy = false;
+        }
+
+        /// <summary>
+        /// Server-only: exposes the latest validated PvP hit outcome for enchant/Lifesteal verification.
+        /// </summary>
+        public bool TryGetRecentServerHit(
+            ulong victimClientId,
+            double maxAgeSeconds,
+            out int hitSequence,
+            out float actualDamage,
+            out bool wasBlocked,
+            out bool wasParried)
+        {
+            hitSequence = 0;
+            actualDamage = 0f;
+            wasBlocked = false;
+            wasParried = false;
+
+            if (!IsServer || !_hasLastServerHit || NetworkManager == null)
+            {
+                return false;
+            }
+
+            if (_lastServerHitVictimClientId != victimClientId)
+            {
+                return false;
+            }
+
+            if (NetworkManager.ServerTime.Time - _lastServerHitTime > maxAgeSeconds)
+            {
+                return false;
+            }
+
+            hitSequence = _lastServerHitSequence;
+            actualDamage = _lastServerHitDamage;
+            wasBlocked = _lastServerHitWasBlocked;
+            wasParried = _lastServerHitWasParried;
+            return true;
         }
 
         private bool HandleShouldApplyLocalDamage(IDamageable target)
@@ -180,11 +249,12 @@ namespace MonsterKnight.Network
                 return;
             }
 
-            ReportPvPHitServerRpc(targetKnight.NetworkObjectId, hitPoint);
+            bool isHeavy = meleeAttack != null && meleeAttack.LastSwingWasHeavy;
+            ReportPvPHitServerRpc(targetKnight.NetworkObjectId, hitPoint, isHeavy);
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void ReportPvPHitServerRpc(ulong targetNetworkObjectId, Vector3 hitPoint)
+        private void ReportPvPHitServerRpc(ulong targetNetworkObjectId, Vector3 hitPoint, bool isHeavy)
         {
             if (!IsServer || NetworkManager == null)
             {
@@ -202,30 +272,10 @@ namespace MonsterKnight.Network
                 return;
             }
 
-            if (targetNetObj == null || targetNetObj == NetworkObject)
-            {
-                return;
-            }
-
-            if (!targetNetObj.TryGetComponent(out NetworkKnightOwner _))
-            {
-                return;
-            }
-
-            if (!targetNetObj.TryGetComponent(out HealthComponent targetHealth))
-            {
-                return;
-            }
-
             ResolveReferences();
-            if (healthComponent == null || !healthComponent.IsAlive || !targetHealth.IsAlive || targetHealth.IsInvulnerable)
-            {
-                return;
-            }
-
             float attackRange = runtimeStats != null ? runtimeStats.AttackRange : fallbackAttackRange;
             float maxAllowedDistance = attackRange + lagRangeBuffer;
-            if (Vector3.Distance(transform.position, targetNetObj.transform.position) > maxAllowedDistance)
+            if (targetNetObj == null || Vector3.Distance(transform.position, targetNetObj.transform.position) > maxAllowedDistance)
             {
                 return;
             }
@@ -239,16 +289,69 @@ namespace MonsterKnight.Network
                 return;
             }
 
-            bool wasParried = false;
-            bool wasBlocked = false;
-            float finalDamage = baseDamage;
+            ApplyServerValidatedPvPHit(targetNetObj, baseDamage, hitPoint, isHeavy, out _, out _, out _);
+        }
+
+        /// <summary>
+        /// Shared server-authoritative PvP hit pipeline used by BOTH melee attacks and sword skills.
+        /// Enforces alive/invulnerability checks, Parry (0% + stagger, ignores GuardBreaker),
+        /// Block (-75% or GuardBreaker -45%), ServerDamageModifier, and confirmation events.
+        /// </summary>
+        public bool ApplyServerValidatedPvPHit(
+            NetworkObject targetNetObj,
+            float baseDamage,
+            Vector3 hitPoint,
+            bool isHeavy,
+            out float finalDamage,
+            out bool wasParried,
+            out bool wasBlocked)
+        {
+            finalDamage = 0f;
+            wasParried = false;
+            wasBlocked = false;
+
+            if (!IsServer || NetworkManager == null || targetNetObj == null || targetNetObj == NetworkObject)
+            {
+                return false;
+            }
+
+            if (!targetNetObj.TryGetComponent(out NetworkKnightOwner _))
+            {
+                return false;
+            }
+
+            if (!targetNetObj.TryGetComponent(out HealthComponent targetHealth))
+            {
+                return false;
+            }
+
+            ResolveReferences();
+            if (healthComponent == null || !healthComponent.IsAlive || !targetHealth.IsAlive || targetHealth.IsInvulnerable)
+            {
+                return false;
+            }
+
+            if (baseDamage <= 0f)
+            {
+                return false;
+            }
+
+            double now = NetworkManager.ServerTime.Time;
+            finalDamage = baseDamage;
+            LastServerHitWasHeavy = isHeavy;
 
             if (targetNetObj.TryGetComponent(out NetworkPvPCombat targetCombat))
             {
-                finalDamage = targetCombat.EvaluateServerDefense(baseDamage, out wasParried, out wasBlocked, out float staggerDuration);
+                finalDamage = targetCombat.EvaluateServerDefense(
+                    baseDamage,
+                    _skillSync,
+                    out wasParried,
+                    out wasBlocked,
+                    out float staggerDuration);
 
                 if (wasParried)
                 {
+                    RecordServerHit(targetNetObj.OwnerClientId, 0f, wasBlocked: false, wasParried: true, now);
                     confirmedHitsCountView++;
                     lastHitDamageView = 0f;
                     lastDefenseResultView = "Parried";
@@ -256,7 +359,7 @@ namespace MonsterKnight.Network
 
                     ApplyStaggerRpc(staggerDuration);
                     OnPvPParryConfirmed?.Invoke(OwnerClientId, targetNetObj.OwnerClientId, hitPoint);
-                    return;
+                    return true;
                 }
             }
 
@@ -267,10 +370,11 @@ namespace MonsterKnight.Network
 
             if (finalDamage <= 0f)
             {
-                return;
+                return false;
             }
 
             targetHealth.TakeDamage(finalDamage, hitPoint);
+            RecordServerHit(targetNetObj.OwnerClientId, finalDamage, wasBlocked, wasParried: false, now);
 
             confirmedHitsCountView++;
             lastHitDamageView = finalDamage;
@@ -283,9 +387,27 @@ namespace MonsterKnight.Network
             }
 
             OnPvPHitConfirmed?.Invoke(OwnerClientId, targetNetObj.OwnerClientId, finalDamage, hitPoint);
+            return true;
         }
 
-        private float EvaluateServerDefense(float rawDamage, out bool wasParried, out bool wasBlocked, out float staggerDuration)
+        private void RecordServerHit(ulong victimClientId, float damage, bool wasBlocked, bool wasParried, double serverTime)
+        {
+            _hasLastServerHit = true;
+            _lastServerHitVictimClientId = victimClientId;
+            _lastServerHitDamage = damage;
+            _lastServerHitWasBlocked = wasBlocked;
+            _lastServerHitWasParried = wasParried;
+            _lastServerHitTime = serverTime;
+            _lastServerHitSequence++;
+        }
+
+        // NOTE: Defense evaluation is intentionally 360-degree (no attacker-facing angle check).
+        private float EvaluateServerDefense(
+            float rawDamage,
+            NetworkSkillSync attackerSkillSync,
+            out bool wasParried,
+            out bool wasBlocked,
+            out float staggerDuration)
         {
             wasParried = false;
             wasBlocked = false;
@@ -302,6 +424,10 @@ namespace MonsterKnight.Network
             {
                 wasBlocked = true;
                 float blockMultiplier = blockParry != null ? blockParry.BlockDamageMultiplier : 0.25f;
+                if (attackerSkillSync != null && attackerSkillSync.TryConsumeServerGuardBreaker(out float breakerMult))
+                {
+                    blockMultiplier = breakerMult;
+                }
                 return rawDamage * blockMultiplier;
             }
 
@@ -370,6 +496,11 @@ namespace MonsterKnight.Network
             if (statsSync == null)
             {
                 statsSync = GetComponent<NetworkPlayerStatsSync>();
+            }
+
+            if (_skillSync == null)
+            {
+                _skillSync = GetComponent<NetworkSkillSync>();
             }
         }
     }

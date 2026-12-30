@@ -36,11 +36,40 @@ namespace MonsterKnight.Environment
         private static Material _streakMat;
         private static Material _splashMat;
         private static Material _mistMat;
+        private static Texture2D _streakTex;
+        private static Texture2D _splashTex;
+        private static Texture2D _mistTex;
 
         private void Awake()
         {
             BuildRainSystem();
             SetupRainAudio();
+        }
+
+        private void OnDestroy()
+        {
+            if (_rainAudio != null)
+            {
+                _rainAudio.Stop();
+            }
+        }
+
+        public void SetMixerGroup(AudioMixerGroup group)
+        {
+            outputMixerGroup = group;
+            if (_rainAudio != null)
+            {
+                _rainAudio.outputAudioMixerGroup = group;
+            }
+        }
+
+        public void SetVolume(float volume)
+        {
+            rainVolume = Mathf.Clamp01(volume);
+            if (_rainAudio != null)
+            {
+                _rainAudio.volume = rainVolume;
+            }
         }
 
         private void LateUpdate()
@@ -233,30 +262,33 @@ namespace MonsterKnight.Environment
 
             if (_streakMat == null)
             {
+                if (_streakTex == null) _streakTex = BuildStreakTexture();
                 _streakMat = new Material(shader)
                 {
                     name = "Mat_RainStreak_Shared",
-                    mainTexture = BuildStreakTexture(),
+                    mainTexture = _streakTex,
                     hideFlags = HideFlags.HideAndDontSave
                 };
             }
 
             if (_splashMat == null)
             {
+                if (_splashTex == null) _splashTex = BuildRingTexture();
                 _splashMat = new Material(shader)
                 {
                     name = "Mat_RainSplash_Shared",
-                    mainTexture = BuildRingTexture(),
+                    mainTexture = _splashTex,
                     hideFlags = HideFlags.HideAndDontSave
                 };
             }
 
             if (_mistMat == null)
             {
+                if (_mistTex == null) _mistTex = BuildSoftBlobTexture();
                 _mistMat = new Material(shader)
                 {
                     name = "Mat_RainMist_Shared",
-                    mainTexture = BuildSoftBlobTexture(),
+                    mainTexture = _mistTex,
                     hideFlags = HideFlags.HideAndDontSave
                 };
             }
@@ -265,7 +297,11 @@ namespace MonsterKnight.Environment
         private static Texture2D BuildStreakTexture()
         {
             int w = 8, h = 64;
-            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.HideAndDontSave
+            };
             for (int y = 0; y < h; y++)
             {
                 float v = y / (float)(h - 1);
@@ -284,7 +320,11 @@ namespace MonsterKnight.Environment
         private static Texture2D BuildRingTexture()
         {
             int s = 64;
-            Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.HideAndDontSave
+            };
             for (int y = 0; y < s; y++)
             {
                 for (int x = 0; x < s; x++)
@@ -303,7 +343,11 @@ namespace MonsterKnight.Environment
         private static Texture2D BuildSoftBlobTexture()
         {
             int s = 64;
-            Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            Texture2D tex = new Texture2D(s, s, TextureFormat.RGBA32, false)
+            {
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.HideAndDontSave
+            };
             for (int y = 0; y < s; y++)
             {
                 for (int x = 0; x < s; x++)

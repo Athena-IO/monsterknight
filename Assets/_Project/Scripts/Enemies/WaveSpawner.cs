@@ -17,7 +17,7 @@ namespace MonsterKnight.Enemies
         [Tooltip("Automatically advances to the next wave on clear for standalone Phase 1 testing. Disable when controlled by Draft flow.")]
         [SerializeField] private bool autoAdvanceOnClear = true;
         [Tooltip("0 = run all waves continuously (legacy UI_Sandbox). 3 = pause after every 3 waves (Waves 1-3, 4-6, 7-9) and fire OnRoundWavesCleared for Safe Shop + Duel!")]
-        [Min(0)] [SerializeField] private int wavesPerRound = 0;
+        [Min(0)] [SerializeField] private int wavesPerRound = 3;
         [Tooltip("Countdown break (seconds) between waves inside a round, shown on screen.")]
         [Min(0f)] [SerializeField] private float interWaveBreakSeconds = 5f;
 
@@ -156,6 +156,7 @@ namespace MonsterKnight.Enemies
 
         private void OnDisable()
         {
+            StopInterWaveCountdown();
             UnsubscribeAllUnits();
         }
 
@@ -282,10 +283,20 @@ namespace MonsterKnight.Enemies
         }
 
         /// <summary>
-        /// Stops any active spawn coroutine and destroys remaining enemies from this spawner.
+        /// Resets wave progression and clears all enemies and countdowns for a clean match Rematch.
+        /// </summary>
+        public void ResetForRematch()
+        {
+            ResetSequence();
+        }
+
+        /// <summary>
+        /// Stops any active spawn or inter-wave countdown coroutine and destroys remaining enemies from this spawner.
         /// </summary>
         public void ResetSpawner()
         {
+            StopInterWaveCountdown();
+
             if (_spawnRoutine != null)
             {
                 StopCoroutine(_spawnRoutine);
