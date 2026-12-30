@@ -53,6 +53,11 @@ namespace MonsterKnight.Match
         private Text _roundOverTitleText;
         private Text _roundOverScoreText;
         private Text _roundOverHintText;
+        private GameObject _scoreboardObj;
+        private Text _scoreMyText;
+        private Text _scoreCenterText;
+        private Text _scoreOppText;
+        private BestOfThreeMatchTracker _subscribedBestOfThree;
         private CurrencyWallet _boundLocalWallet;
         private HealthComponent _boundLocalHealth;
 
@@ -65,9 +70,11 @@ namespace MonsterKnight.Match
         {
             AutoFindReferences();
             WireMenusAndAudio();
-            ApplyInitialMenuState();
             BuildWaveCountdownBanner();
             BuildRoundOverBanner();
+            BuildScoreboardBadge();
+            BindBestOfThreeTracker();
+            ApplyInitialMenuState();
         }
 
         private void OnEnable()
@@ -95,6 +102,11 @@ namespace MonsterKnight.Match
                 matchManager = NetworkMatchManager.Instance;
                 matchManager.OnPhaseChanged -= HandleMatchPhaseChanged;
                 matchManager.OnPhaseChanged += HandleMatchPhaseChanged;
+            }
+
+            if (bestOfThree == null || _subscribedBestOfThree != bestOfThree)
+            {
+                BindBestOfThreeTracker();
             }
 
             if (lobbyRoomUI != null && lobbyRoomUI.IsVisible)
@@ -147,6 +159,8 @@ namespace MonsterKnight.Match
                 TryBindLocalCursorToPause();
                 TryBindLocalWaveHudStats();
             }
+
+            UpdateScoreboardVisibility();
         }
 
         private void WireMenusAndAudio()
@@ -193,6 +207,7 @@ namespace MonsterKnight.Match
         {
             SetWaveBannerVisible(false);
             SetRoundOverBannerVisible(false);
+            SetScoreboardVisible(false);
             pauseMenuUI?.Hide();
             mainMenuUI?.Show();
             lobbyRoomUI?.Hide();
@@ -284,6 +299,7 @@ namespace MonsterKnight.Match
                 _duelHudBound = false;
                 _hasSyncedPhase = false;
                 _lastAppliedPhase = MatchPhase.Lobby;
+                SetScoreboardVisible(false);
 
                 if (matchManager != null)
                 {
@@ -372,6 +388,9 @@ namespace MonsterKnight.Match
                     SetLocalCursorActive(false);
                     break;
             }
+
+            RefreshScoreboardText();
+            UpdateScoreboardVisibility();
         }
 
         private void StartLocalWaveEncounter()
@@ -461,7 +480,19 @@ namespace MonsterKnight.Match
                 titleColor = localWon ? new Color(0.267f, 1f, 0.102f, 1f) : new Color(1f, 0.231f, 0.306f, 1f);
             }
 
-            ShowRoundOverBanner(title, titleColor, $"SCORE   P1  {p1Score}  :  {p2Score}  P2", $"NEXT: ROUND {nextRound} WAVES STARTING...");
+            bool localIsHost = IsLocalPlayerHost();
+            string myTag = localIsHost ? "P1" : "P2";
+            string oppTag = localIsHost ? "P2" : "P1";
+            int myScore = localIsHost ? p1Score : p2Score;
+            int oppScore = localIsHost ? p2Score : p1Score;
+
+            ShowRoundOverBanner(
+                title,
+                titleColor,
+                $"YOU ({myTag})  {myScore}/2   :   {oppScore}/2  OPP ({oppTag})",
+                $"NEXT: ROUND {nextRound} WAVES STARTING...");
+            RefreshScoreboardText();
+            UpdateScoreboardVisibility();
 
             if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer)
             {
@@ -481,6 +512,8 @@ namespace MonsterKnight.Match
             _duelHudBound = false;
             SetWaveBannerVisible(false);
             SetRoundOverBannerVisible(false);
+            RefreshScoreboardText();
+            UpdateScoreboardVisibility();
         }
 
         private System.Collections.IEnumerator AdvanceToNextRoundRoutine()
@@ -715,6 +748,7 @@ namespace MonsterKnight.Match
             {
                 rematchController.OnMatchReset += HandleRematchReset;
             }
+            BindBestOfThreeTracker();
         }
 
         private void Unsubscribe()
@@ -769,6 +803,7 @@ namespace MonsterKnight.Match
             {
                 rematchController.OnMatchReset -= HandleRematchReset;
             }
+            UnbindBestOfThreeTracker();
             if (_boundLocalWallet != null)
             {
                 _boundLocalWallet.OnChanged -= HandleLocalCansChanged;
@@ -905,6 +940,177 @@ namespace MonsterKnight.Match
         private void SetRoundOverBannerVisible(bool visible)
         {
             if (_roundOverBannerObj != null) _roundOverBannerObj.SetActive(visible);
+        }
+
+        private void BuildScoreboardBadge()
+        {
+            if (_scoreboardObj != null)
+            {
+                return;
+            }
+
+            GameObject canvasGo = new GameObject("ScoreboardBadge_Canvas");
+            canvasGo.transform.SetParent(transform, false);
+            Canvas canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 30;
+
+            CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            _scoreboardObj = new GameObject("ScoreboardBadge");
+            _scoreboardObj.transform.SetParent(canvasGo.transform, false);
+            RectTransform rt = _scoreboardObj.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 1f);
+            rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            // Placed directly beneath WaveSignpostBanner (y=-92..-160) so zero overlap with
+            // WavePanel (-28..-80), NextWaveBanner (-26..-78), SafeShopTimer (-24..-72),
+            // WaveSignpostBanner (-92..-160), HP bars, StatusBadgeHud, CountdownText, or SkillCooldownHud.
+            rt.anchoredPosition = new Vector2(0f, -168f);
+            rt.sizeDelta = new Vector2(460f, 40f);
+
+            Image bg = _scoreboardObj.AddComponent<Image>();
+            bg.color = new Color(0.045f, 0.058f, 0.050f, 0.90f);
+            bg.raycastTarget = false;
+
+            Outline outline = _scoreboardObj.AddComponent<Outline>();
+            outline.effectColor = new Color(0.267f, 1f, 0.102f, 0.72f);
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+
+            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            // Internal horizontal bands inside 460px width: [-224..-66], [-62..+62], [+66..+224]
+            _scoreMyText = CreateScoreLabel(_scoreboardObj.transform, "MyScore", font, 17, new Vector2(-145f, 0f), new Vector2(158f, 34f), new Color(0.267f, 1f, 0.102f, 1f));
+            _scoreCenterText = CreateScoreLabel(_scoreboardObj.transform, "RoundTag", font, 16, new Vector2(0f, 0f), new Vector2(124f, 34f), new Color(1f, 0.722f, 0f, 1f));
+            _scoreOppText = CreateScoreLabel(_scoreboardObj.transform, "OppScore", font, 17, new Vector2(145f, 0f), new Vector2(158f, 34f), new Color(0f, 0.706f, 1f, 1f));
+
+            RefreshScoreboardText();
+            _scoreboardObj.SetActive(false);
+        }
+
+        private static Text CreateScoreLabel(Transform parent, string name, Font font, int size, Vector2 pos, Vector2 box, Color color)
+        {
+            Text t = CreateBannerLabel(parent, name, font, size, pos, box, color);
+            t.resizeTextForBestFit = true;
+            t.resizeTextMinSize = 11;
+            t.resizeTextMaxSize = size;
+            return t;
+        }
+
+        private void BindBestOfThreeTracker()
+        {
+            if (bestOfThree == null)
+            {
+                bestOfThree = FindFirstObjectByType<BestOfThreeMatchTracker>();
+            }
+
+            if (_subscribedBestOfThree == bestOfThree)
+            {
+                return;
+            }
+
+            if (_subscribedBestOfThree != null)
+            {
+                _subscribedBestOfThree.OnScoreOrRoundChanged -= HandleScoreOrRoundChanged;
+            }
+
+            _subscribedBestOfThree = bestOfThree;
+            if (_subscribedBestOfThree != null)
+            {
+                _subscribedBestOfThree.OnScoreOrRoundChanged -= HandleScoreOrRoundChanged;
+                _subscribedBestOfThree.OnScoreOrRoundChanged += HandleScoreOrRoundChanged;
+            }
+
+            RefreshScoreboardText();
+        }
+
+        private void UnbindBestOfThreeTracker()
+        {
+            if (_subscribedBestOfThree != null)
+            {
+                _subscribedBestOfThree.OnScoreOrRoundChanged -= HandleScoreOrRoundChanged;
+                _subscribedBestOfThree = null;
+            }
+        }
+
+        private void HandleScoreOrRoundChanged(int p1Score, int p2Score, int round)
+        {
+            RefreshScoreboardText(p1Score, p2Score, round);
+        }
+
+        private void RefreshScoreboardText()
+        {
+            int p1 = (_subscribedBestOfThree != null && _subscribedBestOfThree.IsSpawned) ? _subscribedBestOfThree.Player1Score.Value : 0;
+            int p2 = (_subscribedBestOfThree != null && _subscribedBestOfThree.IsSpawned) ? _subscribedBestOfThree.Player2Score.Value : 0;
+            int round = (_subscribedBestOfThree != null && _subscribedBestOfThree.IsSpawned) ? _subscribedBestOfThree.CurrentRound.Value : 1;
+            RefreshScoreboardText(p1, p2, round);
+        }
+
+        private void RefreshScoreboardText(int p1Score, int p2Score, int round)
+        {
+            if (_scoreMyText == null || _scoreCenterText == null || _scoreOppText == null)
+            {
+                return;
+            }
+
+            int clampedRound = Mathf.Clamp(round, 1, 3);
+            bool localIsHost = IsLocalPlayerHost();
+            string myTag = localIsHost ? "P1" : "P2";
+            string oppTag = localIsHost ? "P2" : "P1";
+            int myScore = localIsHost ? p1Score : p2Score;
+            int oppScore = localIsHost ? p2Score : p1Score;
+
+            _scoreMyText.text = $"YOU ({myTag})  {myScore}/2";
+            _scoreCenterText.text = $"BO3  R{clampedRound}/3";
+            _scoreOppText.text = $"{oppScore}/2  OPP ({oppTag})";
+        }
+
+        private void UpdateScoreboardVisibility()
+        {
+            if (_scoreboardObj == null)
+            {
+                return;
+            }
+
+            bool phaseAllows = false;
+            if (matchManager != null && matchManager.IsSpawned)
+            {
+                MatchPhase phase = matchManager.CurrentPhase.Value;
+                phaseAllows = phase == MatchPhase.Waves ||
+                              phase == MatchPhase.Shop ||
+                              phase == MatchPhase.WaitingForOpponent ||
+                              phase == MatchPhase.DuelCountdown ||
+                              phase == MatchPhase.PvP;
+            }
+
+            bool blockedByOverlay = (mainMenuUI != null && mainMenuUI.IsVisible) ||
+                                    (lobbyRoomUI != null && lobbyRoomUI.IsVisible) ||
+                                    (winnerScreenUI != null && winnerScreenUI.IsVisible) ||
+                                    (pauseMenuUI != null && pauseMenuUI.IsVisible) ||
+                                    ShopkeeperNpc.IsAnyOpen ||
+                                    (_roundOverBannerObj != null && _roundOverBannerObj.activeSelf);
+
+            SetScoreboardVisible(phaseAllows && !blockedByOverlay);
+        }
+
+        private void SetScoreboardVisible(bool visible)
+        {
+            if (_scoreboardObj != null && _scoreboardObj.activeSelf != visible)
+            {
+                _scoreboardObj.SetActive(visible);
+            }
+        }
+
+        private static bool IsLocalPlayerHost()
+        {
+            if (NetworkManager.Singleton == null)
+            {
+                return true;
+            }
+
+            return NetworkManager.Singleton.LocalClientId == NetworkManager.ServerClientId;
         }
 
         [ContextMenu("Debug: Force Start Match Solo")]
