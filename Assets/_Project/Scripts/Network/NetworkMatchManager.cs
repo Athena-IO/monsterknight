@@ -43,6 +43,12 @@ namespace MonsterKnight.Network
             NetworkVariableWritePermission.Server
         );
 
+        public readonly NetworkVariable<int> SyncedConnectedCount = new NetworkVariable<int>(
+            1,
+            NetworkVariableReadPermission.Everyone,
+            NetworkVariableWritePermission.Server
+        );
+
         public event Action<MatchPhase> OnPhaseChanged;
         public event Action<ulong, bool> OnMatchResultChanged;
 
@@ -85,6 +91,7 @@ namespace MonsterKnight.Network
             {
                 NetworkManager.OnClientConnectedCallback += HandleClientConnected;
                 NetworkManager.OnClientDisconnectCallback += HandleClientDisconnected;
+                SyncedConnectedCount.Value = NetworkManager.ConnectedClientsList.Count;
                 BindConnectedPlayers();
             }
         }
@@ -117,6 +124,7 @@ namespace MonsterKnight.Network
             WinnerClientId.Value = NoWinnerClientId;
             IsDraw.Value = false;
             CurrentPhase.Value = MatchPhase.Waves;
+            BroadcastPhaseRpc(MatchPhase.Waves);
         }
 
         /// <summary>
@@ -135,6 +143,14 @@ namespace MonsterKnight.Network
             }
 
             CurrentPhase.Value = nextPhase;
+            BroadcastPhaseRpc(nextPhase);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        private void BroadcastPhaseRpc(MatchPhase phase)
+        {
+            currentPhaseView = phase;
+            OnPhaseChanged?.Invoke(phase);
         }
 
         /// <summary>
@@ -150,6 +166,7 @@ namespace MonsterKnight.Network
             IsDraw.Value = isDraw;
             WinnerClientId.Value = isDraw ? NoWinnerClientId : winnerClientId;
             CurrentPhase.Value = MatchPhase.MatchOver;
+            BroadcastPhaseRpc(MatchPhase.MatchOver);
         }
 
         /// <summary>
@@ -165,6 +182,7 @@ namespace MonsterKnight.Network
             IsDraw.Value = false;
             WinnerClientId.Value = NoWinnerClientId;
             CurrentPhase.Value = nextPhase;
+            BroadcastPhaseRpc(nextPhase);
         }
 
         /// <summary>
@@ -211,11 +229,19 @@ namespace MonsterKnight.Network
 
         private void HandleClientConnected(ulong clientId)
         {
+            if (IsServer && NetworkManager != null)
+            {
+                SyncedConnectedCount.Value = NetworkManager.ConnectedClientsList.Count;
+            }
             BindPlayer(clientId);
         }
 
         private void HandleClientDisconnected(ulong clientId)
         {
+            if (IsServer && NetworkManager != null)
+            {
+                SyncedConnectedCount.Value = NetworkManager.ConnectedClientsList.Count;
+            }
             UnbindPlayer(clientId);
             trackedPlayerCountView = _trackedPlayers.Count;
         }

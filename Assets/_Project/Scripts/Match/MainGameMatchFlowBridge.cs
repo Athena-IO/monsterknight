@@ -44,6 +44,8 @@ namespace MonsterKnight.Match
 
         private bool _duelHudBound;
         private bool _isLeaving;
+        private bool _hasSyncedPhase;
+        private MatchPhase _lastAppliedPhase = MatchPhase.Lobby;
         private Coroutine _nextRoundRoutine;
         private GameObject _waveBannerObj;
         private Text _waveBannerText;
@@ -78,16 +80,39 @@ namespace MonsterKnight.Match
         {
             if (NetworkManager.Singleton == null) return;
 
+            if (matchManager == null && NetworkMatchManager.Instance != null)
+            {
+                matchManager = NetworkMatchManager.Instance;
+                matchManager.OnPhaseChanged -= HandleMatchPhaseChanged;
+                matchManager.OnPhaseChanged += HandleMatchPhaseChanged;
+            }
+
             if (lobbyRoomUI != null && lobbyRoomUI.IsVisible)
             {
                 bool isHost = NetworkManager.Singleton.IsServer;
-                int count = NetworkManager.Singleton.ConnectedClientsList.Count;
+                int count = (matchManager != null && matchManager.IsSpawned)
+                    ? Mathf.Max(matchManager.SyncedConnectedCount.Value, NetworkManager.Singleton.ConnectedClientsList.Count)
+                    : NetworkManager.Singleton.ConnectedClientsList.Count;
 #if UNITY_EDITOR
                 lobbyRoomUI.SetAllowSoloStart(allowSoloStartInEditor);
 #else
                 lobbyRoomUI.SetAllowSoloStart(false);
 #endif
                 lobbyRoomUI.UpdatePlayers(count, isHost);
+            }
+
+            // Bulletproof phase poll: even if a Client missed the initial OnValueChanged callback or
+            // reopened LobbyRoomUI right as Host clicked START MATCH, ALWAYS sync to server's MatchPhase!
+            if (matchManager != null && matchManager.IsSpawned)
+            {
+                MatchPhase netPhase = matchManager.CurrentPhase.Value;
+                bool lobbyStuckOpen = netPhase != MatchPhase.Lobby && lobbyRoomUI != null && lobbyRoomUI.IsVisible;
+                bool menuStuckOpen = netPhase != MatchPhase.Lobby && mainMenuUI != null && mainMenuUI.IsVisible;
+                if (!_hasSyncedPhase || netPhase != _lastAppliedPhase || lobbyStuckOpen || menuStuckOpen)
+                {
+                    _hasSyncedPhase = true;
+                    HandleMatchPhaseChanged(netPhase);
+                }
             }
 
             if (matchManager != null && matchManager.IsSpawned &&
@@ -161,8 +186,18 @@ namespace MonsterKnight.Match
         private void HandleSessionConnected(string joinCode)
         {
             mainMenuUI?.Hide();
+
+            if (matchManager == null) matchManager = NetworkMatchManager.Instance ?? FindFirstObjectByType<NetworkMatchManager>();
+            if (matchManager != null && matchManager.IsSpawned && matchManager.CurrentPhase.Value != MatchPhase.Lobby)
+            {
+                HandleMatchPhaseChanged(matchManager.CurrentPhase.Value);
+                return;
+            }
+
             bool isHost = NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
-            int count = NetworkManager.Singleton != null ? NetworkManager.Singleton.ConnectedClientsList.Count : 1;
+            int count = (matchManager != null && matchManager.IsSpawned)
+                ? Mathf.Max(matchManager.SyncedConnectedCount.Value, NetworkManager.Singleton != null ? NetworkManager.Singleton.ConnectedClientsList.Count : 1)
+                : (NetworkManager.Singleton != null ? NetworkManager.Singleton.ConnectedClientsList.Count : 1);
             lobbyRoomUI?.Show(joinCode, isHost, count);
             SetLocalCursorActive(false);
         }
@@ -212,6 +247,15 @@ namespace MonsterKnight.Match
 
         private void HandleMatchPhaseChanged(MatchPhase phase)
         {
+            bool uiStuck = phase != MatchPhase.Lobby &&
+                           ((lobbyRoomUI != null && lobbyRoomUI.IsVisible) || (mainMenuUI != null && mainMenuUI.IsVisible));
+            if (_hasSyncedPhase && _lastAppliedPhase == phase && !uiStuck)
+            {
+                return;
+            }
+
+            _lastAppliedPhase = phase;
+            _hasSyncedPhase = true;
             musicManager?.ApplyMatchPhase(phase);
             waveHudUI?.ApplyMatchPhase(phase);
 
