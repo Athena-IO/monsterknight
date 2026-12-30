@@ -186,7 +186,10 @@ namespace MonsterKnight.UI
 
             if (cansText != null)
             {
-                cansText.text = $"Cans: {safeCount}";
+                cansText.resizeTextForBestFit = true;
+                cansText.resizeTextMinSize = 12;
+                cansText.resizeTextMaxSize = Mathf.Max(14, cansText.fontSize);
+                cansText.text = $"Monster Blood: {safeCount}";
             }
         }
 
@@ -257,7 +260,7 @@ namespace MonsterKnight.UI
 
             if (respawnPenaltyText != null)
             {
-                respawnPenaltyText.text = "-25% Cans";
+                respawnPenaltyText.text = "-25% Monster Blood";
             }
         }
 

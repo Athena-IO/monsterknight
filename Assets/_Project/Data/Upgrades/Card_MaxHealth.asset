@@ -13,12 +13,13 @@ MonoBehaviour:
   m_Name: Card_MaxHealth
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Upgrades.UpgradeCardData
   cardTitle: Max Health
-  description: Increases maximum HP and heals you immediately.
+  description: +25 Max HP added and heals +25 HP right away.
   valueDisplayText: +25 Max HP
   statType: 0
   upgradeAmount: 25
   isReservedPlaceholder: 0
   canColor: 1
   canColorTint: {r: 0.902, g: 0.1333, b: 0.2196, a: 1}
-  canIcon: {fileID: 21300000, guid: 158ef2780db758c4a98b3fd3ac7f3128, type: 3}
-  cardIcon: {fileID: 21300000, guid: 158ef2780db758c4a98b3fd3ac7f3128, type: 3}
+  canIcon: {fileID: 21300000, guid: 03267f2303df53b4f86dfdd4f3036cce, type: 3}
+  cardIcon: {fileID: 21300000, guid: 03267f2303df53b4f86dfdd4f3036cce, type: 3}
+  specialAbilitySpec: {fileID: 0}

@@ -34,7 +34,7 @@ namespace MonsterKnight.UI
 
         public bool IsAnyModalVisible()
         {
-            if (ShopkeeperNpc.IsAnyOpen)
+            if (ShopkeeperNpc.IsAnyOpen || PostWaveUpgradeCardUI.IsAnyOpen)
             {
                 return true;
             }

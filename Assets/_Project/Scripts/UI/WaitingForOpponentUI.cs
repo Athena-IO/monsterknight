@@ -116,7 +116,7 @@ namespace MonsterKnight.UI
 
             if (warmupHintText != null)
             {
-                warmupHintText.text = $"Waves: {_lastWave}/{_lastTotalWaves}  •  Cans Left: {_lastCans}  |  Hit Dummy to warm up!";
+                warmupHintText.text = $"Waves: {_lastWave}/{_lastTotalWaves}  •  Monster Blood: {_lastCans}  |  Hit Dummy to warm up!";
             }
         }
 

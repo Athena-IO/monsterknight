@@ -60,6 +60,7 @@ namespace MonsterKnight.Match
         private Text _scoreCenterText;
         private Text _scoreOppText;
         private BestOfThreeMatchTracker _subscribedBestOfThree;
+        private PostWaveUpgradeCardUI _upgradeCardUI;
         private CurrencyWallet _boundLocalWallet;
         private HealthComponent _boundLocalHealth;
 
@@ -71,6 +72,7 @@ namespace MonsterKnight.Match
         private void Start()
         {
             AutoFindReferences();
+            EnsureUpgradeCardUI();
             WireMenusAndAudio();
             BuildWaveCountdownBanner();
             BuildRoundOverBanner();
@@ -208,7 +210,8 @@ namespace MonsterKnight.Match
                 pauseMenuUI.SetCanOpenCheck(() =>
                     (mainMenuUI == null || !mainMenuUI.IsVisible) &&
                     (lobbyRoomUI == null || !lobbyRoomUI.IsVisible) &&
-                    (winnerScreenUI == null || !winnerScreenUI.IsVisible));
+                    (winnerScreenUI == null || !winnerScreenUI.IsVisible) &&
+                    !PostWaveUpgradeCardUI.IsAnyOpen);
             }
 
             float savedVol = Mathf.Clamp01(PlayerPrefs.GetFloat("MonsterKnight_MasterVolume", 0.8f));
@@ -218,6 +221,7 @@ namespace MonsterKnight.Match
 
         private void ApplyInitialMenuState()
         {
+            _upgradeCardUI?.Hide();
             SetWaveBannerVisible(false);
             SetRoundOverBannerVisible(false);
             SetScoreboardVisible(false);
@@ -285,6 +289,7 @@ namespace MonsterKnight.Match
                     _nextRoundRoutine = null;
                 }
 
+                _upgradeCardUI?.Hide();
                 if (waveSpawner != null)
                 {
                     waveSpawner.StopInterWaveCountdown();
@@ -378,6 +383,7 @@ namespace MonsterKnight.Match
                 case MatchPhase.WaitingForOpponent:
                     _needsWaveRetryForLocalPlayer = false;
                     _loggedPvPUnlockRecovery = false;
+                    _upgradeCardUI?.Hide();
                     SetWaveBannerVisible(false);
                     SetRoundOverBannerVisible(false);
                     mainMenuUI?.Hide();
@@ -390,6 +396,7 @@ namespace MonsterKnight.Match
                 case MatchPhase.DuelCountdown:
                     _needsWaveRetryForLocalPlayer = false;
                     _loggedPvPUnlockRecovery = false;
+                    _upgradeCardUI?.Hide();
                     SetWaveBannerVisible(false);
                     SetRoundOverBannerVisible(false);
                     mainMenuUI?.Hide();
@@ -403,6 +410,7 @@ namespace MonsterKnight.Match
 
                 case MatchPhase.PvP:
                     _needsWaveRetryForLocalPlayer = false;
+                    _upgradeCardUI?.Hide();
                     SetWaveBannerVisible(false);
                     SetRoundOverBannerVisible(false);
                     mainMenuUI?.Hide();
@@ -416,6 +424,7 @@ namespace MonsterKnight.Match
                     break;
 
                 case MatchPhase.MatchOver:
+                    _upgradeCardUI?.Hide();
                     SetWaveBannerVisible(false);
                     SetRoundOverBannerVisible(false);
                     duelHudUI?.HideCountdown();
@@ -450,8 +459,13 @@ namespace MonsterKnight.Match
                 }
 
                 // Best-of-3 mode always drives exact round wave slices (R1: 1-3, R2: 4-6, R3: 7-9)
-                // with the 5s inter-wave countdown. WaveDraftFlowController is NOT wired in Main_Game.unity
-                // and would otherwise restart from Wave 1 and disable auto-advance.
+                // with 3 random post-wave upgrade cards after every wave and the 5s inter-wave countdown.
+                EnsureUpgradeCardUI();
+                _upgradeCardUI?.Hide();
+                waveSpawner.OnWaveCleared -= HandleWaveClearedForDraft;
+                waveSpawner.OnWaveCleared += HandleWaveClearedForDraft;
+                waveSpawner.SetPauseAfterWaveForDraft(_upgradeCardUI != null);
+
                 int round = bestOfThree != null && bestOfThree.IsSpawned ? bestOfThree.CurrentRound.Value : 1;
                 waveSpawner.StartRound(round);
             }
@@ -473,7 +487,8 @@ namespace MonsterKnight.Match
                              (lobbyRoomUI != null && lobbyRoomUI.IsVisible) ||
                              (winnerScreenUI != null && winnerScreenUI.IsVisible) ||
                              (pauseMenuUI != null && pauseMenuUI.IsVisible) ||
-                             ShopkeeperNpc.IsAnyOpen;
+                             ShopkeeperNpc.IsAnyOpen ||
+                             PostWaveUpgradeCardUI.IsAnyOpen;
             if (modalOpen)
             {
                 return;
@@ -516,6 +531,84 @@ namespace MonsterKnight.Match
         {
             SetWaveBannerVisible(false);
             HandleAllWavesCompleted();
+        }
+
+        private void HandleWaveClearedForDraft(int clearedWave)
+        {
+            if (matchManager != null && matchManager.IsSpawned && matchManager.CurrentPhase.Value != MatchPhase.Waves)
+            {
+                return;
+            }
+
+            EnsureUpgradeCardUI();
+            if (_upgradeCardUI == null)
+            {
+                waveSpawner?.ProceedAfterWaveCleared(clearedWave);
+                return;
+            }
+
+            SetWaveBannerVisible(false);
+            SetLocalCursorActive(false);
+
+            int total = waveSpawner != null && waveSpawner.TotalWaves > 0 ? waveSpawner.TotalWaves : 9;
+            _upgradeCardUI.ShowRandomCards(clearedWave, total, card => HandleUpgradeCardPicked(clearedWave, card));
+            UpdateScoreboardVisibility();
+        }
+
+        private void HandleUpgradeCardPicked(int clearedWave, UpgradeCardData card)
+        {
+            GameObject localObj = NetworkManager.Singleton?.LocalClient?.PlayerObject?.gameObject;
+            if (localObj != null && card != null)
+            {
+                PlayerUpgradeReceiver receiver = localObj.GetComponent<PlayerUpgradeReceiver>();
+                if (receiver != null)
+                {
+                    receiver.ApplyUpgrade(card);
+                }
+                else if (localObj.TryGetComponent(out RuntimePlayerStats stats))
+                {
+                    switch (card.statType)
+                    {
+                        case UpgradeStatType.MaxHealth: stats.AddMaxHp(card.upgradeAmount); break;
+                        case UpgradeStatType.AttackDamage: stats.AddAttackDamage(card.upgradeAmount); break;
+                        case UpgradeStatType.AttackSpeed: stats.AddAttackSpeed(card.upgradeAmount); break;
+                        case UpgradeStatType.MoveSpeed: stats.AddMoveSpeed(card.upgradeAmount); break;
+                    }
+                }
+
+                TryBindLocalWaveHudStats();
+                if (waveHudUI != null && localObj.TryGetComponent(out HealthComponent hp))
+                {
+                    waveHudUI.SetHp(hp.CurrentHp, hp.MaxHp);
+                }
+            }
+
+            bool otherModalOpen = (mainMenuUI != null && mainMenuUI.IsVisible) ||
+                                  (lobbyRoomUI != null && lobbyRoomUI.IsVisible) ||
+                                  (winnerScreenUI != null && winnerScreenUI.IsVisible) ||
+                                  (pauseMenuUI != null && pauseMenuUI.IsVisible) ||
+                                  ShopkeeperNpc.IsAnyOpen;
+            if (!otherModalOpen && (matchManager == null || !matchManager.IsSpawned || matchManager.CurrentPhase.Value == MatchPhase.Waves))
+            {
+                SetLocalCursorActive(true);
+            }
+
+            UpdateScoreboardVisibility();
+            waveSpawner?.ProceedAfterWaveCleared(clearedWave);
+        }
+
+        private void EnsureUpgradeCardUI()
+        {
+            if (_upgradeCardUI != null)
+            {
+                return;
+            }
+
+            _upgradeCardUI = FindFirstObjectByType<PostWaveUpgradeCardUI>(FindObjectsInactive.Include);
+            if (_upgradeCardUI == null)
+            {
+                _upgradeCardUI = gameObject.AddComponent<PostWaveUpgradeCardUI>();
+            }
         }
 
         private void HandleInterWaveCountdown(int nextWaveNumber, float remainingSeconds)
@@ -602,6 +695,7 @@ namespace MonsterKnight.Match
             }
 
             _duelHudBound = false;
+            _upgradeCardUI?.Hide();
             SetWaveBannerVisible(false);
             SetRoundOverBannerVisible(false);
             RefreshScoreboardText();
@@ -892,6 +986,7 @@ namespace MonsterKnight.Match
             }
             if (waveSpawner != null)
             {
+                waveSpawner.OnWaveCleared -= HandleWaveClearedForDraft;
                 waveSpawner.OnRoundWavesCleared -= HandleRoundWavesCleared;
                 waveSpawner.OnInterWaveCountdown -= HandleInterWaveCountdown;
                 waveSpawner.OnWaveStarted -= HandleWaveStarted;
@@ -1195,6 +1290,7 @@ namespace MonsterKnight.Match
                                     (winnerScreenUI != null && winnerScreenUI.IsVisible) ||
                                     (pauseMenuUI != null && pauseMenuUI.IsVisible) ||
                                     ShopkeeperNpc.IsAnyOpen ||
+                                    PostWaveUpgradeCardUI.IsAnyOpen ||
                                     (_roundOverBannerObj != null && _roundOverBannerObj.activeSelf);
 
             SetScoreboardVisible(phaseAllows && !blockedByOverlay);

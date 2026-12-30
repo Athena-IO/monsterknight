@@ -12,13 +12,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 875d91788f6f5e14dacd8c6a9b8cd660, type: 3}
   m_Name: Card_AttackDamage
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Upgrades.UpgradeCardData
-  cardTitle: Attack Damage
-  description: Increases melee sword damage per hit.
+  cardTitle: Attack Power
+  description: +5 sword damage added to every melee hit.
   valueDisplayText: +5 Damage
   statType: 1
   upgradeAmount: 5
   isReservedPlaceholder: 0
   canColor: 4
   canColorTint: {r: 1, g: 0.7216, b: 0, a: 1}
-  canIcon: {fileID: 21300000, guid: 59afc7428c2eecc46b0c9446236462d3, type: 3}
-  cardIcon: {fileID: 21300000, guid: 59afc7428c2eecc46b0c9446236462d3, type: 3}
+  canIcon: {fileID: 21300000, guid: a7a9cc9efa5b1da4ea2659ed5fdf0cd2, type: 3}
+  cardIcon: {fileID: 21300000, guid: a7a9cc9efa5b1da4ea2659ed5fdf0cd2, type: 3}
+  specialAbilitySpec: {fileID: 0}

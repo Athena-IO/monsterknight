@@ -138,7 +138,7 @@ namespace MonsterKnight.UI
             {
                 _bannerSubText.text = waveNumber switch
                 {
-                    1 => "SLAY SKELETONS  •  GRAB GREEN CANS",
+                    1 => "SLAY SKELETONS  •  GRAB MONSTER BLOOD",
                     2 or 3 or 4 => "RANGED MAGES INCOMING",
                     5 or 6 or 7 => "HORSEMAN BOSS INCOMING",
                     _ => "DOUBLE HORSEMAN ASSAULT"

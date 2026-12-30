@@ -13,12 +13,13 @@ MonoBehaviour:
   m_Name: Card_MoveSpeed
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Upgrades.UpgradeCardData
   cardTitle: Move Speed
-  description: Increases knight movement agility across the arena.
+  description: +1.0 m/s movement speed across the arena.
   valueDisplayText: +1.0 m/s
   statType: 3
   upgradeAmount: 1
   isReservedPlaceholder: 0
   canColor: 3
   canColorTint: {r: 0.8627, g: 0.8902, b: 0.9255, a: 1}
-  canIcon: {fileID: 21300000, guid: eba747dede09c2f40ad835bb4b26c6e1, type: 3}
-  cardIcon: {fileID: 21300000, guid: eba747dede09c2f40ad835bb4b26c6e1, type: 3}
+  canIcon: {fileID: 21300000, guid: 37e3a6dc56a77634e8989c3cb485241a, type: 3}
+  cardIcon: {fileID: 21300000, guid: 37e3a6dc56a77634e8989c3cb485241a, type: 3}
+  specialAbilitySpec: {fileID: 0}

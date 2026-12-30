@@ -323,7 +323,7 @@ namespace MonsterKnight.Match
 
             if (_balanceText != null)
             {
-                _balanceText.text = $"CANS: {cans}  •  ENCH: {enchantCount}/3";
+                _balanceText.text = $"MONSTER BLOOD: {cans}  •  ENCH: {enchantCount}/3";
             }
 
             for (int i = 0; i < _rows.Count; i++)
@@ -465,19 +465,22 @@ namespace MonsterKnight.Match
             topBar.AddComponent<Image>().color = neon;
 
             MakeText(card.transform, npcDisplayName, 36, new Vector2(-235f, 376f), new Vector2(620f, 46f), neon, font, TextAnchor.MiddleLeft);
-            MakeText(card.transform, "BUY ACTIVE SKILLS & SWORD ENCHANTS WITH CLASSIC CANS", 14, new Vector2(-235f, 342f), new Vector2(620f, 22f), new Color(0.72f, 0.78f, 0.75f, 1f), font, TextAnchor.MiddleLeft);
+            MakeText(card.transform, "BUY ACTIVE SKILLS & SWORD ENCHANTS WITH MONSTER BLOOD", 14, new Vector2(-235f, 342f), new Vector2(620f, 22f), new Color(0.72f, 0.78f, 0.75f, 1f), font, TextAnchor.MiddleLeft);
 
             // Glowing balance pill on top right
             GameObject pill = new GameObject("BalancePill");
             pill.transform.SetParent(card.transform, false);
             RectTransform pillRt = pill.AddComponent<RectTransform>();
-            pillRt.anchoredPosition = new Vector2(365f, 362f);
-            pillRt.sizeDelta = new Vector2(340f, 52f);
+            pillRt.anchoredPosition = new Vector2(325f, 362f);
+            pillRt.sizeDelta = new Vector2(420f, 52f);
             pill.AddComponent<Image>().color = new Color(0.09f, 0.14f, 0.10f, 1f);
             Outline pillOutline = pill.AddComponent<Outline>();
             pillOutline.effectColor = neon;
             pillOutline.effectDistance = new Vector2(1.5f, -1.5f);
-            _balanceText = MakeText(pill.transform, "CANS: 0  •  ENCH: 0/3", 22, Vector2.zero, new Vector2(320f, 46f), Color.white, font, TextAnchor.MiddleCenter);
+            _balanceText = MakeText(pill.transform, "MONSTER BLOOD: 0  •  ENCH: 0/3", 20, Vector2.zero, new Vector2(396f, 46f), Color.white, font, TextAnchor.MiddleCenter);
+            _balanceText.resizeTextForBestFit = true;
+            _balanceText.resizeTextMinSize = 13;
+            _balanceText.resizeTextMaxSize = 20;
 
             // Vertical list container with clean section dividers
             GameObject listRoot = new GameObject("ItemsList");

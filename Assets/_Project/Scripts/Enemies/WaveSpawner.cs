@@ -77,6 +77,7 @@ namespace MonsterKnight.Enemies
         private Coroutine _interWaveRoutine;
         private int _currentWaveIndex = -1;
         private bool _waveActive;
+        private bool _pauseAfterWaveForDraft;
         private Vector3 _activeArenaAnchor;
         private bool _hasActiveArenaAnchor;
         private bool _spawnPointsResolvedForRole;
@@ -84,6 +85,7 @@ namespace MonsterKnight.Enemies
 
         public Transform PlayerTarget => playerTarget;
         public bool IsWaveActive => _waveActive;
+        public bool IsAwaitingDraftSelection { get; private set; }
 
         /// <summary>
         /// Returns the world position of the first local arena spawn point.
@@ -221,6 +223,19 @@ namespace MonsterKnight.Enemies
         }
 
         /// <summary>
+        /// When enabled, HandleActiveWaveCleared fires OnWaveCleared and pauses before the 5s break
+        /// or OnRoundWavesCleared until ProceedAfterWaveCleared(clearedWave) is called (after card pick).
+        /// </summary>
+        public void SetPauseAfterWaveForDraft(bool enabled)
+        {
+            _pauseAfterWaveForDraft = enabled;
+            if (!enabled)
+            {
+                IsAwaitingDraftSelection = false;
+            }
+        }
+
+        /// <summary>
         /// Starts a specific 1-based Best-of-3 round (Round 1 => Wave 1, Round 2 => Wave 4, Round 3 => Wave 7).
         /// </summary>
         public bool StartRound(int roundNumber)
@@ -328,6 +343,7 @@ namespace MonsterKnight.Enemies
 
             _waveActive = false;
             IsSpawning = false;
+            IsAwaitingDraftSelection = false;
             SpawnedCount = 0;
 
             UnsubscribeAllUnits();
@@ -361,6 +377,32 @@ namespace MonsterKnight.Enemies
             Debug.Log($"[WaveSpawner] OnWaveCleared({clearedWaveNumber})", this);
             OnWaveCleared?.Invoke(clearedWaveNumber);
 
+            if (_pauseAfterWaveForDraft)
+            {
+                IsAwaitingDraftSelection = true;
+                return;
+            }
+
+            ContinueAfterWaveCleared(clearedWaveNumber);
+        }
+
+        /// <summary>
+        /// Resumes wave progression (5s break -> next wave, or OnRoundWavesCleared on Waves 3/6/9)
+        /// after the local player selects a post-wave upgrade card.
+        /// </summary>
+        public void ProceedAfterWaveCleared(int clearedWaveNumber)
+        {
+            if (!IsAwaitingDraftSelection)
+            {
+                return;
+            }
+
+            IsAwaitingDraftSelection = false;
+            ContinueAfterWaveCleared(clearedWaveNumber > 0 ? clearedWaveNumber : Mathf.Max(1, CurrentWaveNumber));
+        }
+
+        private void ContinueAfterWaveCleared(int clearedWaveNumber)
+        {
             // Pause at round boundaries (Wave 3, Wave 6, Wave 9) for Safe Shop Hub + PvP Duel!
             if (wavesPerRound > 0 && clearedWaveNumber % wavesPerRound == 0)
             {

@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4182cbbeeb447564ebc992e22fdb8139, type: 3}
+  m_Name: UpgradeCardCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Upgrades.UpgradeCardCatalog
+  cards:
+  - {fileID: 11400000, guid: 76c612ac5aa64e340bc5f97ea38095b4, type: 2}
+  - {fileID: 11400000, guid: ff20bba8e9d4f664eacf25e978513f51, type: 2}
+  - {fileID: 11400000, guid: 8515074f52f092b45bcce765ae4ec889, type: 2}
+  - {fileID: 11400000, guid: 1f1175ebc5daf9f4abc2b80e5a213343, type: 2}

@@ -91,6 +91,14 @@ namespace MonsterKnight.Network
             SyncDebugViews();
         }
 
+        private void Update()
+        {
+            if (IsOwner && IsSpawned && _subscribedMatchManager == null)
+            {
+                TrySubscribeMatchManager();
+            }
+        }
+
         public override void OnNetworkDespawn()
         {
             AuthoritativeMaxHp.OnValueChanged -= HandleSyncedStatChanged;
@@ -232,7 +240,7 @@ namespace MonsterKnight.Network
 
         private void HandlePhaseChanged(MatchPhase phase)
         {
-            if (IsOwner && (phase == MatchPhase.DuelCountdown || phase == MatchPhase.Waves))
+            if (IsOwner && (phase == MatchPhase.Waves || phase == MatchPhase.Shop || phase == MatchPhase.DuelCountdown))
             {
                 PushLocalStatsToServer();
             }
