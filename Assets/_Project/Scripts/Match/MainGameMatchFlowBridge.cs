@@ -627,9 +627,19 @@ namespace MonsterKnight.Match
 
         private void HandleAllWavesCompleted()
         {
-            // Either Host or Client finishing 3 waves notifies Server to enter Safe Shop Hub cleanly!
+            // Each player notifies the Server when finishing all 3 waves of the round.
+            // Server waits until ALL connected players finish before teleporting both to Safe Shop!
             if (safeHubController != null && safeHubController.IsSpawned)
             {
+                int connectedCount = (matchManager != null && matchManager.IsSpawned)
+                    ? matchManager.SyncedConnectedCount.Value
+                    : (NetworkManager.Singleton != null ? NetworkManager.Singleton.ConnectedClientsIds.Count : 1);
+                if (connectedCount > 1 && _waveBannerObj != null && _waveBannerText != null)
+                {
+                    _waveBannerObj.SetActive(true);
+                    _waveBannerText.text = "WAVES CLEARED! WAITING FOR OPPONENT...";
+                }
+
                 safeHubController.RequestEnterSafeShopHubServerRpc();
             }
             else if (matchManager != null && matchManager.IsSpawned && NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer)
@@ -928,7 +938,7 @@ namespace MonsterKnight.Match
             rt.anchorMax = new Vector2(0.5f, 1f);
             rt.pivot = new Vector2(0.5f, 1f);
             rt.anchoredPosition = new Vector2(0f, -26f);
-            rt.sizeDelta = new Vector2(460f, 52f);
+            rt.sizeDelta = new Vector2(580f, 52f);
             Image bg = _waveBannerObj.AddComponent<Image>();
             bg.color = new Color(0.05f, 0.06f, 0.055f, 0.90f);
             Outline outline = _waveBannerObj.AddComponent<Outline>();
@@ -948,6 +958,9 @@ namespace MonsterKnight.Match
             _waveBannerText.fontStyle = FontStyle.Bold;
             _waveBannerText.color = new Color(0.267f, 1f, 0.102f, 1f);
             _waveBannerText.alignment = TextAnchor.MiddleCenter;
+            _waveBannerText.resizeTextForBestFit = true;
+            _waveBannerText.resizeTextMinSize = 14;
+            _waveBannerText.resizeTextMaxSize = 24;
             Shadow sh = txtGo.AddComponent<Shadow>();
             sh.effectColor = new Color(0f, 0f, 0f, 0.85f);
             sh.effectDistance = new Vector2(1.2f, -1.2f);

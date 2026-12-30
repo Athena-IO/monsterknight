@@ -37,6 +37,7 @@ namespace MonsterKnight.Match
         private Text _timerText;
         private float _serverTimeRemainingLocal;
         private float _nextTimerPublishAt;
+        private readonly HashSet<ulong> _clientsClearedWaves = new HashSet<ulong>();
 
         private void Awake()
         {
@@ -56,6 +57,12 @@ namespace MonsterKnight.Match
 
             SyncedHubActive.OnValueChanged -= HandleHubActiveChanged;
             SyncedHubActive.OnValueChanged += HandleHubActiveChanged;
+            _clientsClearedWaves.Clear();
+            if (IsServer && NetworkManager != null)
+            {
+                NetworkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
+                NetworkManager.OnClientDisconnectCallback += HandleClientDisconnected;
+            }
             SetBannerVisible(SyncedHubActive.Value);
         }
 
@@ -66,6 +73,12 @@ namespace MonsterKnight.Match
                 matchManager.OnPhaseChanged -= HandlePhaseChanged;
             }
 
+            if (NetworkManager != null)
+            {
+                NetworkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
+            }
+
+            _clientsClearedWaves.Clear();
             SyncedHubActive.OnValueChanged -= HandleHubActiveChanged;
             SetBannerVisible(false);
             CloseAllShopkeeperUis();
@@ -103,14 +116,86 @@ namespace MonsterKnight.Match
         }
 
         /// <summary>
-        /// Any client can notify the server when finishing all 3 waves of a round so BOTH players
-        /// safely enter the Pre-Duel Shop Hub without soft-locks!
+        /// Each client notifies the server when finishing all 3 waves of the current round.
+        /// Both connected players must finish before anyone is teleported into the Pre-Duel Safe Shop Hub.
         /// </summary>
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        public void RequestEnterSafeShopHubServerRpc()
+        public void RequestEnterSafeShopHubServerRpc(RpcParams rpcParams = default)
         {
-            if (!SyncedHubActive.Value && (matchManager == null || matchManager.CurrentPhase.Value == MatchPhase.Waves))
+            if (SyncedHubActive.Value || (matchManager != null && matchManager.CurrentPhase.Value != MatchPhase.Waves))
             {
+                return;
+            }
+
+            ulong senderId = rpcParams.Receive.SenderClientId;
+            _clientsClearedWaves.Add(senderId);
+
+            int required = 1;
+            int cleared = _clientsClearedWaves.Count;
+            if (NetworkManager != null)
+            {
+                IReadOnlyList<ulong> ids = NetworkManager.ConnectedClientsIds;
+                required = Mathf.Max(1, ids.Count);
+                cleared = 0;
+                for (int i = 0; i < ids.Count; i++)
+                {
+                    if (_clientsClearedWaves.Contains(ids[i]))
+                    {
+                        cleared++;
+                    }
+                }
+            }
+
+            if (cleared >= required)
+            {
+                _clientsClearedWaves.Clear();
+                StartSafeShopHubServer();
+            }
+            else
+            {
+                Debug.Log($"[PreDuelSafeHubController] Player {senderId} cleared waves ({cleared}/{required}). Waiting for opponent before entering Safe Shop.");
+            }
+        }
+
+        private void HandleClientDisconnected(ulong disconnectedClientId)
+        {
+            if (!IsServer || !IsSpawned)
+            {
+                return;
+            }
+
+            _clientsClearedWaves.Remove(disconnectedClientId);
+
+            if (SyncedHubActive.Value || NetworkManager == null)
+            {
+                return;
+            }
+
+            if (matchManager != null && matchManager.CurrentPhase.Value != MatchPhase.Waves)
+            {
+                return;
+            }
+
+            int remaining = 0;
+            int cleared = 0;
+            IReadOnlyList<ulong> ids = NetworkManager.ConnectedClientsIds;
+            for (int i = 0; i < ids.Count; i++)
+            {
+                if (ids[i] == disconnectedClientId)
+                {
+                    continue;
+                }
+
+                remaining++;
+                if (_clientsClearedWaves.Contains(ids[i]))
+                {
+                    cleared++;
+                }
+            }
+
+            if (remaining > 0 && cleared >= remaining)
+            {
+                _clientsClearedWaves.Clear();
                 StartSafeShopHubServer();
             }
         }
@@ -125,6 +210,7 @@ namespace MonsterKnight.Match
                 return;
             }
 
+            _clientsClearedWaves.Clear();
             _serverTimeRemainingLocal = shopDurationSeconds;
             _nextTimerPublishAt = Time.unscaledTime + 0.25f;
             SyncedTimeRemaining.Value = shopDurationSeconds;
@@ -175,6 +261,7 @@ namespace MonsterKnight.Match
                 return;
             }
 
+            _clientsClearedWaves.Clear();
             _serverTimeRemainingLocal = 0f;
             SyncedTimeRemaining.Value = 0f;
             SyncedHubActive.Value = false;
@@ -214,10 +301,15 @@ namespace MonsterKnight.Match
             }
             else if ((nextPhase == MatchPhase.Lobby || nextPhase == MatchPhase.Waves || nextPhase == MatchPhase.PvP || nextPhase == MatchPhase.MatchOver) && SyncedHubActive.Value)
             {
+                _clientsClearedWaves.Clear();
                 _serverTimeRemainingLocal = 0f;
                 SyncedTimeRemaining.Value = 0f;
                 SyncedHubActive.Value = false;
                 ExitHubAllRpc(unlockCombat: nextPhase == MatchPhase.Waves || nextPhase == MatchPhase.PvP);
+            }
+            else if (nextPhase == MatchPhase.Lobby || nextPhase == MatchPhase.Waves || nextPhase == MatchPhase.MatchOver)
+            {
+                _clientsClearedWaves.Clear();
             }
         }
 

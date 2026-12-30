@@ -1098,7 +1098,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Match.PreDuelSafeHubController
   ShowTopMostFoldoutHeaderGroup: 1
-  shopDurationSeconds: 60
+  shopDurationSeconds: 30
   matchManager: {fileID: 0}
   shopSpawnP1: {fileID: 2029929218}
   shopSpawnP2: {fileID: 330617233}
@@ -1306,6 +1306,12 @@ MonoBehaviour:
   spawnPoints:
   - {fileID: 570000191}
   - {fileID: 558671807}
+  maxSpawnDistanceFromArena: 45
+  fallbackRingRadius: 11
+  hostArenaName: Arena_A
+  clientArenaName: Arena_B
+  hostPlayerSpawnName: SpawnPoint_P1
+  clientPlayerSpawnName: SpawnPoint_P2
   playerTarget: {fileID: 0}
   testWave: {fileID: 0}
 --- !u!4 &358434874
