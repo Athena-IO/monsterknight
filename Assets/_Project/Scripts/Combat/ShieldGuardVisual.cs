@@ -41,6 +41,7 @@ namespace MonsterKnight.Combat
         private bool _isBlocking;
         private MaterialPropertyBlock _propertyBlock;
         private Coroutine _flashRoutine;
+        private MonsterKnight.Player.KnightProceduralAnimator _proceduralAnimator;
 
         private void Awake()
         {
@@ -89,6 +90,17 @@ namespace MonsterKnight.Combat
 
         private void Update()
         {
+            if (_proceduralAnimator == null)
+            {
+                _proceduralAnimator = GetComponent<MonsterKnight.Player.KnightProceduralAnimator>();
+            }
+
+            // Yield ShieldPivot transform to KnightProceduralAnimator so Block never stacks offsets into the camera!
+            if (_proceduralAnimator != null)
+            {
+                return;
+            }
+
             if (shieldPivot == null || !_capturedRestPose)
             {
                 return;

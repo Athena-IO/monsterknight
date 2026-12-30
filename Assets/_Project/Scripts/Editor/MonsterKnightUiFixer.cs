@@ -274,12 +274,18 @@ namespace MonsterKnight.EditorTools
 
             SerializedObject so = new SerializedObject(spawner);
 
-            // Load Wave_01..03 assets automatically
+            // Load Wave_01..09 assets automatically (3 rounds x 3 waves = 9 waves max!)
             string[] wavePaths =
             {
                 "Assets/_Project/Data/Waves/Wave_01.asset",
                 "Assets/_Project/Data/Waves/Wave_02.asset",
-                "Assets/_Project/Data/Waves/Wave_03.asset"
+                "Assets/_Project/Data/Waves/Wave_03.asset",
+                "Assets/_Project/Data/Waves/Wave_04.asset",
+                "Assets/_Project/Data/Waves/Wave_05.asset",
+                "Assets/_Project/Data/Waves/Wave_06.asset",
+                "Assets/_Project/Data/Waves/Wave_07.asset",
+                "Assets/_Project/Data/Waves/Wave_08.asset",
+                "Assets/_Project/Data/Waves/Wave_09.asset"
             };
             SerializedProperty wavesProp = so.FindProperty("waves");
             if (wavesProp != null)
@@ -328,6 +334,9 @@ namespace MonsterKnight.EditorTools
 
             SerializedProperty autoAdvance = so.FindProperty("autoAdvanceOnClear");
             if (autoAdvance != null) autoAdvance.boolValue = true;
+
+            SerializedProperty perRoundProp = so.FindProperty("wavesPerRound");
+            if (perRoundProp != null) perRoundProp.intValue = 3; // Stop after Wave 3, 6, 9 for Safe Shop + Duel!
 
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(spawner);

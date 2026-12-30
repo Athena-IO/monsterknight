@@ -1,3 +1,5 @@
+using MonsterKnight.Combat;
+using MonsterKnight.Economy;
 using MonsterKnight.Enemies;
 using MonsterKnight.Network;
 using MonsterKnight.Player;
@@ -5,6 +7,7 @@ using MonsterKnight.UI;
 using MonsterKnight.Upgrades;
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace MonsterKnight.Match
 {
@@ -19,6 +22,7 @@ namespace MonsterKnight.Match
         [SerializeField] private RelayHostJoin relayHostJoin;
         [SerializeField] private NetworkMatchManager matchManager;
         [SerializeField] private PvPDuelCountdown duelCountdown;
+        [SerializeField] private PvPTeleportController teleportController;
         [SerializeField] private NetworkDuelEndHandler duelEndHandler;
         [SerializeField] private NetworkRematchController rematchController;
         [SerializeField] private PreDuelSafeHubController safeHubController;
@@ -40,6 +44,11 @@ namespace MonsterKnight.Match
 
         private bool _duelHudBound;
         private bool _isLeaving;
+        private Coroutine _nextRoundRoutine;
+        private GameObject _waveBannerObj;
+        private Text _waveBannerText;
+        private CurrencyWallet _boundLocalWallet;
+        private HealthComponent _boundLocalHealth;
 
         private void Awake()
         {
@@ -51,6 +60,7 @@ namespace MonsterKnight.Match
             AutoFindReferences();
             WireMenusAndAudio();
             ApplyInitialMenuState();
+            BuildWaveCountdownBanner();
         }
 
         private void OnEnable()
@@ -92,6 +102,7 @@ namespace MonsterKnight.Match
             if (pauseMenuUI != null && NetworkManager.Singleton.LocalClient?.PlayerObject != null)
             {
                 TryBindLocalCursorToPause();
+                TryBindLocalWaveHudStats();
             }
         }
 
@@ -224,6 +235,7 @@ namespace MonsterKnight.Match
 
                 case MatchPhase.Shop:
                 case MatchPhase.WaitingForOpponent:
+                    SetWaveBannerVisible(false);
                     mainMenuUI?.Hide();
                     lobbyRoomUI?.Hide();
                     winnerScreenUI?.Hide();
@@ -270,7 +282,8 @@ namespace MonsterKnight.Match
                 }
                 else
                 {
-                    waveSpawner.StartWaveSequence();
+                    int round = bestOfThree != null && bestOfThree.IsSpawned ? bestOfThree.CurrentRound.Value : 1;
+                    waveSpawner.StartRound(round);
                 }
             }
             else if (waveDraftFlow != null)
@@ -279,12 +292,94 @@ namespace MonsterKnight.Match
             }
         }
 
+        private void HandleRoundWavesCleared(int clearedRound)
+        {
+            SetWaveBannerVisible(false);
+            HandleAllWavesCompleted();
+        }
+
+        private void HandleInterWaveCountdown(int nextWaveNumber, float remainingSeconds)
+        {
+            if (_waveBannerObj == null || _waveBannerText == null)
+            {
+                return;
+            }
+
+            if (remainingSeconds <= 0.05f || nextWaveNumber <= 0)
+            {
+                _waveBannerObj.SetActive(false);
+                return;
+            }
+
+            int total = waveSpawner != null && waveSpawner.TotalWaves > 0 ? waveSpawner.TotalWaves : 9;
+            int secs = Mathf.CeilToInt(remainingSeconds);
+            _waveBannerObj.SetActive(true);
+            _waveBannerText.text = $"NEXT WAVE ({nextWaveNumber}/{total}) IN  {secs}s";
+        }
+
+        private void HandleWaveStarted(int waveNumber, Vector3 _)
+        {
+            SetWaveBannerVisible(false);
+            if (waveHudUI != null)
+            {
+                int total = waveSpawner != null && waveSpawner.TotalWaves > 0 ? waveSpawner.TotalWaves : 9;
+                waveHudUI.SetWave(waveNumber, total);
+            }
+        }
+
+        private void HandleDuelEnded(ulong winnerClientId, bool isDraw)
+        {
+            if (bestOfThree == null || !bestOfThree.IsSpawned)
+            {
+                return;
+            }
+
+            if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer)
+            {
+                return;
+            }
+
+            bool matchOver = bestOfThree.RecordDuelResultServer(winnerClientId, isDraw);
+            if (winnerScreenUI != null)
+            {
+                string score = $"SCORE  P1 {bestOfThree.Player1Score.Value} : {bestOfThree.Player2Score.Value} P2";
+                WinnerScreenUI.ResultType res = isDraw
+                    ? WinnerScreenUI.ResultType.Draw
+                    : (winnerClientId == NetworkManager.Singleton.LocalClientId
+                        ? WinnerScreenUI.ResultType.Victory
+                        : WinnerScreenUI.ResultType.Defeat);
+                winnerScreenUI.ShowResult(res, matchOver ? $"FINAL MATCH • {score}" : $"ROUND OVER • {score}  (Next Waves Coming...)");
+            }
+            if (!matchOver)
+            {
+                // Keep all upgrades/skills/enchants and start the next 3-wave round (Waves 4-6 or 7-9)!
+                if (_nextRoundRoutine != null) StopCoroutine(_nextRoundRoutine);
+                _nextRoundRoutine = StartCoroutine(AdvanceToNextRoundRoutine());
+            }
+        }
+
+        private System.Collections.IEnumerator AdvanceToNextRoundRoutine()
+        {
+            yield return new WaitForSeconds(3.5f);
+            _nextRoundRoutine = null;
+
+            if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer) yield break;
+
+            if (teleportController == null) teleportController = FindFirstObjectByType<PvPTeleportController>();
+            teleportController?.TeleportBackToWaveArenas();
+
+            if (matchManager != null && matchManager.IsSpawned)
+            {
+                matchManager.SetPhase(MatchPhase.Waves);
+            }
+        }
+
         private void HandleAllWavesCompleted()
         {
-            // When local player finishes 3 waves, enter Safe Shop Hub (60s timer + Merchant NPC)!
-            if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer && safeHubController != null && safeHubController.IsSpawned)
+            // Either Host or Client finishing 3 waves notifies Server to enter Safe Shop Hub cleanly!
+            if (safeHubController != null && safeHubController.IsSpawned)
             {
-                safeHubController.StartSafeShopHubServer();
+                safeHubController.RequestEnterSafeShopHubServerRpc();
             }
             else if (matchManager != null && matchManager.IsSpawned && NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer)
             {
@@ -358,6 +453,41 @@ namespace MonsterKnight.Match
                     cursor.SetGameplayInputActive(false);
                 }
             }
+        }
+
+        private void TryBindLocalWaveHudStats()
+        {
+            GameObject localObj = NetworkManager.Singleton?.LocalClient?.PlayerObject?.gameObject;
+            if (localObj == null || waveHudUI == null)
+            {
+                return;
+            }
+
+            if (localObj.TryGetComponent(out CurrencyWallet wallet) && wallet != _boundLocalWallet)
+            {
+                if (_boundLocalWallet != null) _boundLocalWallet.OnChanged -= HandleLocalCansChanged;
+                _boundLocalWallet = wallet;
+                _boundLocalWallet.OnChanged += HandleLocalCansChanged;
+                waveHudUI.SetCans(_boundLocalWallet.ClassicCans);
+            }
+
+            if (localObj.TryGetComponent(out HealthComponent health) && health != _boundLocalHealth)
+            {
+                if (_boundLocalHealth != null) _boundLocalHealth.OnHealthChanged -= HandleLocalHpChanged;
+                _boundLocalHealth = health;
+                _boundLocalHealth.OnHealthChanged += HandleLocalHpChanged;
+                waveHudUI.SetHp(_boundLocalHealth.CurrentHp, _boundLocalHealth.MaxHp);
+            }
+        }
+
+        private void HandleLocalCansChanged(int newTotal)
+        {
+            waveHudUI?.SetCans(newTotal);
+        }
+
+        private void HandleLocalHpChanged(float current, float max)
+        {
+            waveHudUI?.SetHp(current, max);
         }
 
         private void TryBindDuelHudHealths()
@@ -445,9 +575,19 @@ namespace MonsterKnight.Match
                 waveDraftFlow.OnDraftOpened += HandleDraftOpened;
                 waveDraftFlow.OnDraftClosed += HandleDraftClosed;
             }
-            else if (waveSpawner != null)
+            if (waveSpawner != null)
             {
-                waveSpawner.OnAllWavesCleared += HandleAllWavesCompleted;
+                waveSpawner.OnRoundWavesCleared += HandleRoundWavesCleared;
+                waveSpawner.OnInterWaveCountdown += HandleInterWaveCountdown;
+                waveSpawner.OnWaveStarted += HandleWaveStarted;
+                if (waveDraftFlow == null)
+                {
+                    waveSpawner.OnAllWavesCleared += HandleAllWavesCompleted;
+                }
+            }
+            if (duelEndHandler != null)
+            {
+                duelEndHandler.OnDuelEnded += HandleDuelEnded;
             }
         }
 
@@ -490,8 +630,77 @@ namespace MonsterKnight.Match
             }
             if (waveSpawner != null)
             {
+                waveSpawner.OnRoundWavesCleared -= HandleRoundWavesCleared;
+                waveSpawner.OnInterWaveCountdown -= HandleInterWaveCountdown;
+                waveSpawner.OnWaveStarted -= HandleWaveStarted;
                 waveSpawner.OnAllWavesCleared -= HandleAllWavesCompleted;
             }
+            if (duelEndHandler != null)
+            {
+                duelEndHandler.OnDuelEnded -= HandleDuelEnded;
+            }
+            if (_boundLocalWallet != null)
+            {
+                _boundLocalWallet.OnChanged -= HandleLocalCansChanged;
+                _boundLocalWallet = null;
+            }
+            if (_boundLocalHealth != null)
+            {
+                _boundLocalHealth.OnHealthChanged -= HandleLocalHpChanged;
+                _boundLocalHealth = null;
+            }
+        }
+
+        private void BuildWaveCountdownBanner()
+        {
+            GameObject canvasGo = new GameObject("WaveCountdownBanner_Canvas");
+            canvasGo.transform.SetParent(transform, false);
+            Canvas canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 32;
+
+            CanvasScaler scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            _waveBannerObj = new GameObject("NextWaveBanner");
+            _waveBannerObj.transform.SetParent(canvasGo.transform, false);
+            RectTransform rt = _waveBannerObj.AddComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 1f);
+            rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -26f);
+            rt.sizeDelta = new Vector2(460f, 52f);
+            Image bg = _waveBannerObj.AddComponent<Image>();
+            bg.color = new Color(0.05f, 0.06f, 0.055f, 0.90f);
+            Outline outline = _waveBannerObj.AddComponent<Outline>();
+            outline.effectColor = new Color(0.267f, 1f, 0.102f, 0.9f);
+            outline.effectDistance = new Vector2(2f, -2f);
+
+            GameObject txtGo = new GameObject("Text");
+            txtGo.transform.SetParent(_waveBannerObj.transform, false);
+            RectTransform trt = txtGo.AddComponent<RectTransform>();
+            trt.anchorMin = Vector2.zero;
+            trt.anchorMax = Vector2.one;
+            trt.offsetMin = Vector2.zero;
+            trt.offsetMax = Vector2.zero;
+            _waveBannerText = txtGo.AddComponent<Text>();
+            _waveBannerText.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            _waveBannerText.fontSize = 24;
+            _waveBannerText.fontStyle = FontStyle.Bold;
+            _waveBannerText.color = new Color(0.267f, 1f, 0.102f, 1f);
+            _waveBannerText.alignment = TextAnchor.MiddleCenter;
+            Shadow sh = txtGo.AddComponent<Shadow>();
+            sh.effectColor = new Color(0f, 0f, 0f, 0.85f);
+            sh.effectDistance = new Vector2(1.2f, -1.2f);
+
+            _waveBannerObj.SetActive(false);
+        }
+
+        private void SetWaveBannerVisible(bool visible)
+        {
+            if (_waveBannerObj != null) _waveBannerObj.SetActive(visible);
         }
 
         [ContextMenu("Debug: Force Start Match Solo")]
@@ -508,6 +717,8 @@ namespace MonsterKnight.Match
             if (relayHostJoin == null) relayHostJoin = FindFirstObjectByType<RelayHostJoin>();
             if (matchManager == null) matchManager = FindFirstObjectByType<NetworkMatchManager>();
             if (duelCountdown == null) duelCountdown = FindFirstObjectByType<PvPDuelCountdown>();
+            if (teleportController == null) teleportController = FindFirstObjectByType<PvPTeleportController>();
+            if (duelEndHandler == null) duelEndHandler = FindFirstObjectByType<NetworkDuelEndHandler>();
             if (duelEndHandler == null) duelEndHandler = FindFirstObjectByType<NetworkDuelEndHandler>();
             if (rematchController == null) rematchController = FindFirstObjectByType<NetworkRematchController>();
             if (safeHubController == null) safeHubController = FindFirstObjectByType<PreDuelSafeHubController>();

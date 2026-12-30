@@ -69,6 +69,7 @@ namespace MonsterKnight.Match
 
         private readonly List<EntryRowUI> _rows = new List<EntryRowUI>();
         private GameObject _panel;
+        private GameObject _hintRoot;
         private Text _hintText;
         private Text _balanceText;
         private bool _isOpen;
@@ -105,21 +106,57 @@ namespace MonsterKnight.Match
             }
 
             _inRange = dist <= interactRange;
-            if (_hintText != null)
+            if (_hintRoot != null)
             {
-                _hintText.gameObject.SetActive(_inRange && !_isOpen);
+                _hintText.text = $"[E] / CLICK  {npcDisplayName}";
+                _hintRoot.SetActive(_inRange && !_isOpen);
             }
 
-            if (_inRange && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+            if (_inRange && !_isOpen && TryCheckClickOnMerchant())
+            {
+                OpenShop();
+            }
+            else if (_inRange && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
             {
                 if (_isOpen) CloseShop();
                 else OpenShop();
+            }
+            else if (_isOpen && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+            {
+                CloseShop();
             }
 
             if (_isOpen)
             {
                 RefreshListState();
             }
+        }
+
+        private bool TryCheckClickOnMerchant()
+        {
+            if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame)
+            {
+                return false;
+            }
+
+            Camera cam = Camera.main;
+            if (cam == null)
+            {
+                return false;
+            }
+
+            Ray ray = new Ray(cam.transform.position, cam.transform.forward);
+            if (Physics.Raycast(ray, out RaycastHit hit, interactRange + 2f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.transform == transform || hit.transform.IsChildOf(transform) || transform.IsChildOf(hit.transform))
+                {
+                    return true;
+                }
+            }
+
+            // Fallback: generous forward angle check when NPC has no collider!
+            Vector3 toNpc = (transform.position + Vector3.up * 1.0f) - cam.transform.position;
+            return toNpc.magnitude <= interactRange + 0.5f && Vector3.Angle(cam.transform.forward, toNpc) <= 28f;
         }
 
         public void OpenShop()
@@ -251,44 +288,77 @@ namespace MonsterKnight.Match
             scaler.matchWidthOrHeight = 0.5f;
 
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Color neon = new Color(0.267f, 1f, 0.102f, 1f);
 
-            // Proximity prompt
-            GameObject hintGo = new GameObject("InteractHint");
-            hintGo.transform.SetParent(canvasGo.transform, false);
-            RectTransform hrt = hintGo.AddComponent<RectTransform>();
-            hrt.anchoredPosition = new Vector2(0f, -150f);
-            hrt.sizeDelta = new Vector2(460f, 44f);
-            _hintText = hintGo.AddComponent<Text>();
-            _hintText.text = $"[E] {npcDisplayName}";
-            _hintText.font = font;
-            _hintText.fontSize = 22;
-            _hintText.fontStyle = FontStyle.Bold;
-            _hintText.color = new Color(0.267f, 1f, 0.102f, 1f);
-            _hintText.alignment = TextAnchor.MiddleCenter;
-            _hintText.gameObject.SetActive(false);
+            // Proximity prompt pill
+            _hintRoot = new GameObject("InteractHint");
+            _hintRoot.transform.SetParent(canvasGo.transform, false);
+            RectTransform hrt = _hintRoot.AddComponent<RectTransform>();
+            hrt.anchoredPosition = new Vector2(0f, -165f);
+            hrt.sizeDelta = new Vector2(520f, 52f);
+            Image hintBg = _hintRoot.AddComponent<Image>();
+            hintBg.color = new Color(0.045f, 0.055f, 0.050f, 0.88f);
+            Outline hintOutline = _hintRoot.AddComponent<Outline>();
+            hintOutline.effectColor = new Color(neon.r, neon.g, neon.b, 0.85f);
+            hintOutline.effectDistance = new Vector2(1.5f, -1.5f);
+            _hintText = MakeText(_hintRoot.transform, $"[E] / CLICK  {npcDisplayName}", 22, Vector2.zero, new Vector2(500f, 44f), neon, font, TextAnchor.MiddleCenter);
+            _hintRoot.SetActive(false);
 
-            // Main modal panel
-            _panel = new GameObject("MerchantListPanel");
+            // Dim fullscreen backdrop
+            _panel = new GameObject("MerchantOverlay");
             _panel.transform.SetParent(canvasGo.transform, false);
-            RectTransform prt = _panel.AddComponent<RectTransform>();
-            prt.sizeDelta = new Vector2(820f, 700f);
-            Image bg = _panel.AddComponent<Image>();
-            bg.color = new Color(0.05f, 0.06f, 0.055f, 0.96f);
-            Outline outline = _panel.AddComponent<Outline>();
-            outline.effectColor = new Color(0.267f, 1f, 0.102f, 0.9f);
-            outline.effectDistance = new Vector2(2f, -2f);
+            RectTransform overlayRt = _panel.AddComponent<RectTransform>();
+            overlayRt.anchorMin = Vector2.zero;
+            overlayRt.anchorMax = Vector2.one;
+            overlayRt.offsetMin = Vector2.zero;
+            overlayRt.offsetMax = Vector2.zero;
+            Image overlayImg = _panel.AddComponent<Image>();
+            overlayImg.color = new Color(0.01f, 0.015f, 0.012f, 0.72f);
 
-            MakeText(_panel.transform, npcDisplayName, 26, new Vector2(0f, 314f), new Vector2(760f, 34f), new Color(0.267f, 1f, 0.102f, 1f), font, TextAnchor.MiddleCenter);
-            _balanceText = MakeText(_panel.transform, "CLASSIC CANS: 0", 18, new Vector2(0f, 280f), new Vector2(420f, 26f), Color.white, font, TextAnchor.MiddleCenter);
+            // Spacious Esports Merchant Card (1160 x 850)
+            GameObject card = new GameObject("MerchantListCard");
+            card.transform.SetParent(_panel.transform, false);
+            RectTransform prt = card.AddComponent<RectTransform>();
+            prt.sizeDelta = new Vector2(1160f, 850f);
+            Image bg = card.AddComponent<Image>();
+            bg.color = new Color(0.045f, 0.058f, 0.050f, 0.98f);
+            Outline outline = card.AddComponent<Outline>();
+            outline.effectColor = new Color(neon.r, neon.g, neon.b, 0.92f);
+            outline.effectDistance = new Vector2(2.5f, -2.5f);
 
-            // Scrollable vertical list container
+            // Top neon header bar
+            GameObject topBar = new GameObject("TopAccentBar");
+            topBar.transform.SetParent(card.transform, false);
+            RectTransform tbRt = topBar.AddComponent<RectTransform>();
+            tbRt.anchorMin = new Vector2(0f, 1f);
+            tbRt.anchorMax = new Vector2(1f, 1f);
+            tbRt.pivot = new Vector2(0.5f, 1f);
+            tbRt.sizeDelta = new Vector2(0f, 7f);
+            topBar.AddComponent<Image>().color = neon;
+
+            MakeText(card.transform, npcDisplayName, 36, new Vector2(-235f, 376f), new Vector2(620f, 46f), neon, font, TextAnchor.MiddleLeft);
+            MakeText(card.transform, "BUY ACTIVE SKILLS & SWORD ENCHANTS WITH CLASSIC CANS", 14, new Vector2(-235f, 342f), new Vector2(620f, 22f), new Color(0.72f, 0.78f, 0.75f, 1f), font, TextAnchor.MiddleLeft);
+
+            // Glowing balance pill on top right
+            GameObject pill = new GameObject("BalancePill");
+            pill.transform.SetParent(card.transform, false);
+            RectTransform pillRt = pill.AddComponent<RectTransform>();
+            pillRt.anchoredPosition = new Vector2(365f, 362f);
+            pillRt.sizeDelta = new Vector2(340f, 52f);
+            pill.AddComponent<Image>().color = new Color(0.09f, 0.14f, 0.10f, 1f);
+            Outline pillOutline = pill.AddComponent<Outline>();
+            pillOutline.effectColor = neon;
+            pillOutline.effectDistance = new Vector2(1.5f, -1.5f);
+            _balanceText = MakeText(pill.transform, "CLASSIC CANS: 0", 22, Vector2.zero, new Vector2(320f, 46f), Color.white, font, TextAnchor.MiddleCenter);
+
+            // Vertical list container with clean section dividers
             GameObject listRoot = new GameObject("ItemsList");
-            listRoot.transform.SetParent(_panel.transform, false);
+            listRoot.transform.SetParent(card.transform, false);
             RectTransform lrt = listRoot.AddComponent<RectTransform>();
-            lrt.anchoredPosition = new Vector2(0f, -10f);
-            lrt.sizeDelta = new Vector2(770f, 520f);
+            lrt.anchoredPosition = new Vector2(0f, -12f);
+            lrt.sizeDelta = new Vector2(1080f, 650f);
             VerticalLayoutGroup vlg = listRoot.AddComponent<VerticalLayoutGroup>();
-            vlg.spacing = 6f;
+            vlg.spacing = 7f;
             vlg.childAlignment = TextAnchor.UpperCenter;
             vlg.childControlWidth = true;
             vlg.childControlHeight = false;
@@ -297,49 +367,79 @@ namespace MonsterKnight.Match
 
             _rows.Clear();
             List<ShopEntry> catalog = GetCatalog();
+            bool addedSkillsHeader = false;
+            bool addedEnchantsHeader = false;
+
             for (int i = 0; i < catalog.Count; i++)
             {
                 ShopEntry entry = catalog[i];
+
+                if (entry.isSkill && !addedSkillsHeader)
+                {
+                    addedSkillsHeader = true;
+                    AddSectionHeader(listRoot.transform, "ACTIVE SWORD SKILLS  •  KEYS 1 / 2 / 3", new Color(1f, 0.84f, 0.30f, 1f), font);
+                }
+                else if (!entry.isSkill && !addedEnchantsHeader)
+                {
+                    addedEnchantsHeader = true;
+                    AddSectionHeader(listRoot.transform, "SWORD ENCHANTS  •  ON-HIT (1 ACTIVE AT A TIME)", new Color(0.70f, 0.44f, 1f, 1f), font);
+                }
+
                 GameObject rowGo = new GameObject($"Row_{entry.title}");
                 rowGo.transform.SetParent(listRoot.transform, false);
                 RectTransform rrt = rowGo.AddComponent<RectTransform>();
-                rrt.sizeDelta = new Vector2(760f, 50f);
+                rrt.sizeDelta = new Vector2(1080f, 58f);
                 Image rowBg = rowGo.AddComponent<Image>();
-                rowBg.color = new Color(0.09f, 0.11f, 0.10f, 0.95f);
+                rowBg.color = new Color(0.082f, 0.104f, 0.094f, 0.96f);
+                Outline rowOutline = rowGo.AddComponent<Outline>();
+                rowOutline.effectColor = new Color(entry.accentColor.r, entry.accentColor.g, entry.accentColor.b, 0.25f);
+                rowOutline.effectDistance = new Vector2(1f, -1f);
 
-                // Colored left accent stripe
+                // Thick colored left accent stripe
                 GameObject stripe = new GameObject("Accent");
                 stripe.transform.SetParent(rowGo.transform, false);
                 RectTransform srt = stripe.AddComponent<RectTransform>();
                 srt.anchorMin = new Vector2(0f, 0f);
                 srt.anchorMax = new Vector2(0f, 1f);
                 srt.pivot = new Vector2(0f, 0.5f);
-                srt.sizeDelta = new Vector2(7f, 0f);
-                Image simg = stripe.AddComponent<Image>();
-                simg.color = entry.accentColor;
+                srt.sizeDelta = new Vector2(10f, 0f);
+                stripe.AddComponent<Image>().color = entry.accentColor;
 
-                MakeText(rowGo.transform, $"{entry.keyTag}  {entry.title}", 15, new Vector2(-130f, 11f), new Vector2(460f, 22f), entry.accentColor, font, TextAnchor.MiddleLeft);
-                MakeText(rowGo.transform, entry.description, 12, new Vector2(-105f, -11f), new Vector2(510f, 22f), new Color(0.86f, 0.88f, 0.90f, 1f), font, TextAnchor.MiddleLeft);
+                MakeText(rowGo.transform, $"{entry.keyTag}   {entry.title}", 19, new Vector2(-130f, 12f), new Vector2(760f, 26f), entry.accentColor, font, TextAnchor.MiddleLeft);
+                MakeText(rowGo.transform, entry.description, 15, new Vector2(-115f, -13f), new Vector2(790f, 24f), new Color(0.90f, 0.93f, 0.92f, 1f), font, TextAnchor.MiddleLeft);
 
-                // Buy Button
+                // Wide crisp Buy Button
                 GameObject btnGo = new GameObject("BuyBtn");
                 btnGo.transform.SetParent(rowGo.transform, false);
                 RectTransform brt = btnGo.AddComponent<RectTransform>();
-                brt.anchoredPosition = new Vector2(290f, 0f);
-                brt.sizeDelta = new Vector2(150f, 36f);
+                brt.anchoredPosition = new Vector2(420f, 0f);
+                brt.sizeDelta = new Vector2(190f, 42f);
                 Image bimg = btnGo.AddComponent<Image>();
                 bimg.color = new Color(0.14f, 0.56f, 0.08f, 1f);
+                Outline btnOutline = btnGo.AddComponent<Outline>();
+                btnOutline.effectColor = new Color(1f, 1f, 1f, 0.28f);
+                btnOutline.effectDistance = new Vector2(1.2f, -1.2f);
                 Button btn = btnGo.AddComponent<Button>();
                 ShopEntry captured = entry;
                 btn.onClick.AddListener(() => HandleBuyClicked(captured));
-                Text btxt = MakeText(btnGo.transform, $"BUY ({entry.cost})", 13, Vector2.zero, new Vector2(142f, 34f), Color.white, font, TextAnchor.MiddleCenter);
+                Text btxt = MakeText(btnGo.transform, $"BUY ({entry.cost})", 16, Vector2.zero, new Vector2(178f, 38f), Color.white, font, TextAnchor.MiddleCenter);
 
                 _rows.Add(new EntryRowUI { data = entry, buyButton = btn, buttonText = btxt, buttonBg = bimg });
             }
 
-            // Bottom buttons
-            MakeActionButton(_panel.transform, "CLOSE [E]", new Vector2(-180f, -312f), new Vector2(240f, 42f), new Color(0.24f, 0.25f, 0.27f, 1f), font, CloseShop);
-            MakeActionButton(_panel.transform, "READY FOR DUEL", new Vector2(180f, -312f), new Vector2(260f, 42f), new Color(0.14f, 0.62f, 0.08f, 1f), font, MarkReadyForDuel);
+            // Clean spacious footer bar
+            MakeActionButton(card.transform, "CLOSE  [E]", new Vector2(-240f, -382f), new Vector2(290f, 52f), new Color(0.20f, 0.22f, 0.24f, 1f), font, CloseShop);
+            MakeActionButton(card.transform, "READY FOR DUEL", new Vector2(240f, -382f), new Vector2(320f, 52f), new Color(0.14f, 0.62f, 0.08f, 1f), font, MarkReadyForDuel);
+        }
+
+        private static void AddSectionHeader(Transform parent, string title, Color color, Font font)
+        {
+            GameObject go = new GameObject($"Header_{title}");
+            go.transform.SetParent(parent, false);
+            RectTransform rt = go.AddComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(1080f, 28f);
+            go.AddComponent<Image>().color = new Color(color.r, color.g, color.b, 0.10f);
+            MakeText(go.transform, title, 15, new Vector2(-10f, 0f), new Vector2(1020f, 24f), color, font, TextAnchor.MiddleLeft);
         }
 
         private static Text MakeText(Transform parent, string txt, int size, Vector2 pos, Vector2 box, Color color, Font font, TextAnchor align)

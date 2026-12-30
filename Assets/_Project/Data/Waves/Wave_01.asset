@@ -16,10 +16,10 @@ MonoBehaviour:
   entries:
   - enemyPrefab: {fileID: 200100, guid: 97ec27c58c4067f409438369e982ba29, type: 3}
     enemyStats: {fileID: 11400000, guid: e521682d3bfeca641830490e064ed185, type: 2}
-    count: 3
-    spawnInterval: 1
+    count: 5
+    spawnInterval: 0.85
   enemyPrefab: {fileID: 200100, guid: 97ec27c58c4067f409438369e982ba29, type: 3}
   enemyStats: {fileID: 11400000, guid: e521682d3bfeca641830490e064ed185, type: 2}
-  enemyCount: 3
-  spawnInterval: 1
+  enemyCount: 5
+  spawnInterval: 0.85
   startDelay: 1

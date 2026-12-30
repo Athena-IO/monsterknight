@@ -16,14 +16,14 @@ MonoBehaviour:
   entries:
   - enemyPrefab: {fileID: 200100, guid: 97ec27c58c4067f409438369e982ba29, type: 3}
     enemyStats: {fileID: 11400000, guid: e521682d3bfeca641830490e064ed185, type: 2}
-    count: 3
-    spawnInterval: 0.75
+    count: 4
+    spawnInterval: 0.80
   - enemyPrefab: {fileID: 920100, guid: 9d6f3c45b2344eaad4321055632d6e33, type: 3}
     enemyStats: {fileID: 11400000, guid: 7b4f1a2390124c88b2109e33410b4c11, type: 2}
-    count: 2
-    spawnInterval: 0.8
+    count: 1
+    spawnInterval: 0.90
   enemyPrefab: {fileID: 200100, guid: 97ec27c58c4067f409438369e982ba29, type: 3}
   enemyStats: {fileID: 11400000, guid: e521682d3bfeca641830490e064ed185, type: 2}
   enemyCount: 5
-  spawnInterval: 0.8
+  spawnInterval: 0.80
   startDelay: 1

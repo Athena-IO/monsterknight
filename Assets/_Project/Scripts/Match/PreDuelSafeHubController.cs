@@ -86,6 +86,19 @@ namespace MonsterKnight.Match
         }
 
         /// <summary>
+        /// Any client can notify the server when finishing all 3 waves of a round so BOTH players
+        /// safely enter the Pre-Duel Shop Hub without soft-locks!
+        /// </summary>
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        public void RequestEnterSafeShopHubServerRpc()
+        {
+            if (!SyncedHubActive.Value && (matchManager == null || matchManager.CurrentPhase.Value == MatchPhase.Waves))
+            {
+                StartSafeShopHubServer();
+            }
+        }
+
+        /// <summary>
         /// Server-only: starts the 60s Safe Shop Hub, teleports both players in, and locks attacks.
         /// </summary>
         public void StartSafeShopHubServer()
@@ -153,6 +166,20 @@ namespace MonsterKnight.Match
 
             if (localObj.TryGetComponent(out FirstPersonMotor motor)) motor.Teleport(pos, rot);
             else localObj.transform.SetPositionAndRotation(pos, rot);
+
+            // Reset Ready flag so players must explicitly click Ready for THIS round's duel!
+            if (localObj.TryGetComponent(out PlayerMatchProgress progress))
+            {
+                progress.SetReadyForPvP(false);
+            }
+
+            // Clear any leftover local wave enemies & inter-wave timers so nobody dies inside the Safe Shop!
+            MonsterKnight.Enemies.WaveSpawner spawner = FindFirstObjectByType<MonsterKnight.Enemies.WaveSpawner>(FindObjectsInactive.Include);
+            if (spawner != null)
+            {
+                spawner.StopInterWaveCountdown();
+                spawner.ResetSpawner();
+            }
 
             SetLocalCombatEnabled(localObj, false);
         }

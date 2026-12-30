@@ -16,6 +16,10 @@ namespace MonsterKnight.Enemies
         [SerializeField] private bool autoStartSequence = true;
         [Tooltip("Automatically advances to the next wave on clear for standalone Phase 1 testing. Disable when controlled by Draft flow.")]
         [SerializeField] private bool autoAdvanceOnClear = true;
+        [Tooltip("0 = run all waves continuously (legacy UI_Sandbox). 3 = pause after every 3 waves (Waves 1-3, 4-6, 7-9) and fire OnRoundWavesCleared for Safe Shop + Duel!")]
+        [Min(0)] [SerializeField] private int wavesPerRound = 0;
+        [Tooltip("Countdown break (seconds) between waves inside a round, shown on screen.")]
+        [Min(0f)] [SerializeField] private float interWaveBreakSeconds = 5f;
 
         [Header("Spawn Locations")]
         [Tooltip("Transforms where enemies spawn in round-robin order. Falls back to this object if empty.")]
@@ -39,6 +43,17 @@ namespace MonsterKnight.Enemies
         public event Action<int> OnWaveCleared;
 
         /// <summary>
+        /// Fired every frame during the 5-second inter-wave break: (nextWaveNumber, remainingSeconds).
+        /// Fires (nextWaveNumber, 0f) when the break finishes.
+        /// </summary>
+        public event Action<int, float> OnInterWaveCountdown;
+
+        /// <summary>
+        /// Fired after every <see cref="wavesPerRound"/> waves (1-based round number: 1 after Wave 3, 2 after Wave 6, 3 after Wave 9).
+        /// </summary>
+        public event Action<int> OnRoundWavesCleared;
+
+        /// <summary>
         /// Fired once after the final wave in <see cref="waves"/> is cleared.
         /// </summary>
         public event Action OnAllWavesCleared;
@@ -48,6 +63,7 @@ namespace MonsterKnight.Enemies
         private readonly List<HorsemanMount> _subscribedMounts = new List<HorsemanMount>();
         private readonly List<WaveEnemyEntry> _resolvedEntries = new List<WaveEnemyEntry>();
         private Coroutine _spawnRoutine;
+        private Coroutine _interWaveRoutine;
         private int _currentWaveIndex = -1;
         private bool _waveActive;
 
@@ -185,6 +201,27 @@ namespace MonsterKnight.Enemies
         }
 
         /// <summary>
+        /// Starts a specific 1-based Best-of-3 round (Round 1 => Wave 1, Round 2 => Wave 4, Round 3 => Wave 7).
+        /// </summary>
+        public bool StartRound(int roundNumber)
+        {
+            if (TotalWaves == 0)
+            {
+                Debug.LogWarning("[WaveSpawner] Cannot start round: waves array is empty.", this);
+                return false;
+            }
+
+            int perRound = wavesPerRound > 0 ? wavesPerRound : 3;
+            int startIndex = Mathf.Clamp((Mathf.Max(1, roundNumber) - 1) * perRound, 0, TotalWaves - 1);
+            ResetSpawner();
+            _currentWaveIndex = startIndex;
+            WaveConfig wave = waves[_currentWaveIndex];
+            Debug.Log($"[WaveSpawner] Starting Round {roundNumber} at Wave {CurrentWaveNumber}/{TotalWaves}", this);
+            SpawnWave(wave);
+            return true;
+        }
+
+        /// <summary>
         /// Resets progression and starts from Wave 1.
         /// </summary>
         public void StartWaveSequence()
@@ -272,6 +309,16 @@ namespace MonsterKnight.Enemies
             _spawnedEnemies.Clear();
         }
 
+        public void StopInterWaveCountdown()
+        {
+            if (_interWaveRoutine != null)
+            {
+                StopCoroutine(_interWaveRoutine);
+                _interWaveRoutine = null;
+                OnInterWaveCountdown?.Invoke(0, 0f);
+            }
+        }
+
         private void HandleActiveWaveCleared()
         {
             _waveActive = false;
@@ -280,11 +327,33 @@ namespace MonsterKnight.Enemies
             Debug.Log($"[WaveSpawner] OnWaveCleared({clearedWaveNumber})", this);
             OnWaveCleared?.Invoke(clearedWaveNumber);
 
+            // Pause at round boundaries (Wave 3, Wave 6, Wave 9) for Safe Shop Hub + PvP Duel!
+            if (wavesPerRound > 0 && clearedWaveNumber % wavesPerRound == 0)
+            {
+                int clearedRound = clearedWaveNumber / wavesPerRound;
+                Debug.Log($"[WaveSpawner] OnRoundWavesCleared(Round {clearedRound})", this);
+                OnRoundWavesCleared?.Invoke(clearedRound);
+
+                if (_currentWaveIndex + 1 >= TotalWaves)
+                {
+                    OnAllWavesCleared?.Invoke();
+                }
+                return;
+            }
+
             if (_currentWaveIndex >= 0 && _currentWaveIndex + 1 < TotalWaves)
             {
                 if (autoAdvanceOnClear)
                 {
-                    StartNextWave();
+                    if (interWaveBreakSeconds > 0.05f)
+                    {
+                        StopInterWaveCountdown();
+                        _interWaveRoutine = StartCoroutine(InterWaveBreakRoutine(clearedWaveNumber + 1));
+                    }
+                    else
+                    {
+                        StartNextWave();
+                    }
                 }
             }
             else if (_currentWaveIndex >= 0 && _currentWaveIndex + 1 >= TotalWaves)
@@ -292,6 +361,21 @@ namespace MonsterKnight.Enemies
                 Debug.Log("[WaveSpawner] OnAllWavesCleared!", this);
                 OnAllWavesCleared?.Invoke();
             }
+        }
+
+        private IEnumerator InterWaveBreakRoutine(int nextWaveNumber)
+        {
+            float remaining = interWaveBreakSeconds;
+            while (remaining > 0f)
+            {
+                OnInterWaveCountdown?.Invoke(nextWaveNumber, remaining);
+                yield return null;
+                remaining -= Time.deltaTime;
+            }
+
+            _interWaveRoutine = null;
+            OnInterWaveCountdown?.Invoke(nextWaveNumber, 0f);
+            StartNextWave();
         }
 
         private IEnumerator SpawnWaveRoutine(WaveConfig wave)

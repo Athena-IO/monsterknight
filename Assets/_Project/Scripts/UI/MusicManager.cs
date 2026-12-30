@@ -24,6 +24,8 @@ namespace MonsterKnight.UI
         [SerializeField] private AudioMixerGroup musicMixerGroup;
 
         [Header("Crossfade & Volume")]
+        [Tooltip("When TRUE (recommended), immediately stops the old track before starting the new track so Menu and Game music NEVER overlap!")]
+        [SerializeField] private bool hardCutOnTrackChange = true;
         [SerializeField, Min(0.05f)] private float crossfadeDuration = 0.8f;
         [SerializeField, Range(0f, 1f)] private float lobbyVolume = 0.45f;
         [SerializeField, Range(0f, 1f)] private float shopVolume = 0.28f;
@@ -181,22 +183,45 @@ namespace MonsterKnight.UI
 
             if (_activeSource != null && _activeSource.isPlaying && _activeSource.clip == clip)
             {
-                StartFadeRoutine(AdjustActiveVolumeRoutine(_activeSource, scaledTarget));
+                StopAllOtherSources(_activeSource);
+                if (hardCutOnTrackChange)
+                {
+                    StopFadeRoutine();
+                    _activeSource.volume = scaledTarget;
+                }
+                else
+                {
+                    StartFadeRoutine(AdjustActiveVolumeRoutine(_activeSource, scaledTarget));
+                }
+                return;
+            }
+
+            if (hardCutOnTrackChange)
+            {
+                // Hard separation: stop EVERY music source cleanly before playing the new phase's track!
+                StopFadeRoutine();
+                AudioSource[] all = GetComponents<AudioSource>();
+                for (int i = 0; i < all.Length; i++)
+                {
+                    if (all[i] != null)
+                    {
+                        all[i].Stop();
+                        all[i].volume = 0f;
+                    }
+                }
+
+                _sourceA.clip = clip;
+                _sourceA.loop = true;
+                _sourceA.volume = scaledTarget;
+                _sourceA.outputAudioMixerGroup = musicMixerGroup;
+                _sourceA.Play();
+                _activeSource = _sourceA;
                 return;
             }
 
             AudioSource incoming = _activeSource == _sourceA ? _sourceB : _sourceA;
             AudioSource outgoing = _activeSource;
-
-            // Guarantee ZERO stray duplicate tracks ever play simultaneously
-            AudioSource[] allSources = GetComponents<AudioSource>();
-            for (int i = 0; i < allSources.Length; i++)
-            {
-                if (allSources[i] != null && allSources[i] != incoming && allSources[i] != outgoing)
-                {
-                    allSources[i].Stop();
-                }
-            }
+            StopAllOtherSources(incoming, outgoing);
 
             incoming.clip = clip;
             incoming.loop = true;
@@ -310,6 +335,19 @@ namespace MonsterKnight.UI
 
             source.volume = targetVolume;
             _fadeRoutine = null;
+        }
+
+        private void StopAllOtherSources(AudioSource keepA, AudioSource keepB = null)
+        {
+            AudioSource[] all = GetComponents<AudioSource>();
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] != null && all[i] != keepA && all[i] != keepB)
+                {
+                    all[i].Stop();
+                    all[i].volume = 0f;
+                }
+            }
         }
 
         private void StartFadeRoutine(IEnumerator routine)

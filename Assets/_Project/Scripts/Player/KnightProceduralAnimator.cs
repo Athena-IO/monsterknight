@@ -57,6 +57,9 @@ namespace MonsterKnight.Player
         private float _spinAngle;
         private Vector3 _lastWorldPos;
         private bool _hasLastPos;
+        private Vector3 _leftArmRestPos;
+        private Vector3 _rightArmRestPos;
+        private bool _capturedArmRestPositions;
 
         public KnightAnimPose CurrentOverridePose => _overridePose;
 
@@ -150,6 +153,13 @@ namespace MonsterKnight.Player
                 return;
             }
 
+            if (!_capturedArmRestPositions)
+            {
+                _leftArmRestPos = rigBuilder.LeftArmPivot.localPosition;
+                _rightArmRestPos = rigBuilder.RightArmPivot.localPosition;
+                _capturedArmRestPositions = true;
+            }
+
             float dt = Time.deltaTime;
             float horizSpeed = MeasureHorizontalSpeed(dt);
             moveSpeedView = horizSpeed;
@@ -172,44 +182,50 @@ namespace MonsterKnight.Player
             bool isStaggered = meleeAttack != null && meleeAttack.IsStaggered;
             isBlockingView = isBlocking;
 
-            // Default neutral target poses
+            // Default calm, forward-readable neutral poses (NEVER enter camera!)
             Vector3 bodyPos = Vector3.zero;
             Quaternion bodyRot = Quaternion.identity;
-            Quaternion leftArmRot = Quaternion.Euler(8f, 0f, -10f);
-            Quaternion rightArmRot = Quaternion.Euler(-12f, 0f, 10f);
+            Vector3 leftArmPos = _leftArmRestPos;
+            Vector3 rightArmPos = _rightArmRestPos;
+            Quaternion leftArmRot = Quaternion.Euler(-16f, 10f, -8f);
+            Quaternion rightArmRot = Quaternion.Euler(-22f, -8f, 8f);
             float targetSpinDelta = 0f;
 
             // 1. Base idle breathing / walk swing
             if (horizSpeed > 0.25f)
             {
                 _walkPhase += dt * walkCycleSpeed * Mathf.Clamp(horizSpeed / 6f, 0.5f, 1.8f);
-                float swing = Mathf.Sin(_walkPhase) * walkSwingAmplitude;
-                leftArmRot = Quaternion.Euler(swing, 0f, -10f);
-                rightArmRot = Quaternion.Euler(-swing * 0.7f - 10f, 0f, 10f);
-                bodyPos.y = Mathf.Abs(Mathf.Sin(_walkPhase * 2f)) * 0.04f;
-                bodyRot = Quaternion.Euler(5f, 0f, 0f);
+                float swing = Mathf.Sin(_walkPhase) * (walkSwingAmplitude * 0.65f);
+                leftArmRot = Quaternion.Euler(-16f + swing, 10f, -8f);
+                rightArmRot = Quaternion.Euler(-22f - swing * 0.65f, -8f, 8f);
+                bodyPos.y = Mathf.Abs(Mathf.Sin(_walkPhase * 2f)) * 0.03f;
+                bodyRot = Quaternion.Euler(3f, 0f, 0f);
             }
             else
             {
                 float breath = Mathf.Sin(Time.time * idleBreathSpeed) * idleBreathAmplitude;
                 bodyPos.y = breath;
-                leftArmRot = Quaternion.Euler(6f + breath * 80f, 0f, -10f);
-                rightArmRot = Quaternion.Euler(-12f - breath * 80f, 0f, 10f);
+                leftArmRot = Quaternion.Euler(-16f + breath * 60f, 10f, -8f);
+                rightArmRot = Quaternion.Euler(-22f - breath * 60f, -8f, 8f);
             }
 
-            // 2. Block / Guard pose
+            // 2. Clean Block / Guard pose: Shield squarely in front, Sword held cleanly in front of the shield — ZERO camera clipping!
             if (isBlocking)
             {
-                leftArmRot = Quaternion.Euler(-68f, 28f, -12f);
-                rightArmRot = Quaternion.Euler(-52f, -35f, 18f);
-                bodyRot = Quaternion.Euler(4f, -10f, 0f);
+                leftArmPos = _leftArmRestPos + new Vector3(0.08f, 0.02f, 0.24f);
+                leftArmRot = Quaternion.Euler(-40f, 22f, -6f);
+
+                rightArmPos = _rightArmRestPos + new Vector3(-0.14f, 0.00f, 0.34f);
+                rightArmRot = Quaternion.Euler(-44f, -26f, 10f);
+
+                bodyRot = Quaternion.Euler(2f, -4f, 0f);
             }
 
-            // 3. Combo 1 / 2 / 3 swings
+            // 3. Forward-readable Combo 1 / 2 / 3 swings (always cleanly in front of the player!)
             if (_swingTimer > 0f && _overridePose == KnightAnimPose.None)
             {
                 float t = 1f - (_swingTimer / Mathf.Max(0.01f, _swingDuration));
-                EvaluateComboPose(_swingStep, t, ref bodyRot, ref rightArmRot, ref leftArmRot);
+                EvaluateComboPose(_swingStep, t, ref bodyRot, ref rightArmRot, ref leftArmRot, ref rightArmPos);
             }
 
             // 4. Stagger overrides idle/block/combo
@@ -224,59 +240,73 @@ namespace MonsterKnight.Player
             switch (activePose)
             {
                 case KnightAnimPose.DashThrust:
-                    bodyPos = new Vector3(0f, -0.08f, 0.14f);
-                    bodyRot = Quaternion.Euler(20f, 0f, 0f);
-                    rightArmRot = Quaternion.Euler(-92f, 0f, 0f);   // Sword snapped straight forward!
-                    leftArmRot = Quaternion.Euler(-62f, 18f, -12f);  // Shield tucked protecting torso
+                    bodyPos = new Vector3(0f, -0.06f, 0.14f);
+                    bodyRot = Quaternion.Euler(14f, 0f, 0f);
+                    rightArmPos = _rightArmRestPos + new Vector3(-0.08f, 0.02f, 0.42f);
+                    rightArmRot = Quaternion.Euler(-76f, 0f, 0f);   // Sword snapped straight forward!
+                    leftArmPos = _leftArmRestPos + new Vector3(0.02f, 0f, 0.16f);
+                    leftArmRot = Quaternion.Euler(-42f, 18f, -10f);
                     break;
 
                 case KnightAnimPose.WhirlwindWindup:
-                    bodyPos = new Vector3(0f, 0.08f, 0f);
-                    bodyRot = Quaternion.Euler(-10f, 0f, 0f);
-                    rightArmRot = Quaternion.Euler(-168f, 0f, 18f);  // Both arms clearly raised overhead!
-                    leftArmRot = Quaternion.Euler(-162f, 0f, -18f);
+                    bodyPos = new Vector3(0f, 0.05f, 0f);
+                    bodyRot = Quaternion.Euler(-8f, 0f, 0f);
+                    rightArmPos = _rightArmRestPos + new Vector3(0.06f, 0.18f, 0.12f);
+                    rightArmRot = Quaternion.Euler(-118f, 0f, 20f);  // Clearly raised overhead without clipping camera!
+                    leftArmPos = _leftArmRestPos + new Vector3(-0.06f, 0.18f, 0.12f);
+                    leftArmRot = Quaternion.Euler(-114f, 0f, -20f);
                     break;
 
                 case KnightAnimPose.WhirlwindSpin:
-                    bodyPos = new Vector3(0f, -0.04f, 0f);
-                    bodyRot = Quaternion.Euler(6f, 0f, 0f);
-                    rightArmRot = Quaternion.Euler(-85f, 0f, 75f);   // Extended sideways blade spin!
-                    leftArmRot = Quaternion.Euler(-85f, 0f, -75f);
+                    bodyPos = new Vector3(0f, -0.03f, 0f);
+                    bodyRot = Quaternion.Euler(5f, 0f, 0f);
+                    rightArmPos = _rightArmRestPos + new Vector3(0.14f, 0.0f, 0.24f);
+                    rightArmRot = Quaternion.Euler(-74f, 0f, 68f);   // Extended sideways 360° blade spin!
+                    leftArmPos = _leftArmRestPos + new Vector3(-0.14f, 0.0f, 0.24f);
+                    leftArmRot = Quaternion.Euler(-74f, 0f, -68f);
                     targetSpinDelta = spinDegreesPerSecond * dt;
                     break;
 
                 case KnightAnimPose.LeapWindup:
-                    bodyPos = new Vector3(0f, 0.12f, -0.06f);
-                    bodyRot = Quaternion.Euler(-16f, 0f, 0f);
-                    rightArmRot = Quaternion.Euler(-172f, 0f, 10f);  // Sword pulled high overhead!
-                    leftArmRot = Quaternion.Euler(-158f, 0f, -16f);
+                    bodyPos = new Vector3(0f, 0.10f, -0.04f);
+                    bodyRot = Quaternion.Euler(-12f, 0f, 0f);
+                    rightArmPos = _rightArmRestPos + new Vector3(0f, 0.22f, 0.16f);
+                    rightArmRot = Quaternion.Euler(-115f, 0f, 10f);
+                    leftArmPos = _leftArmRestPos + new Vector3(0f, 0.18f, 0.14f);
+                    leftArmRot = Quaternion.Euler(-105f, 0f, -14f);
                     break;
 
                 case KnightAnimPose.LeapSlam:
-                    bodyPos = new Vector3(0f, -0.22f, 0.20f);
-                    bodyRot = Quaternion.Euler(28f, 0f, 0f);
-                    rightArmRot = Quaternion.Euler(-22f, -10f, 6f);  // Heavy smash straight down!
-                    leftArmRot = Quaternion.Euler(-38f, 18f, -20f);
+                    bodyPos = new Vector3(0f, -0.18f, 0.20f);
+                    bodyRot = Quaternion.Euler(22f, 0f, 0f);
+                    rightArmPos = _rightArmRestPos + new Vector3(-0.08f, -0.10f, 0.42f);
+                    rightArmRot = Quaternion.Euler(-14f, -8f, 4f);
+                    leftArmPos = _leftArmRestPos + new Vector3(0.02f, -0.06f, 0.22f);
+                    leftArmRot = Quaternion.Euler(-28f, 16f, -16f);
                     break;
 
                 case KnightAnimPose.ParryDeflect:
-                    bodyRot = Quaternion.Euler(-8f, -20f, 0f);
-                    leftArmRot = Quaternion.Euler(-88f, -28f, -35f);
-                    rightArmRot = Quaternion.Euler(-78f, 24f, 30f);
+                    bodyRot = Quaternion.Euler(-4f, -14f, 0f);
+                    leftArmPos = _leftArmRestPos + new Vector3(0.06f, 0.04f, 0.28f);
+                    leftArmRot = Quaternion.Euler(-52f, -22f, -24f);
+                    rightArmPos = _rightArmRestPos + new Vector3(-0.08f, 0.04f, 0.34f);
+                    rightArmRot = Quaternion.Euler(-50f, 20f, 22f);
                     break;
 
                 case KnightAnimPose.Stagger:
-                    bodyPos = new Vector3(0f, -0.06f, -0.14f);
-                    bodyRot = Quaternion.Euler(-22f, 0f, 0f);
-                    leftArmRot = Quaternion.Euler(-45f, -35f, -45f);
-                    rightArmRot = Quaternion.Euler(-35f, 35f, 45f);
+                    bodyPos = new Vector3(0f, -0.05f, -0.10f);
+                    bodyRot = Quaternion.Euler(-16f, 0f, 0f);
+                    leftArmRot = Quaternion.Euler(-22f, -24f, -28f);
+                    rightArmRot = Quaternion.Euler(-18f, 24f, 28f);
                     break;
             }
 
             float alpha = 1f - Mathf.Exp(-blendSpeed * dt);
             rigBuilder.BodyPivot.localPosition = Vector3.Lerp(rigBuilder.BodyPivot.localPosition, bodyPos, alpha);
             rigBuilder.BodyPivot.localRotation = Quaternion.Slerp(rigBuilder.BodyPivot.localRotation, bodyRot, alpha);
+            rigBuilder.LeftArmPivot.localPosition = Vector3.Lerp(rigBuilder.LeftArmPivot.localPosition, leftArmPos, alpha);
             rigBuilder.LeftArmPivot.localRotation = Quaternion.Slerp(rigBuilder.LeftArmPivot.localRotation, leftArmRot, alpha);
+            rigBuilder.RightArmPivot.localPosition = Vector3.Lerp(rigBuilder.RightArmPivot.localPosition, rightArmPos, alpha);
             rigBuilder.RightArmPivot.localRotation = Quaternion.Slerp(rigBuilder.RightArmPivot.localRotation, rightArmRot, alpha);
 
             if (activePose == KnightAnimPose.WhirlwindSpin)
@@ -291,43 +321,48 @@ namespace MonsterKnight.Player
             }
         }
 
-        private static void EvaluateComboPose(
+        private void EvaluateComboPose(
             int step,
             float t,
             ref Quaternion bodyRot,
             ref Quaternion rightArmRot,
-            ref Quaternion leftArmRot)
+            ref Quaternion leftArmRot,
+            ref Vector3 rightArmPos)
         {
             float curve = Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI);
 
             switch (step)
             {
-                case 0: // Right -> Left diagonal slash
-                    bodyRot = Quaternion.Euler(6f, Mathf.Lerp(20f, -24f, t), 0f);
-                    rightArmRot = Quaternion.Euler(Mathf.Lerp(-125f, -42f, t), Mathf.Lerp(45f, -55f, t), 22f * curve);
-                    leftArmRot = Quaternion.Euler(-20f, 10f, -20f);
+                case 0: // Clean FORWARD Right -> Left slash (always in front of camera!)
+                    bodyRot = Quaternion.Euler(4f, Mathf.Lerp(14f, -16f, t), 0f);
+                    rightArmPos = _rightArmRestPos + new Vector3(Mathf.Lerp(0.08f, -0.18f, t), 0.02f, 0.28f + 0.14f * curve);
+                    rightArmRot = Quaternion.Euler(Mathf.Lerp(-60f, -26f, t), Mathf.Lerp(28f, -40f, t), 16f * curve);
+                    leftArmRot = Quaternion.Euler(-20f, 12f, -12f);
                     break;
 
-                case 1: // Left -> Right back-slash
-                    bodyRot = Quaternion.Euler(6f, Mathf.Lerp(-22f, 24f, t), 0f);
-                    rightArmRot = Quaternion.Euler(Mathf.Lerp(-72f, -108f, t), Mathf.Lerp(-58f, 52f, t), -24f * curve);
-                    leftArmRot = Quaternion.Euler(-28f, -10f, -24f);
+                case 1: // Clean FORWARD Left -> Right back-slash
+                    bodyRot = Quaternion.Euler(4f, Mathf.Lerp(-14f, 16f, t), 0f);
+                    rightArmPos = _rightArmRestPos + new Vector3(Mathf.Lerp(-0.18f, 0.08f, t), 0.02f, 0.28f + 0.14f * curve);
+                    rightArmRot = Quaternion.Euler(Mathf.Lerp(-32f, -58f, t), Mathf.Lerp(-36f, 28f, t), -18f * curve);
+                    leftArmRot = Quaternion.Euler(-22f, 8f, -14f);
                     break;
 
-                default: // Heavy overhead finisher slam
-                    float slam = t < 0.4f ? t / 0.4f : 1f;
+                default: // Heavy FORWARD chop (visible overhead -> hard forward strike, NEVER clips inside head!)
                     if (t < 0.4f)
                     {
-                        bodyRot = Quaternion.Euler(-12f * slam, 0f, 0f);
-                        rightArmRot = Quaternion.Euler(Mathf.Lerp(-30f, -170f, slam), 0f, 6f);
-                        leftArmRot = Quaternion.Euler(Mathf.Lerp(-15f, -120f, slam), 0f, -12f);
+                        float wind = t / 0.4f;
+                        bodyRot = Quaternion.Euler(-8f * wind, 0f, 0f);
+                        rightArmPos = _rightArmRestPos + new Vector3(0f, 0.14f * wind, 0.16f + 0.10f * wind);
+                        rightArmRot = Quaternion.Euler(Mathf.Lerp(-28f, -84f, wind), 8f, 6f);
+                        leftArmRot = Quaternion.Euler(Mathf.Lerp(-18f, -52f, wind), 14f, -10f);
                     }
                     else
                     {
                         float down = (t - 0.4f) / 0.6f;
-                        bodyRot = Quaternion.Euler(Mathf.Lerp(-12f, 22f, down), 0f, 0f);
-                        rightArmRot = Quaternion.Euler(Mathf.Lerp(-170f, -18f, down), 0f, 0f);
-                        leftArmRot = Quaternion.Euler(Mathf.Lerp(-120f, -35f, down), 0f, -18f);
+                        bodyRot = Quaternion.Euler(Mathf.Lerp(-8f, 14f, down), 0f, 0f);
+                        rightArmPos = _rightArmRestPos + new Vector3(-0.06f * down, Mathf.Lerp(0.14f, -0.06f, down), 0.26f + 0.18f * Mathf.Sin(down * Mathf.PI));
+                        rightArmRot = Quaternion.Euler(Mathf.Lerp(-84f, -16f, down), -10f * down, 0f);
+                        leftArmRot = Quaternion.Euler(Mathf.Lerp(-52f, -26f, down), 14f, -14f);
                     }
                     break;
             }

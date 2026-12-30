@@ -72,6 +72,7 @@ namespace MonsterKnight.Combat
         private bool _isBlocking;
         private float _weaponFreezeTimer;
         private PlayerSwordSkills _swordSkills;
+        private MonsterKnight.Player.KnightProceduralAnimator _proceduralAnimator;
 
         /// <summary>
         /// Pauses only the local sword swing animation briefly (local-only hitstop).
@@ -155,6 +156,17 @@ namespace MonsterKnight.Combat
 
         private void Update()
         {
+            if (_proceduralAnimator == null)
+            {
+                _proceduralAnimator = GetComponent<MonsterKnight.Player.KnightProceduralAnimator>();
+            }
+
+            // When KnightProceduralAnimator owns the 2-arm rig, yield SwordPivot transforms to prevent double-rotation into the camera!
+            if (_proceduralAnimator != null)
+            {
+                return;
+            }
+
             if (_swordSkills == null)
             {
                 _swordSkills = GetComponent<PlayerSwordSkills>();
@@ -186,6 +198,16 @@ namespace MonsterKnight.Combat
 
         private void HandleAttackStarted()
         {
+            if (_proceduralAnimator == null)
+            {
+                _proceduralAnimator = GetComponent<MonsterKnight.Player.KnightProceduralAnimator>();
+            }
+
+            // Avoid double-swinging SwordPivot on top of RightArmPivot!
+            if (_proceduralAnimator != null)
+            {
+                return;
+            }
             if (swordPivot == null)
             {
                 return;
