@@ -122,6 +122,7 @@ MonoBehaviour:
   lootDropper: {fileID: 200108}
   deathVfxPrefab: {fileID: 8954564631060277635, guid: f85b9b2be3fc99a4281a7538c6effe53, type: 3}
   deathVfxYOffset: 0.9
+  showDamagePopup: 1
 --- !u!114 &200106
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -136,11 +137,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Enemies.EnemyChaseAI
   enemyUnit: {fileID: 200105}
   target: {fileID: 0}
+  statusEffects: {fileID: 0}
   turnSpeed: 12
   snapToGround: 1
   groundMask:
     serializedVersion: 2
-    m_Bits: 4294967231
+    m_Bits: 55
 --- !u!114 &200107
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -160,6 +162,7 @@ MonoBehaviour:
   visorTransform: {fileID: 0}
   telegraphScaleMultiplier: {x: 1.15, y: 0.9, z: 1.15}
   telegraphVisorOffset: {x: 0, y: 0, z: 0.16}
+  telegraphWarnColor: {r: 1, g: 0.36, b: 0.12, a: 1}
 --- !u!114 &200108
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -194,8 +197,27 @@ MonoBehaviour:
   enemyUnit: {fileID: 0}
   meleeAttack: {fileID: 0}
   rangedAI: {fileID: 0}
+  statusEffects: {fileID: 0}
   moveSpeedThreshold: 0.25
   driveSecondaryMovement: 0
+--- !u!114 &200109
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 200100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f201000011114aaa8888000000000319, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Core.StatusEffectReceiver
+  defaultBurnDuration: 2
+  defaultBurnTickInterval: 0.5
+  defaultBurnDamagePerTick: 2
+  defaultSlowDuration: 2
+  defaultSlowMultiplier: 0.7
+  tintRenderersOnStatus: 1
 --- !u!1 &200200
 GameObject:
   m_ObjectHideFlags: 0
@@ -556,21 +578,3 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 011638465b9e34a478e98882e3cf44c1, type: 3}
   m_PrefabInstance: {fileID: 8377996111636346614}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &200109
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 200100}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f201000011114aaa8888000000000319, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Core.StatusEffectReceiver
-  defaultBurnDuration: 2
-  defaultBurnTickInterval: 0.5
-  defaultBurnDamagePerTick: 2
-  defaultSlowDuration: 2
-  defaultSlowMultiplier: 0.7
-  tintRenderersOnStatus: 1

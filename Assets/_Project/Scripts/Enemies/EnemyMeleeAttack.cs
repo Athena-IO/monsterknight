@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using MonsterKnight.Combat;
 using MonsterKnight.Core;
 using UnityEngine;
 
@@ -135,10 +136,9 @@ namespace MonsterKnight.Enemies
             }
 
             // Phase 2: Impact (re-check distance after telegraph before dealing damage)
-            TryApplyDamage();
-
             EnemyStats stats = _enemyUnit.Stats;
             _cooldownTimer = stats != null ? stats.AttackInterval : 1f;
+            TryApplyDamage();
             OnAttackExecuted?.Invoke();
 
             // Phase 3: Recovery
@@ -191,7 +191,29 @@ namespace MonsterKnight.Enemies
             }
 
             Vector3 hitPoint = target.position + Vector3.up * 0.9f;
-            damageable.TakeDamage(attackDamage, hitPoint);
+            float finalDamage = attackDamage;
+
+            PlayerBlockParry blockParry = target.GetComponent<PlayerBlockParry>() ?? target.GetComponentInParent<PlayerBlockParry>();
+            if (blockParry != null)
+            {
+                finalDamage = blockParry.EvaluateIncomingDamage(attackDamage, out bool wasParried, out bool wasBlocked);
+                if (wasParried)
+                {
+                    _cooldownTimer = Mathf.Max(_cooldownTimer, (stats != null ? stats.AttackInterval : 1f) + blockParry.StaggerDuration);
+                    FloatingTextPopup.Spawn("PARRY!", hitPoint + Vector3.up * 0.45f, new Color(1f, 0.85f, 0.15f, 1f), 1.35f);
+                    return;
+                }
+
+                if (wasBlocked)
+                {
+                    FloatingTextPopup.Spawn("BLOCKED", hitPoint + Vector3.up * 0.4f, new Color(0.58f, 0.82f, 1f, 1f), 1.1f);
+                }
+            }
+
+            if (finalDamage > 0f)
+            {
+                damageable.TakeDamage(finalDamage, hitPoint);
+            }
         }
 
         private bool IsTargetWithinPlanarRange(Transform target, float maxRange)

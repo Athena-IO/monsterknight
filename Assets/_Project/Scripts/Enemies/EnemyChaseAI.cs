@@ -17,10 +17,16 @@ namespace MonsterKnight.Enemies
         [Header("Movement Tuning")]
         [SerializeField, Min(1f)] private float turnSpeed = 12f;
 
-        [Header("Ground Alignment")]
+        [Header("Ground Alignment & Wall Collision")]
         [Tooltip("Keeps the enemy's feet flush on the arena floor even if spawned slightly above Y=0.")]
         [SerializeField] private bool snapToGround = true;
         [SerializeField] private LayerMask groundMask = ~(1 << 6);
+        [Tooltip("Blocks enemy movement through solid walls and obstacles.")]
+        [SerializeField] private LayerMask obstacleMask = ~(1 << 6);
+        [SerializeField, Min(0.01f)] private float wallSkinWidth = 0.08f;
+
+        private CapsuleCollider _capsuleCollider;
+        private readonly RaycastHit[] _wallCastHits = new RaycastHit[12];
 
         /// <summary>
         /// Current chase target transform.
@@ -43,6 +49,8 @@ namespace MonsterKnight.Enemies
             {
                 statusEffects = GetComponent<StatusEffectReceiver>();
             }
+
+            _capsuleCollider = GetComponent<CapsuleCollider>();
         }
 
         private void OnDisable()
@@ -100,7 +108,8 @@ namespace MonsterKnight.Enemies
             float step = Mathf.Min(maxStep, remainingToStop);
             if (step > 0f)
             {
-                currentPos += (toTarget / distance) * step;
+                Vector3 moveDelta = (toTarget / distance) * step;
+                currentPos = MoveWithWallCollision(currentPos, moveDelta);
             }
 
             Vector3 postMoveToTarget = target.position - currentPos;
@@ -109,6 +118,115 @@ namespace MonsterKnight.Enemies
 
             AlignToGround(ref currentPos);
             transform.position = currentPos;
+        }
+
+        private Vector3 MoveWithWallCollision(Vector3 startPos, Vector3 desiredDelta)
+        {
+            desiredDelta.y = 0f;
+            float dist = desiredDelta.magnitude;
+            if (dist < 0.0001f)
+            {
+                return startPos;
+            }
+
+            Vector3 dir = desiredDelta / dist;
+            if (!TryCastWall(startPos, dir, dist, out RaycastHit firstHit))
+            {
+                return startPos + desiredDelta;
+            }
+
+            float safeDist = Mathf.Max(0f, firstHit.distance - wallSkinWidth);
+            Vector3 posAfterFirst = startPos + dir * safeDist;
+            float remaining = dist - safeDist;
+            if (remaining <= 0.0001f)
+            {
+                return posAfterFirst;
+            }
+
+            Vector3 wallNormal = firstHit.normal;
+            wallNormal.y = 0f;
+            if (wallNormal.sqrMagnitude < 0.0001f)
+            {
+                return posAfterFirst;
+            }
+
+            wallNormal.Normalize();
+            Vector3 slideDelta = Vector3.ProjectOnPlane(dir * remaining, wallNormal);
+            slideDelta.y = 0f;
+            float slideDist = slideDelta.magnitude;
+            if (slideDist < 0.0001f)
+            {
+                return posAfterFirst;
+            }
+
+            Vector3 slideDir = slideDelta / slideDist;
+            if (!TryCastWall(posAfterFirst, slideDir, slideDist, out RaycastHit slideHit))
+            {
+                return posAfterFirst + slideDelta;
+            }
+
+            float safeSlide = Mathf.Max(0f, slideHit.distance - wallSkinWidth);
+            return posAfterFirst + slideDir * safeSlide;
+        }
+
+        private bool TryCastWall(Vector3 origin, Vector3 direction, float distance, out RaycastHit closestWallHit)
+        {
+            float radius = _capsuleCollider != null ? Mathf.Max(0.2f, _capsuleCollider.radius * Mathf.Max(transform.lossyScale.x, transform.lossyScale.z)) : 0.45f;
+            float height = _capsuleCollider != null ? Mathf.Max(radius * 2f + 0.2f, _capsuleCollider.height * transform.lossyScale.y) : 2.0f;
+            float bottomY = origin.y + radius + 0.25f; // Above floor/small steps so ground never blocks movement.
+            float topY = Mathf.Max(bottomY + 0.05f, origin.y + height - radius);
+
+            Vector3 p1 = new Vector3(origin.x, bottomY, origin.z);
+            Vector3 p2 = new Vector3(origin.x, topY, origin.z);
+
+            int hitCount = Physics.CapsuleCastNonAlloc(
+                p1,
+                p2,
+                radius,
+                direction,
+                _wallCastHits,
+                distance + wallSkinWidth,
+                obstacleMask,
+                QueryTriggerInteraction.Ignore);
+
+            bool found = false;
+            float bestDist = float.MaxValue;
+            closestWallHit = default;
+
+            for (int i = 0; i < hitCount; i++)
+            {
+                RaycastHit hit = _wallCastHits[i];
+                if (hit.collider == null || hit.collider.isTrigger)
+                {
+                    continue;
+                }
+
+                // Skip floor/ramps; only collide against solid wall/pillar faces.
+                if (Mathf.Abs(hit.normal.y) > 0.65f)
+                {
+                    continue;
+                }
+
+                Transform hitRoot = hit.collider.transform.root;
+                if (hitRoot == transform.root || (target != null && hitRoot == target.root))
+                {
+                    continue;
+                }
+
+                if (hit.collider.GetComponentInParent<EnemyUnit>() != null || hit.collider.GetComponentInParent<HorsemanMount>() != null)
+                {
+                    continue;
+                }
+
+                if (hit.distance < bestDist)
+                {
+                    bestDist = hit.distance;
+                    closestWallHit = hit;
+                    found = true;
+                }
+            }
+
+            return found;
         }
 
         private void AlignToGround(ref Vector3 position)

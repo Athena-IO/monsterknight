@@ -1545,6 +1545,7 @@ MonoBehaviour:
   waitingColor: {r: 1, g: 0.7216, b: 0, a: 1}
   hintColor: {r: 0.8627, g: 0.8902, b: 0.9255, a: 1}
   showOnStart: 0
+  allowSoloStart: 0
   previewJoinCode: MK7X92
   previewIsHost: 1
   previewConnectedPlayers: 1

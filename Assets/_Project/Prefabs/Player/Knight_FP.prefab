@@ -591,7 +591,7 @@ Transform:
   m_GameObject: {fileID: 1908208483398293893}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.56, y: -0.012, z: 0}
+  m_LocalPosition: {x: 0.56, y: -0.133, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -657,7 +657,7 @@ Transform:
   m_GameObject: {fileID: 2638570528213254062}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.56, y: 0.058, z: 0}
+  m_LocalPosition: {x: -0.56, y: -0.094, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1712,7 +1712,13 @@ MonoBehaviour:
   playerDash: {fileID: 0}
   meleeAttack: {fileID: 0}
   playerBlockParry: {fileID: 0}
+  playerSwordSkills: {fileID: 0}
   swordSwingFeedback: {fileID: 0}
+  swordTrailAndGlow: {fileID: 0}
+  shieldGuardVisual: {fileID: 0}
+  impactCameraJuice: {fileID: 0}
+  footstepSfx: {fileID: 0}
+  secondWindVfxAudio: {fileID: 0}
   cursorController: {fileID: 0}
   secondWindRespawn: {fileID: 0}
   bodyVisual: {fileID: 1332894396181378528}
@@ -1824,6 +1830,8 @@ MonoBehaviour:
   firstPersonMotor: {fileID: 0}
   playerDash: {fileID: 0}
   meleeAttack: {fileID: 0}
+  playerSwordSkills: {fileID: 0}
+  playerBlockParry: {fileID: 0}
   spawnPoint: {fileID: 0}
 --- !u!114 &4139606517629881727
 MonoBehaviour:
@@ -2327,7 +2335,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Combat.SwordEnchantSystem
   spec: {fileID: 0}
-  activeEnchant: 0
+  equippedEnchants: 
   meleeAttack: {fileID: 0}
   swordSkills: {fileID: 0}
   ownerHealth: {fileID: 0}
@@ -2341,8 +2349,6 @@ MonoBehaviour:
   lifestealVfxPrefab: {fileID: 0}
   bleedVfxPrefab: {fileID: 0}
   vfxLifetime: 2.2
-  cooldownRemainingView: 0
-  cooldownMaxView: 0
   activeDebuffsView: None
 --- !u!114 &1950731305071715999
 MonoBehaviour:
@@ -2402,7 +2408,9 @@ MonoBehaviour:
   enchantSystem: {fileID: 0}
   proceduralAnimator: {fileID: 0}
   pvpCombat: {fileID: 0}
+  statsSync: {fileID: 0}
   matchManager: {fileID: 0}
+  skillSpec: {fileID: 0}
   maxSkillHitRange: 5.5
 --- !u!114 &8792302669031132481
 MonoBehaviour:

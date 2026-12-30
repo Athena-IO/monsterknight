@@ -49,6 +49,7 @@ MonoBehaviour:
   pvpBossClip: {fileID: 8300000, guid: 710f002688f45c44087e9554b0b228a7, type: 3}
   matchOverClip: {fileID: 8300000, guid: 06ec51b391ecef7418506f7b6de69070, type: 3}
   musicMixerGroup: {fileID: 0}
+  hardCutOnTrackChange: 1
   crossfadeDuration: 0.8
   lobbyVolume: 0.45
   shopVolume: 0.28

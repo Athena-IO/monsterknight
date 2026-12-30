@@ -1033,6 +1033,7 @@ MonoBehaviour:
   panelRoot: {fileID: 502200}
   duelEndHandler: {fileID: 0}
   rematchController: {fileID: 0}
+  bestOfThree: {fileID: 0}
   accentStripeImage: {fileID: 502218}
   cardOutline: {fileID: 0}
   resultTitleText: {fileID: 502223}
