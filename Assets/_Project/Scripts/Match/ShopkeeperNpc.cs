@@ -29,6 +29,7 @@ namespace MonsterKnight.Match
             public string description;
             public int cost;
             public Color accentColor;
+            public Sprite icon;
             public SwordSkillId skillId;
             public SwordEnchantType enchantType;
             public bool isSkill;
@@ -60,6 +61,14 @@ namespace MonsterKnight.Match
         [SerializeField] private int lifestealCost = 10;
         [SerializeField] private int bleedCost = 10;
         [SerializeField] private int guardBreakerCost = 12;
+
+        [Header("Monster Can Icons (6 Enchants)")]
+        [SerializeField] private Sprite fireCanIcon;
+        [SerializeField] private Sprite slowCanIcon;
+        [SerializeField] private Sprite lightningCanIcon;
+        [SerializeField] private Sprite lifestealCanIcon;
+        [SerializeField] private Sprite bleedCanIcon;
+        [SerializeField] private Sprite guardBreakerCanIcon;
 
         [Header("Optional References (Auto-resolved)")]
         [SerializeField] private PlayerSwordSkills localSkills;
@@ -356,20 +365,41 @@ namespace MonsterKnight.Match
 
         private List<ShopEntry> GetCatalog()
         {
+            EnsureEditorCanIconsLoaded();
+
             return new List<ShopEntry>
             {
                 new ShopEntry { isSkill = true, skillId = SwordSkillId.DashThrust, keyTag = "[KEY 1]", title = "Dash Thrust", description = "Dash forward with sword straight ahead. 26 DMG (1.45x) • CD 5s", cost = thrustCost, accentColor = new Color(0.267f, 1f, 0.102f, 1f) },
                 new ShopEntry { isSkill = true, skillId = SwordSkillId.WhirlwindSpin, keyTag = "[KEY 1]", title = "Whirlwind Spin", description = "Raise arms overhead, then spin 360° for 2.6s. 8 DMG/tick AoE • CD 11s", cost = spinCost, accentColor = new Color(0.267f, 1f, 0.102f, 1f) },
                 new ShopEntry { isSkill = true, skillId = SwordSkillId.LeapSlam, keyTag = "[KEY 1]", title = "Leap Slam", description = "Jump forward and slam down in AoE (3.2m) + knockback. 40 DMG • CD 9s", cost = leapCost, accentColor = new Color(1f, 0.722f, 0f, 1f) },
 
-                new ShopEntry { isSkill = false, enchantType = SwordEnchantType.Fire, keyTag = "ON-HIT", title = "Fire (Burn)", description = "Ignites target: 2 DMG every 0.5s for 2s (8 DMG total) • CD 6s", cost = fireCost, accentColor = SwordEnchantSystem.GetEnchantColor(SwordEnchantType.Fire) },
-                new ShopEntry { isSkill = false, enchantType = SwordEnchantType.Slow, keyTag = "ON-HIT", title = "Slow (Frost)", description = "Slows walk speed by -35% for 1.0s (Dash still allowed!) • CD 5s", cost = slowCost, accentColor = SwordEnchantSystem.GetEnchantColor(SwordEnchantType.Slow) },
-                new ShopEntry { isSkill = false, enchantType = SwordEnchantType.Lightning, keyTag = "ON-HIT", title = "Lightning Strike", description = "Marks target: strikes after 2.0s delay for 20 DMG (blockable) • CD 10s", cost = lightningCost, accentColor = SwordEnchantSystem.GetEnchantColor(SwordEnchantType.Lightning) },
-                new ShopEntry { isSkill = false, enchantType = SwordEnchantType.Lifesteal, keyTag = "ON-HIT", title = "Lifesteal", description = "Heals 20% of unblocked damage dealt (capped at Max HP) • CD 4s", cost = lifestealCost, accentColor = SwordEnchantSystem.GetEnchantColor(SwordEnchantType.Lifesteal) },
-                new ShopEntry { isSkill = false, enchantType = SwordEnchantType.Bleed, keyTag = "ON-HIT", title = "Bleed", description = "Deep wound: 3 DMG every 1.0s for 3s (9 DMG total) • CD 7s", cost = bleedCost, accentColor = SwordEnchantSystem.GetEnchantColor(SwordEnchantType.Bleed) },
-                new ShopEntry { isSkill = false, enchantType = SwordEnchantType.GuardBreaker, keyTag = "ON-HIT", title = "Guard Breaker", description = "Cuts enemy Block mitigation (-75% -> -45%). Ignored by Parry • CD 8s", cost = guardBreakerCost, accentColor = SwordEnchantSystem.GetEnchantColor(SwordEnchantType.GuardBreaker) }
+                new ShopEntry { isSkill = false, enchantType = SwordEnchantType.Fire, keyTag = "ON-HIT", title = "Ultra Gold (Burn)", description = "Ignites target: 2 DMG every 0.5s for 2s (8 DMG total) • CD 6s", cost = fireCost, accentColor = new Color(1f, 0.7216f, 0f, 1f), icon = fireCanIcon },
+                new ShopEntry { isSkill = false, enchantType = SwordEnchantType.Slow, keyTag = "ON-HIT", title = "Ultra White (Slow)", description = "Slows walk speed by -35% for 1.0s (Dash still allowed!) • CD 5s", cost = slowCost, accentColor = new Color(0.8627f, 0.8902f, 0.9255f, 1f), icon = slowCanIcon },
+                new ShopEntry { isSkill = false, enchantType = SwordEnchantType.Lightning, keyTag = "ON-HIT", title = "Ultra Blue (Lightning)", description = "Marks target: strikes after 2.0s delay for 20 DMG (blockable) • CD 10s", cost = lightningCost, accentColor = new Color(0f, 0.7059f, 1f, 1f), icon = lightningCanIcon },
+                new ShopEntry { isSkill = false, enchantType = SwordEnchantType.Lifesteal, keyTag = "ON-HIT", title = "Original Green (Lifesteal)", description = "Heals 20% of unblocked damage dealt (capped at Max HP) • CD 4s", cost = lifestealCost, accentColor = new Color(0.2667f, 1f, 0.1020f, 1f), icon = lifestealCanIcon },
+                new ShopEntry { isSkill = false, enchantType = SwordEnchantType.Bleed, keyTag = "ON-HIT", title = "Ultra Red (Bleed)", description = "Deep wound: 3 DMG every 1.0s for 3s (9 DMG total) • CD 7s", cost = bleedCost, accentColor = new Color(0.9020f, 0.1333f, 0.2196f, 1f), icon = bleedCanIcon },
+                new ShopEntry { isSkill = false, enchantType = SwordEnchantType.GuardBreaker, keyTag = "ON-HIT", title = "Ultra Violet (Guard Breaker)", description = "Cuts enemy Block mitigation (-75% -> -45%). Ignored by Parry • CD 8s", cost = guardBreakerCost, accentColor = new Color(0.6157f, 0.3059f, 0.8667f, 1f), icon = guardBreakerCanIcon }
             };
         }
+
+        private void EnsureEditorCanIconsLoaded()
+        {
+#if UNITY_EDITOR
+            if (fireCanIcon == null) fireCanIcon = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/media/pics/cards/attack power/spr_card_attack_power.png");
+            if (slowCanIcon == null) slowCanIcon = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/media/pics/cards/movement speed/spr_card_move_speed.png");
+            if (lightningCanIcon == null) lightningCanIcon = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/media/pics/cards/attack speed/spr_card_attack_speed.png");
+            if (lifestealCanIcon == null) lifestealCanIcon = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/media/pics/cards/classic currency/spr_can_classic.png");
+            if (bleedCanIcon == null) bleedCanIcon = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/media/pics/cards/max health/spr_card_max_health.png");
+            if (guardBreakerCanIcon == null) guardBreakerCanIcon = UnityEditor.AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/media/pics/cards/special ability/spr_card_special.png");
+#endif
+        }
+
+#if UNITY_EDITOR
+        private void OnValidate()
+        {
+            EnsureEditorCanIconsLoaded();
+        }
+#endif
 
         private void BuildMerchantListUi()
         {
@@ -503,8 +533,27 @@ namespace MonsterKnight.Match
                 srt.sizeDelta = new Vector2(10f, 0f);
                 stripe.AddComponent<Image>().color = entry.accentColor;
 
-                MakeText(rowGo.transform, $"{entry.keyTag}   {entry.title}", 19, new Vector2(-130f, 12f), new Vector2(760f, 26f), entry.accentColor, font, TextAnchor.MiddleLeft);
-                MakeText(rowGo.transform, entry.description, 15, new Vector2(-115f, -13f), new Vector2(790f, 24f), new Color(0.90f, 0.93f, 0.92f, 1f), font, TextAnchor.MiddleLeft);
+                bool hasIcon = entry.icon != null;
+                if (hasIcon)
+                {
+                    GameObject iconGo = new GameObject("CanIcon");
+                    iconGo.transform.SetParent(rowGo.transform, false);
+                    RectTransform irt = iconGo.AddComponent<RectTransform>();
+                    irt.anchoredPosition = new Vector2(-494f, 0f);
+                    irt.sizeDelta = new Vector2(44f, 48f);
+                    Image iconImg = iconGo.AddComponent<Image>();
+                    iconImg.sprite = entry.icon;
+                    iconImg.preserveAspect = true;
+                    iconImg.raycastTarget = false;
+                }
+
+                Vector2 titlePos = hasIcon ? new Vector2(-85f, 12f) : new Vector2(-130f, 12f);
+                Vector2 titleSize = hasIcon ? new Vector2(750f, 26f) : new Vector2(760f, 26f);
+                Vector2 descPos = hasIcon ? new Vector2(-80f, -13f) : new Vector2(-115f, -13f);
+                Vector2 descSize = hasIcon ? new Vector2(760f, 24f) : new Vector2(790f, 24f);
+
+                MakeText(rowGo.transform, $"{entry.keyTag}   {entry.title}", 19, titlePos, titleSize, entry.accentColor, font, TextAnchor.MiddleLeft);
+                MakeText(rowGo.transform, entry.description, 15, descPos, descSize, new Color(0.90f, 0.93f, 0.92f, 1f), font, TextAnchor.MiddleLeft);
 
                 // Wide crisp Buy Button
                 GameObject btnGo = new GameObject("BuyBtn");
