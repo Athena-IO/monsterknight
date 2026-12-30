@@ -1,13 +1,13 @@
 using System.Collections.Generic;
-using Unity.Netcode;
+using Fusion;
+using MonsterKnight.Network;
 using UnityEngine;
 
 namespace MonsterKnight.Player
 {
     /// <summary>
-    /// Assigns immediate P1 vs P2 visual identity using locked STYLE_BIBLE.md materials:
-    /// P1 (Host) = Mat_Can_Classic (#44FF1A), P2 (Client) = Mat_Can_Blue (#00B4FF).
-    /// Uses sharedMaterial so zero runtime material copies are created and MaterialPropertyBlock flashes work seamlessly.
+    /// Assigns immediate P1 vs P2 visual identity using locked STYLE_BIBLE.md materials under Photon Fusion 2.
+    /// P1 = Classic Green (#44FF1A), P2 = Electric Blue (#00B4FF).
     /// </summary>
     public class PlayerColorIdentity : NetworkBehaviour
     {
@@ -16,20 +16,20 @@ namespace MonsterKnight.Player
         [SerializeField] private Material player2Material;
 
         [Header("Targets")]
-        [Tooltip("When true, preserves textured 3D armor (e.g. KayKit Knight) and only colors TeamRing / assigned targetRenderers.")]
         [SerializeField] private bool preserveBodyTexture = true;
-        [Tooltip("If empty and preserveBodyTexture is true, auto-finds child named 'TeamRing'.")]
         [SerializeField] private Renderer[] targetRenderers;
 
         [Header("Debug (Read-Only Snapshot)")]
         [SerializeField] private string assignedIdentityView = "Unassigned";
+
+        public bool IsSpawned => Object != null && Object.IsValid;
 
         private void Awake()
         {
             ResolveRenderersIfMissing();
         }
 
-        public override void OnNetworkSpawn()
+        public override void Spawned()
         {
             ResolveRenderersIfMissing();
             ApplyIdentityMaterial();
@@ -38,7 +38,7 @@ namespace MonsterKnight.Player
         public void SetTargetRenderers(Renderer[] renderers, bool applyImmediately = true)
         {
             targetRenderers = renderers;
-            if (applyImmediately && NetworkManager != null && IsSpawned)
+            if (applyImmediately && IsSpawned)
             {
                 ApplyIdentityMaterial();
             }
@@ -46,12 +46,9 @@ namespace MonsterKnight.Player
 
         private void ApplyIdentityMaterial()
         {
-            if (NetworkManager == null)
-            {
-                return;
-            }
+            NetworkKnightOwner owner = GetComponent<NetworkKnightOwner>();
+            bool isPlayer1 = owner != null ? (bool)owner.IsFirstPlayer : Object.HasStateAuthority;
 
-            bool isPlayer1 = OwnerClientId == NetworkManager.ServerClientId;
             Material selectedMaterial = isPlayer1 ? player1Material : player2Material;
             assignedIdentityView = isPlayer1 ? "P1 (Classic Green)" : "P2 (Electric Blue)";
 
@@ -93,10 +90,7 @@ namespace MonsterKnight.Player
 
         private static void AddChildRenderers(Transform root, List<Renderer> list)
         {
-            if (root == null)
-            {
-                return;
-            }
+            if (root == null) return;
 
             Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
             for (int i = 0; i < renderers.Length; i++)
@@ -113,16 +107,9 @@ namespace MonsterKnight.Player
             for (int i = 0; i < parent.childCount; i++)
             {
                 Transform child = parent.GetChild(i);
-                if (child.name == targetName)
-                {
-                    return child;
-                }
-
+                if (child.name == targetName) return child;
                 Transform nested = FindDeepChild(child, targetName);
-                if (nested != null)
-                {
-                    return nested;
-                }
+                if (nested != null) return nested;
             }
 
             return null;

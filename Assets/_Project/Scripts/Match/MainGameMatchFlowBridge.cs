@@ -1,3 +1,4 @@
+using Fusion;
 using MonsterKnight.Combat;
 using MonsterKnight.Economy;
 using MonsterKnight.Enemies;
@@ -5,16 +6,15 @@ using MonsterKnight.Network;
 using MonsterKnight.Player;
 using MonsterKnight.UI;
 using MonsterKnight.Upgrades;
-using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace MonsterKnight.Match
 {
     /// <summary>
-    /// Single lightweight integration bridge for Main_Game.unity (SYNC-P4/P5).
-    /// Connects Track A (Relay, NGO MatchManager, PvPDuelCountdown, BestOfThree, SafeShopHub, Rematch)
-    /// to Track B's 12 polished UI/Audio prefabs without modifying Kamran's scripts!
+    /// Single lightweight integration bridge for Main_Game.unity under Photon Fusion 2 (Shared Mode).
+    /// Connects Track A (RelayHostJoin/FusionRunner, NetworkMatchManager, PvPDuelCountdown, BestOfThree, SafeShopHub, Rematch)
+    /// to Track B's UI/Audio prefabs.
     /// </summary>
     public class MainGameMatchFlowBridge : MonoBehaviour
     {
@@ -78,7 +78,8 @@ namespace MonsterKnight.Match
 
         private void Update()
         {
-            if (NetworkManager.Singleton == null) return;
+            NetworkRunner runner = RelayHostJoin.ActiveRunner;
+            if (runner == null || !runner.IsRunning) return;
 
             if (matchManager == null && NetworkMatchManager.Instance != null)
             {
@@ -89,10 +90,11 @@ namespace MonsterKnight.Match
 
             if (lobbyRoomUI != null && lobbyRoomUI.IsVisible)
             {
-                bool isHost = NetworkManager.Singleton.IsServer;
+                bool isHost = relayHostJoin != null ? relayHostJoin.IsHost : runner.IsSharedModeMasterClient;
+                int relayCount = relayHostJoin != null ? relayHostJoin.ConnectedPlayerCount : 1;
                 int count = (matchManager != null && matchManager.IsSpawned)
-                    ? Mathf.Max(matchManager.SyncedConnectedCount.Value, NetworkManager.Singleton.ConnectedClientsList.Count)
-                    : NetworkManager.Singleton.ConnectedClientsList.Count;
+                    ? Mathf.Max(matchManager.SyncedConnectedCount.Value, relayCount)
+                    : relayCount;
 #if UNITY_EDITOR
                 lobbyRoomUI.SetAllowSoloStart(allowSoloStartInEditor);
 #else
@@ -101,8 +103,6 @@ namespace MonsterKnight.Match
                 lobbyRoomUI.UpdatePlayers(count, isHost);
             }
 
-            // Bulletproof phase poll: even if a Client missed the initial OnValueChanged callback or
-            // reopened LobbyRoomUI right as Host clicked START MATCH, ALWAYS sync to server's MatchPhase!
             if (matchManager != null && matchManager.IsSpawned)
             {
                 MatchPhase netPhase = matchManager.CurrentPhase.Value;
@@ -124,7 +124,7 @@ namespace MonsterKnight.Match
                 }
             }
 
-            if (pauseMenuUI != null && NetworkManager.Singleton.LocalClient?.PlayerObject != null)
+            if (pauseMenuUI != null && NetworkKnightOwner.LocalKnight != null)
             {
                 TryBindLocalCursorToPause();
                 TryBindLocalWaveHudStats();
@@ -194,19 +194,21 @@ namespace MonsterKnight.Match
                 return;
             }
 
-            bool isHost = NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
+            bool isHost = relayHostJoin != null && relayHostJoin.IsHost;
+            int relayCount = relayHostJoin != null ? relayHostJoin.ConnectedPlayerCount : 1;
             int count = (matchManager != null && matchManager.IsSpawned)
-                ? Mathf.Max(matchManager.SyncedConnectedCount.Value, NetworkManager.Singleton != null ? NetworkManager.Singleton.ConnectedClientsList.Count : 1)
-                : (NetworkManager.Singleton != null ? NetworkManager.Singleton.ConnectedClientsList.Count : 1);
+                ? Mathf.Max(matchManager.SyncedConnectedCount.Value, relayCount)
+                : relayCount;
             lobbyRoomUI?.Show(joinCode, isHost, count);
             SetLocalCursorActive(false);
         }
 
         private void HandleStartMatchClicked()
         {
-            if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer)
+            bool isHost = (matchManager != null && matchManager.IsServer) || (relayHostJoin != null && relayHostJoin.IsHost);
+            if (!isHost)
             {
-                Debug.LogWarning("[MainGameMatchFlowBridge] Only the Host can start the match.");
+                Debug.LogWarning("[MainGameMatchFlowBridge] Only the Host/Master can start the match.");
                 return;
             }
 
@@ -232,11 +234,8 @@ namespace MonsterKnight.Match
                     await relayHostJoin.LeaveSessionAsync();
                 }
 
-                if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
-                {
-                    NetworkManager.Singleton.Shutdown();
-                }
-
+                _hasSyncedPhase = false;
+                _lastAppliedPhase = MatchPhase.Lobby;
                 ApplyInitialMenuState();
             }
             finally
@@ -314,10 +313,9 @@ namespace MonsterKnight.Match
 
             if (waveSpawner != null)
             {
-                GameObject localObj = NetworkManager.Singleton?.LocalClient?.PlayerObject?.gameObject;
-                if (localObj != null)
+                if (NetworkKnightOwner.LocalKnight != null)
                 {
-                    waveSpawner.SetPlayerTarget(localObj.transform);
+                    waveSpawner.SetPlayerTarget(NetworkKnightOwner.LocalKnight.transform);
                 }
 
                 if (waveDraftFlow != null)
@@ -378,25 +376,34 @@ namespace MonsterKnight.Match
                 return;
             }
 
-            if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer)
+            bool matchOver;
+            if (bestOfThree.IsServer)
             {
-                return;
+                matchOver = bestOfThree.RecordDuelResultServer(winnerClientId, isDraw);
+            }
+            else
+            {
+                matchOver = bestOfThree.Player1Score.Value >= BestOfThreeMatchTracker.PointsToWinMatch ||
+                            bestOfThree.Player2Score.Value >= BestOfThreeMatchTracker.PointsToWinMatch;
             }
 
-            bool matchOver = bestOfThree.RecordDuelResultServer(winnerClientId, isDraw);
             if (winnerScreenUI != null)
             {
+                ulong localId = NetworkKnightOwner.LocalKnight != null
+                    ? NetworkKnightOwner.LocalKnight.OwnerClientId
+                    : (relayHostJoin != null ? relayHostJoin.LocalPlayerId : NetworkMatchManager.NoWinnerClientId);
+
                 string score = $"SCORE  P1 {bestOfThree.Player1Score.Value} : {bestOfThree.Player2Score.Value} P2";
                 WinnerScreenUI.ResultType res = isDraw
                     ? WinnerScreenUI.ResultType.Draw
-                    : (winnerClientId == NetworkManager.Singleton.LocalClientId
+                    : (winnerClientId == localId
                         ? WinnerScreenUI.ResultType.Victory
                         : WinnerScreenUI.ResultType.Defeat);
                 winnerScreenUI.ShowResult(res, matchOver ? $"FINAL MATCH • {score}" : $"ROUND OVER • {score}  (Next Waves Coming...)");
             }
-            if (!matchOver)
+
+            if (bestOfThree.IsServer && !matchOver)
             {
-                // Keep all upgrades/skills/enchants and start the next 3-wave round (Waves 4-6 or 7-9)!
                 if (_nextRoundRoutine != null) StopCoroutine(_nextRoundRoutine);
                 _nextRoundRoutine = StartCoroutine(AdvanceToNextRoundRoutine());
             }
@@ -407,7 +414,7 @@ namespace MonsterKnight.Match
             yield return new WaitForSeconds(3.5f);
             _nextRoundRoutine = null;
 
-            if (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsServer) yield break;
+            if (matchManager == null || !matchManager.IsServer) yield break;
 
             if (teleportController == null) teleportController = FindFirstObjectByType<PvPTeleportController>();
             teleportController?.TeleportBackToWaveArenas();
@@ -420,12 +427,11 @@ namespace MonsterKnight.Match
 
         private void HandleAllWavesCompleted()
         {
-            // Either Host or Client finishing 3 waves notifies Server to enter Safe Shop Hub cleanly!
             if (safeHubController != null && safeHubController.IsSpawned)
             {
                 safeHubController.RequestEnterSafeShopHubServerRpc();
             }
-            else if (matchManager != null && matchManager.IsSpawned && NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer)
+            else if (matchManager != null && matchManager.IsSpawned && matchManager.IsServer)
             {
                 matchManager.SetPhase(MatchPhase.Shop);
             }
@@ -473,21 +479,18 @@ namespace MonsterKnight.Match
             float effective = muted ? 0f : Mathf.Clamp01(masterVolume);
             AudioListener.pause = false;
             AudioListener.volume = effective;
-            // Keep Music/SFX scale at 1 so AudioListener.volume controls everything smoothly with zero double-attenuation.
             musicManager?.SetVolumeScale(1f);
             UiSfxPlayer.Instance?.SetVolumeScale(1f);
         }
 
         private void TryBindLocalCursorToPause()
         {
-            if (pauseMenuUI == null) return;
-            GameObject localObj = NetworkManager.Singleton?.LocalClient?.PlayerObject?.gameObject;
-            if (localObj != null && localObj.TryGetComponent(out CursorController cursor))
+            if (pauseMenuUI == null || NetworkKnightOwner.LocalKnight == null) return;
+            if (NetworkKnightOwner.LocalKnight.TryGetComponent(out CursorController cursor))
             {
                 cursor.IgnoreInternalPauseKey = true;
                 pauseMenuUI.BindCursorController(cursor, syncInputEvents: false);
 
-                // If the knight spawned while still in MainMenu / Lobby / WinnerScreen, keep mouse unlocked!
                 bool inMenu = (mainMenuUI != null && mainMenuUI.IsVisible) ||
                               (lobbyRoomUI != null && lobbyRoomUI.IsVisible) ||
                               (winnerScreenUI != null && winnerScreenUI.IsVisible) ||
@@ -501,12 +504,12 @@ namespace MonsterKnight.Match
 
         private void TryBindLocalWaveHudStats()
         {
-            GameObject localObj = NetworkManager.Singleton?.LocalClient?.PlayerObject?.gameObject;
-            if (localObj == null || waveHudUI == null)
+            if (NetworkKnightOwner.LocalKnight == null || waveHudUI == null)
             {
                 return;
             }
 
+            GameObject localObj = NetworkKnightOwner.LocalKnight.gameObject;
             if (localObj.TryGetComponent(out CurrencyWallet wallet) && wallet != _boundLocalWallet)
             {
                 if (_boundLocalWallet != null) _boundLocalWallet.OnChanged -= HandleLocalCansChanged;
@@ -524,39 +527,28 @@ namespace MonsterKnight.Match
             }
         }
 
-        private void HandleLocalCansChanged(int newTotal)
-        {
-            waveHudUI?.SetCans(newTotal);
-        }
-
-        private void HandleLocalHpChanged(float current, float max)
-        {
-            waveHudUI?.SetHp(current, max);
-        }
+        private void HandleLocalCansChanged(int newTotal) => waveHudUI?.SetCans(newTotal);
+        private void HandleLocalHpChanged(float current, float max) => waveHudUI?.SetHp(current, max);
 
         private void TryBindDuelHudHealths()
         {
-            if (duelHudUI == null || NetworkManager.Singleton == null || !NetworkManager.Singleton.IsListening)
+            if (duelHudUI == null || NetworkKnightOwner.LocalKnight == null)
             {
                 return;
             }
 
-            NetworkPlayerHealth localHp = null;
+            NetworkPlayerHealth localHp = NetworkKnightOwner.LocalKnight.GetComponent<NetworkPlayerHealth>();
             NetworkPlayerHealth opponentHp = null;
-            PlayerDash localDash = null;
+            PlayerDash localDash = NetworkKnightOwner.LocalKnight.GetComponent<PlayerDash>();
 
-            foreach (NetworkClient client in NetworkManager.Singleton.ConnectedClientsList)
+            var knights = NetworkKnightOwner.ActiveKnights;
+            for (int i = 0; i < knights.Count; i++)
             {
-                if (client.PlayerObject == null) continue;
-                NetworkPlayerHealth hp = client.PlayerObject.GetComponent<NetworkPlayerHealth>();
-                if (client.ClientId == NetworkManager.Singleton.LocalClientId)
+                NetworkKnightOwner knight = knights[i];
+                if (knight != null && knight != NetworkKnightOwner.LocalKnight)
                 {
-                    localHp = hp;
-                    localDash = client.PlayerObject.GetComponent<PlayerDash>();
-                }
-                else
-                {
-                    opponentHp = hp;
+                    opponentHp = knight.GetComponent<NetworkPlayerHealth>();
+                    break;
                 }
             }
 
@@ -570,8 +562,7 @@ namespace MonsterKnight.Match
 
         private static void SetLocalCursorActive(bool gameplayActive)
         {
-            GameObject localObj = NetworkManager.Singleton?.LocalClient?.PlayerObject?.gameObject;
-            if (localObj != null && localObj.TryGetComponent(out CursorController cursor))
+            if (NetworkKnightOwner.LocalKnight != null && NetworkKnightOwner.LocalKnight.TryGetComponent(out CursorController cursor))
             {
                 cursor.SetGameplayInputActive(gameplayActive);
             }
@@ -619,6 +610,7 @@ namespace MonsterKnight.Match
                 waveDraftFlow.OnDraftOpened += HandleDraftOpened;
                 waveDraftFlow.OnDraftClosed += HandleDraftClosed;
             }
+
             if (waveSpawner != null)
             {
                 waveSpawner.OnRoundWavesCleared += HandleRoundWavesCleared;
@@ -629,6 +621,7 @@ namespace MonsterKnight.Match
                     waveSpawner.OnAllWavesCleared += HandleAllWavesCompleted;
                 }
             }
+
             if (duelEndHandler != null)
             {
                 duelEndHandler.OnDuelEnded += HandleDuelEnded;
@@ -672,6 +665,7 @@ namespace MonsterKnight.Match
                 waveDraftFlow.OnDraftOpened -= HandleDraftOpened;
                 waveDraftFlow.OnDraftClosed -= HandleDraftClosed;
             }
+
             if (waveSpawner != null)
             {
                 waveSpawner.OnRoundWavesCleared -= HandleRoundWavesCleared;
@@ -679,15 +673,18 @@ namespace MonsterKnight.Match
                 waveSpawner.OnWaveStarted -= HandleWaveStarted;
                 waveSpawner.OnAllWavesCleared -= HandleAllWavesCompleted;
             }
+
             if (duelEndHandler != null)
             {
                 duelEndHandler.OnDuelEnded -= HandleDuelEnded;
             }
+
             if (_boundLocalWallet != null)
             {
                 _boundLocalWallet.OnChanged -= HandleLocalCansChanged;
                 _boundLocalWallet = null;
             }
+
             if (_boundLocalHealth != null)
             {
                 _boundLocalHealth.OnHealthChanged -= HandleLocalHpChanged;
@@ -750,7 +747,7 @@ namespace MonsterKnight.Match
         [ContextMenu("Debug: Force Start Match Solo")]
         private void DebugForceStartSolo()
         {
-            if (Application.isPlaying && NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer && matchManager != null && matchManager.IsSpawned)
+            if (Application.isPlaying && matchManager != null && matchManager.IsSpawned && matchManager.IsServer)
             {
                 matchManager.StartWavesPhase();
             }
@@ -762,7 +759,6 @@ namespace MonsterKnight.Match
             if (matchManager == null) matchManager = FindFirstObjectByType<NetworkMatchManager>();
             if (duelCountdown == null) duelCountdown = FindFirstObjectByType<PvPDuelCountdown>();
             if (teleportController == null) teleportController = FindFirstObjectByType<PvPTeleportController>();
-            if (duelEndHandler == null) duelEndHandler = FindFirstObjectByType<NetworkDuelEndHandler>();
             if (duelEndHandler == null) duelEndHandler = FindFirstObjectByType<NetworkDuelEndHandler>();
             if (rematchController == null) rematchController = FindFirstObjectByType<NetworkRematchController>();
             if (safeHubController == null) safeHubController = FindFirstObjectByType<PreDuelSafeHubController>();

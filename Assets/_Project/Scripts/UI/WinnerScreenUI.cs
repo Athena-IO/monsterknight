@@ -1,6 +1,5 @@
 using System;
 using MonsterKnight.Network;
-using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -344,7 +343,10 @@ namespace MonsterKnight.UI
                 return;
             }
 
-            bool localWon = NetworkManager.Singleton != null && winnerClientId == NetworkManager.Singleton.LocalClientId;
+            ulong localId = NetworkKnightOwner.LocalKnight != null
+                ? NetworkKnightOwner.LocalKnight.OwnerClientId
+                : (RelayHostJoin.Instance != null ? RelayHostJoin.Instance.LocalPlayerId : NetworkMatchManager.NoWinnerClientId);
+            bool localWon = localId != NetworkMatchManager.NoWinnerClientId && winnerClientId == localId;
             ShowResult(localWon ? ResultType.Victory : ResultType.Defeat);
         }
 

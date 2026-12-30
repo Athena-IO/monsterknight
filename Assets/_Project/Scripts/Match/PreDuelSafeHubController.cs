@@ -1,22 +1,15 @@
 using System.Collections.Generic;
+using Fusion;
 using MonsterKnight.Combat;
 using MonsterKnight.Network;
 using MonsterKnight.Player;
-using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace MonsterKnight.Match
 {
     /// <summary>
-    /// Server-authoritative Pre-Duel Safe Shop Hub Controller (goes on MatchManager):
-    /// - Teleports both players into the safe Shop area after every 3 waves.
-    /// - Disables ALL attacking / skills / blocking / dashing so players can ONLY walk around
-    ///   and interact with the ShopkeeperNpc ([E]).
-    /// - Shows a clean 60-second countdown timer ("DUEL IN: 0:45").
-    /// - When the 60s timer ends (or both players click READY FOR DUEL), re-enables combat
-    ///   and transitions to MatchPhase.DuelCountdown so PvPTeleportController moves everyone
-    ///   to Center_PvP_Arena!
+    /// Master-authoritative Pre-Duel Safe Shop Hub Controller (goes on MatchManager) under Photon Fusion 2.
     /// </summary>
     public class PreDuelSafeHubController : NetworkBehaviour
     {
@@ -28,10 +21,17 @@ namespace MonsterKnight.Match
         [SerializeField] private Vector3 fallbackSpawnP1 = new Vector3(-2.5f, 1f, -3f);
         [SerializeField] private Vector3 fallbackSpawnP2 = new Vector3(2.5f, 1f, -3f);
 
-        public readonly NetworkVariable<float> SyncedTimeRemaining = new NetworkVariable<float>(
-            0f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-        public readonly NetworkVariable<bool> SyncedHubActive = new NetworkVariable<bool>(
-            false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        [Networked]
+        private float NetTimeRemaining { get; set; }
+
+        [Networked, OnChangedRender(nameof(HandleHubActiveRender))]
+        private NetworkBool NetHubActive { get; set; }
+
+        public FusionNetValue<float> SyncedTimeRemaining { get; private set; }
+        public FusionNetValue<bool> SyncedHubActive { get; private set; }
+
+        public bool IsSpawned => Object != null && Object.IsValid;
+        public bool IsServer => IsSpawned && Object.HasStateAuthority;
 
         private GameObject _bannerObj;
         private Text _timerText;
@@ -39,23 +39,34 @@ namespace MonsterKnight.Match
         private void Awake()
         {
             if (matchManager == null) matchManager = GetComponent<NetworkMatchManager>() ?? FindFirstObjectByType<NetworkMatchManager>();
+            EnsureWrappers();
             BuildTimerBanner();
             SetBannerVisible(false);
         }
 
-        public override void OnNetworkSpawn()
+        public override void Spawned()
         {
             if (matchManager == null) matchManager = GetComponent<NetworkMatchManager>() ?? FindFirstObjectByType<NetworkMatchManager>();
+            EnsureWrappers();
+
+            if (Object.HasStateAuthority)
+            {
+                NetTimeRemaining = 0f;
+                NetHubActive = false;
+            }
+
+            SyncedTimeRemaining.SyncBaseline();
+            SyncedHubActive.SyncBaseline();
+
             if (matchManager != null)
             {
                 matchManager.OnPhaseChanged += HandlePhaseChanged;
             }
 
-            SyncedHubActive.OnValueChanged += (_, active) => SetBannerVisible(active);
             SetBannerVisible(SyncedHubActive.Value);
         }
 
-        public override void OnNetworkDespawn()
+        public override void Despawned(NetworkRunner runner, bool hasState)
         {
             if (matchManager != null)
             {
@@ -63,12 +74,23 @@ namespace MonsterKnight.Match
             }
         }
 
+        private void EnsureWrappers()
+        {
+            if (SyncedTimeRemaining == null) SyncedTimeRemaining = new FusionNetValue<float>(() => IsSpawned ? NetTimeRemaining : 0f, 0f);
+            if (SyncedHubActive == null) SyncedHubActive = new FusionNetValue<bool>(() => IsSpawned && (bool)NetHubActive, false);
+        }
+
         private void Update()
         {
-            if (IsServer && IsSpawned && SyncedHubActive.Value)
+            if (!IsSpawned)
             {
-                float next = Mathf.Max(0f, SyncedTimeRemaining.Value - Time.deltaTime);
-                SyncedTimeRemaining.Value = next;
+                return;
+            }
+
+            if (IsServer && (bool)NetHubActive)
+            {
+                float next = Mathf.Max(0f, NetTimeRemaining - Time.deltaTime);
+                NetTimeRemaining = next;
 
                 if (next <= 0f)
                 {
@@ -76,56 +98,60 @@ namespace MonsterKnight.Match
                 }
             }
 
-            if (_timerText != null && SyncedHubActive.Value)
+            if (_timerText != null && (bool)NetHubActive)
             {
-                int totalSec = Mathf.CeilToInt(SyncedTimeRemaining.Value);
+                int totalSec = Mathf.CeilToInt(NetTimeRemaining);
                 int mins = totalSec / 60;
                 int secs = totalSec % 60;
                 _timerText.text = $"SAFE SHOP • DUEL IN  {mins}:{secs:00}   ([E] MERCHANT)";
             }
         }
 
-        /// <summary>
-        /// Any client can notify the server when finishing all 3 waves of a round so BOTH players
-        /// safely enter the Pre-Duel Shop Hub without soft-locks!
-        /// </summary>
-        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         public void RequestEnterSafeShopHubServerRpc()
         {
-            if (!SyncedHubActive.Value && (matchManager == null || matchManager.CurrentPhase.Value == MatchPhase.Waves))
+            if (!IsServer)
+            {
+                return;
+            }
+
+            if (!(bool)NetHubActive && (matchManager == null || matchManager.CurrentPhase.Value == MatchPhase.Waves))
             {
                 StartSafeShopHubServer();
             }
         }
 
-        /// <summary>
-        /// Server-only: starts the 60s Safe Shop Hub, teleports both players in, and locks attacks.
-        /// </summary>
         public void StartSafeShopHubServer()
         {
-            if (!IsServer || !IsSpawned || NetworkManager == null)
+            if (!IsServer || !IsSpawned)
             {
                 return;
             }
 
-            SyncedTimeRemaining.Value = shopDurationSeconds;
-            SyncedHubActive.Value = true;
+            NetTimeRemaining = shopDurationSeconds;
+            NetHubActive = true;
+            HandleHubActiveRender();
 
             if (matchManager != null && matchManager.CurrentPhase.Value != MatchPhase.Shop)
             {
                 matchManager.SetPhase(MatchPhase.Shop);
             }
 
-            IReadOnlyList<NetworkClient> clients = NetworkManager.ConnectedClientsList;
-            for (int i = 0; i < clients.Count; i++)
+            IReadOnlyList<NetworkKnightOwner> knights = NetworkKnightOwner.ActiveKnights;
+            for (int i = 0; i < knights.Count; i++)
             {
-                ulong clientId = clients[i].ClientId;
-                bool isHost = clientId == NetworkManager.ServerClientId;
-                Transform sp = isHost ? shopSpawnP1 : shopSpawnP2;
-                Vector3 pos = sp != null ? sp.position : (isHost ? fallbackSpawnP1 : fallbackSpawnP2);
+                NetworkKnightOwner knight = knights[i];
+                if (knight == null || !knight.IsSpawned)
+                {
+                    continue;
+                }
+
+                bool isPlayer1 = (bool)knight.IsFirstPlayer;
+                Transform sp = isPlayer1 ? shopSpawnP1 : shopSpawnP2;
+                Vector3 pos = sp != null ? sp.position : (isPlayer1 ? fallbackSpawnP1 : fallbackSpawnP2);
                 Quaternion rot = sp != null ? sp.rotation : Quaternion.identity;
 
-                EnterHubPlayerRpc(clientId, pos, rot);
+                RPC_EnterHubPlayer(knight.OwnerClientId, pos, rot);
             }
         }
 
@@ -133,8 +159,9 @@ namespace MonsterKnight.Match
         {
             if (!IsServer) return;
 
-            SyncedHubActive.Value = false;
-            ExitHubAllRpc();
+            NetHubActive = false;
+            HandleHubActiveRender();
+            RPC_ExitHubAll();
 
             if (matchManager != null)
             {
@@ -146,35 +173,45 @@ namespace MonsterKnight.Match
         {
             if (!IsServer) return;
 
-            if (nextPhase == MatchPhase.Shop && !SyncedHubActive.Value)
+            if (nextPhase == MatchPhase.Shop && !(bool)NetHubActive)
             {
                 StartSafeShopHubServer();
             }
-            else if (nextPhase == MatchPhase.DuelCountdown && SyncedHubActive.Value)
+            else if (nextPhase == MatchPhase.DuelCountdown && (bool)NetHubActive)
             {
-                SyncedHubActive.Value = false;
-                ExitHubAllRpc();
+                NetHubActive = false;
+                HandleHubActiveRender();
+                RPC_ExitHubAll();
             }
         }
 
-        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void EnterHubPlayerRpc(ulong targetClientId, Vector3 pos, Quaternion rot)
+        private void HandleHubActiveRender()
         {
-            if (NetworkManager == null || NetworkManager.LocalClientId != targetClientId) return;
-            GameObject localObj = NetworkManager.LocalClient?.PlayerObject?.gameObject;
-            if (localObj == null) return;
+            SyncedHubActive?.NotifyIfChanged();
+            SetBannerVisible(IsSpawned && (bool)NetHubActive);
+        }
 
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_EnterHubPlayer(ulong targetClientId, Vector3 pos, Quaternion rot)
+        {
+            NetworkKnightOwner localKnight = NetworkKnightOwner.LocalKnight;
+            if (localKnight == null || localKnight.OwnerClientId != targetClientId) return;
+
+            GameObject localObj = localKnight.gameObject;
             if (localObj.TryGetComponent(out FirstPersonMotor motor)) motor.Teleport(pos, rot);
             else localObj.transform.SetPositionAndRotation(pos, rot);
 
-            // Reset Ready flag so players must explicitly click Ready for THIS round's duel!
+            if (localObj.TryGetComponent(out NetworkTransform netTransform))
+            {
+                netTransform.Teleport(pos, rot);
+            }
+
             if (localObj.TryGetComponent(out PlayerMatchProgress progress))
             {
                 progress.SetReadyForPvP(false);
             }
 
-            // Clear any leftover local wave enemies & inter-wave timers so nobody dies inside the Safe Shop!
-            MonsterKnight.Enemies.WaveSpawner spawner = FindFirstObjectByType<MonsterKnight.Enemies.WaveSpawner>(FindObjectsInactive.Include);
+            Enemies.WaveSpawner spawner = FindFirstObjectByType<Enemies.WaveSpawner>(FindObjectsInactive.Include);
             if (spawner != null)
             {
                 spawner.StopInterWaveCountdown();
@@ -184,8 +221,8 @@ namespace MonsterKnight.Match
             SetLocalCombatEnabled(localObj, false);
         }
 
-        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void ExitHubAllRpc()
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_ExitHubAll()
         {
             ShopkeeperNpc[] npcs = FindObjectsByType<ShopkeeperNpc>(FindObjectsSortMode.None);
             for (int i = 0; i < npcs.Length; i++)
@@ -193,11 +230,11 @@ namespace MonsterKnight.Match
                 npcs[i].ForceCloseWithoutRelocking();
             }
 
-            GameObject localObj = NetworkManager?.LocalClient?.PlayerObject?.gameObject;
-            if (localObj != null)
+            NetworkKnightOwner localKnight = NetworkKnightOwner.LocalKnight;
+            if (localKnight != null)
             {
-                SetLocalCombatEnabled(localObj, true);
-                if (localObj.TryGetComponent(out CursorController cursor))
+                SetLocalCombatEnabled(localKnight.gameObject, true);
+                if (localKnight.TryGetComponent(out CursorController cursor))
                 {
                     cursor.SetGameplayInputActive(true);
                 }

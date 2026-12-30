@@ -1,17 +1,15 @@
 using System;
 using System.Collections;
+using Fusion;
 using MonsterKnight.Combat;
 using MonsterKnight.Network;
 using MonsterKnight.Player;
-using Unity.Netcode;
 using UnityEngine;
 
 namespace MonsterKnight.Match
 {
     /// <summary>
-    /// Server-authoritative 3-2-1-FIGHT! countdown controller for Center_PvP_Arena.
-    /// Locks local movement, dash, and melee attacks during DuelCountdown while keeping mouse look active,
-    /// then transitions NetworkMatchManager to MatchPhase.PvP when the timer hits 0.
+    /// Master-authoritative 3-2-1-FIGHT! countdown controller for Center_PvP_Arena under Photon Fusion 2.
     /// </summary>
     public class PvPDuelCountdown : NetworkBehaviour
     {
@@ -28,12 +26,13 @@ namespace MonsterKnight.Match
         [SerializeField] private bool isCountingDownView;
         [SerializeField] private int secondsRemainingView = InactiveSentinel;
 
-        public readonly NetworkVariable<int> SecondsRemaining = new NetworkVariable<int>(
-            InactiveSentinel,
-            NetworkVariableReadPermission.Everyone,
-            NetworkVariableWritePermission.Server
-        );
+        [Networked, OnChangedRender(nameof(HandleSecondsRender))]
+        private int NetSecondsRemaining { get; set; } = InactiveSentinel;
 
+        public FusionNetValue<int> SecondsRemaining { get; private set; }
+
+        public bool IsSpawned => Object != null && Object.IsValid;
+        public bool IsServer => IsSpawned && Object.HasStateAuthority;
         public bool IsCountingDown => matchManager != null && matchManager.CurrentPhase.Value == MatchPhase.DuelCountdown;
         public float CountdownSeconds => countdownSeconds;
 
@@ -47,17 +46,25 @@ namespace MonsterKnight.Match
         private FirstPersonMotor _cachedMotor;
         private PlayerDash _cachedDash;
         private MeleeAttack _cachedMelee;
-        private NetworkObject _cachedLocalPlayer;
+        private NetworkKnightOwner _cachedLocalPlayer;
 
         private void Awake()
         {
             ResolveMatchManager();
+            EnsureWrapper();
         }
 
-        public override void OnNetworkSpawn()
+        public override void Spawned()
         {
             ResolveMatchManager();
-            SecondsRemaining.OnValueChanged += HandleSecondsChanged;
+            EnsureWrapper();
+
+            if (Object.HasStateAuthority)
+            {
+                NetSecondsRemaining = InactiveSentinel;
+            }
+
+            SecondsRemaining.SyncBaseline();
 
             if (matchManager != null)
             {
@@ -68,10 +75,8 @@ namespace MonsterKnight.Match
             SyncDebugViews();
         }
 
-        public override void OnNetworkDespawn()
+        public override void Despawned(NetworkRunner runner, bool hasState)
         {
-            SecondsRemaining.OnValueChanged -= HandleSecondsChanged;
-
             if (matchManager != null)
             {
                 matchManager.OnPhaseChanged -= HandlePhaseChanged;
@@ -91,16 +96,20 @@ namespace MonsterKnight.Match
 
         private void Update()
         {
-            // Retry lock cleanly if DuelCountdown began before the local PlayerObject finished spawning.
             if (IsSpawned && IsCountingDown && !_controlsLocked)
             {
                 SetLocalControlsLocked(true);
             }
         }
 
-        /// <summary>
-        /// Server-only: cancels any active countdown and resets the networked timer cleanly (for Rematch).
-        /// </summary>
+        private void EnsureWrapper()
+        {
+            if (SecondsRemaining == null)
+            {
+                SecondsRemaining = new FusionNetValue<int>(() => IsSpawned ? NetSecondsRemaining : InactiveSentinel, InactiveSentinel);
+            }
+        }
+
         public void ResetCountdown()
         {
             StopCountdownRoutine();
@@ -109,7 +118,8 @@ namespace MonsterKnight.Match
 
             if (IsServer && IsSpawned)
             {
-                SecondsRemaining.Value = InactiveSentinel;
+                NetSecondsRemaining = InactiveSentinel;
+                HandleSecondsRender();
             }
 
             SyncDebugViews();
@@ -149,10 +159,9 @@ namespace MonsterKnight.Match
             else if (phase != MatchPhase.PvP)
             {
                 _wasInCountdown = false;
-
                 if (IsServer && IsSpawned)
                 {
-                    SecondsRemaining.Value = InactiveSentinel;
+                    NetSecondsRemaining = InactiveSentinel;
                 }
             }
 
@@ -163,8 +172,8 @@ namespace MonsterKnight.Match
         {
             float remaining = Mathf.Max(0.5f, countdownSeconds);
             int lastPublished = Mathf.CeilToInt(remaining);
-            SecondsRemaining.Value = lastPublished;
-            SyncDebugViews();
+            NetSecondsRemaining = lastPublished;
+            HandleSecondsRender();
 
             while (remaining > 0f)
             {
@@ -175,14 +184,15 @@ namespace MonsterKnight.Match
                 if (currentDisplay != lastPublished)
                 {
                     lastPublished = currentDisplay;
-                    SecondsRemaining.Value = currentDisplay;
-                    SyncDebugViews();
+                    NetSecondsRemaining = currentDisplay;
+                    HandleSecondsRender();
                 }
             }
 
-            if (SecondsRemaining.Value != 0)
+            if (NetSecondsRemaining != 0)
             {
-                SecondsRemaining.Value = 0;
+                NetSecondsRemaining = 0;
+                HandleSecondsRender();
             }
 
             _countdownRoutine = null;
@@ -194,13 +204,14 @@ namespace MonsterKnight.Match
             }
         }
 
-        private void HandleSecondsChanged(int previous, int next)
+        private void HandleSecondsRender()
         {
+            SecondsRemaining?.NotifyIfChanged();
             SyncDebugViews();
 
-            if (next >= 0)
+            if (NetSecondsRemaining >= 0)
             {
-                OnCountdownTick?.Invoke(next);
+                OnCountdownTick?.Invoke(NetSecondsRemaining);
             }
         }
 
@@ -216,8 +227,6 @@ namespace MonsterKnight.Match
                 if (_cachedMotor != null) _cachedMotor.enabled = false;
                 if (_cachedDash != null) _cachedDash.enabled = false;
                 if (_cachedMelee != null) _cachedMelee.enabled = false;
-                // Intentionally keep FirstPersonLook enabled so players can look at their opponent during 3-2-1.
-
                 _controlsLocked = true;
                 return;
             }
@@ -256,12 +265,7 @@ namespace MonsterKnight.Match
 
         private bool TryCacheLocalPlayer()
         {
-            if (NetworkManager == null || NetworkManager.LocalClient == null)
-            {
-                return false;
-            }
-
-            NetworkObject localPlayer = NetworkManager.LocalClient.PlayerObject;
+            NetworkKnightOwner localPlayer = NetworkKnightOwner.LocalKnight;
             if (localPlayer == null)
             {
                 return false;
@@ -299,19 +303,14 @@ namespace MonsterKnight.Match
         {
             if (matchManager == null)
             {
-                matchManager = GetComponent<NetworkMatchManager>();
-            }
-
-            if (matchManager == null)
-            {
-                matchManager = NetworkMatchManager.Instance;
+                matchManager = GetComponent<NetworkMatchManager>() ?? NetworkMatchManager.Instance;
             }
         }
 
         private void SyncDebugViews()
         {
             isCountingDownView = IsCountingDown;
-            secondsRemainingView = SecondsRemaining.Value;
+            secondsRemainingView = SecondsRemaining != null ? SecondsRemaining.Value : InactiveSentinel;
         }
 
         [ContextMenu("Debug: Start Duel Countdown")]
@@ -319,7 +318,7 @@ namespace MonsterKnight.Match
         {
             if (!IsServer || !IsSpawned)
             {
-                Debug.LogWarning("[PvPDuelCountdown] Start Duel Countdown only works on a spawned Server/Host.");
+                Debug.LogWarning("[PvPDuelCountdown] Start Duel Countdown only works on a spawned Master/Host.");
                 return;
             }
 

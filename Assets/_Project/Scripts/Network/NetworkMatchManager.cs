@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
+using Fusion;
 using MonsterKnight.Match;
-using Unity.Netcode;
 using UnityEngine;
 
 namespace MonsterKnight.Network
 {
     /// <summary>
-    /// Server-authoritative match state controller for a 2-player online MonsterKnight match.
+    /// Master-authoritative match state controller for a 2-player online MonsterKnight match under Photon Fusion 2 (Shared Mode).
     /// Owns MatchPhase, winner/draw state, and transitions into DuelCountdown when both players are Ready.
     /// </summary>
     public class NetworkMatchManager : NetworkBehaviour
@@ -25,36 +25,31 @@ namespace MonsterKnight.Network
         [SerializeField] private bool isDrawView;
         [SerializeField] private int trackedPlayerCountView;
 
-        public readonly NetworkVariable<MatchPhase> CurrentPhase = new NetworkVariable<MatchPhase>(
-            MatchPhase.Lobby,
-            NetworkVariableReadPermission.Everyone,
-            NetworkVariableWritePermission.Server
-        );
+        [Networked, OnChangedRender(nameof(OnNetPhaseChanged))]
+        private MatchPhase NetPhase { get; set; } = MatchPhase.Lobby;
 
-        public readonly NetworkVariable<ulong> WinnerClientId = new NetworkVariable<ulong>(
-            NoWinnerClientId,
-            NetworkVariableReadPermission.Everyone,
-            NetworkVariableWritePermission.Server
-        );
+        [Networked, OnChangedRender(nameof(OnNetWinnerChanged))]
+        private ulong NetWinnerClientId { get; set; } = NoWinnerClientId;
 
-        public readonly NetworkVariable<bool> IsDraw = new NetworkVariable<bool>(
-            false,
-            NetworkVariableReadPermission.Everyone,
-            NetworkVariableWritePermission.Server
-        );
+        [Networked, OnChangedRender(nameof(OnNetDrawChanged))]
+        private NetworkBool NetIsDraw { get; set; }
 
-        public readonly NetworkVariable<int> SyncedConnectedCount = new NetworkVariable<int>(
-            1,
-            NetworkVariableReadPermission.Everyone,
-            NetworkVariableWritePermission.Server
-        );
+        [Networked]
+        private int NetConnectedCount { get; set; } = 1;
+
+        public FusionNetValue<MatchPhase> CurrentPhase { get; private set; }
+        public FusionNetValue<ulong> WinnerClientId { get; private set; }
+        public FusionNetValue<bool> IsDraw { get; private set; }
+        public FusionNetValue<int> SyncedConnectedCount { get; private set; }
 
         public event Action<MatchPhase> OnPhaseChanged;
         public event Action<ulong, bool> OnMatchResultChanged;
 
+        public bool IsSpawned => Object != null && Object.IsValid;
+        public bool IsServer => IsSpawned && Object.HasStateAuthority;
         public int RequiredPlayers => requiredPlayers;
 
-        private readonly Dictionary<ulong, PlayerMatchProgress> _trackedPlayers = new();
+        private readonly Dictionary<ulong, PlayerMatchProgress> _trackedPlayers = new Dictionary<ulong, PlayerMatchProgress>();
 
         private void Awake()
         {
@@ -65,6 +60,7 @@ namespace MonsterKnight.Network
             }
 
             Instance = this;
+            EnsureWrappersInitialized();
         }
 
         private void OnDestroy()
@@ -75,44 +71,105 @@ namespace MonsterKnight.Network
             }
 
             UnsubscribeAllTrackedPlayers();
+            NetworkKnightOwner.OnAnyKnightSpawned -= HandleKnightSpawned;
+            NetworkKnightOwner.OnAnyKnightDespawned -= HandleKnightDespawned;
+            if (RelayHostJoin.Instance != null)
+            {
+                RelayHostJoin.Instance.OnPlayersUpdated -= HandlePlayersUpdated;
+            }
         }
 
-        public override void OnNetworkSpawn()
+        private void Update()
         {
-            CurrentPhase.OnValueChanged += HandlePhaseChanged;
-            WinnerClientId.OnValueChanged += HandleWinnerChanged;
-            IsDraw.OnValueChanged += HandleDrawChanged;
+            if (!IsSpawned || Runner == null)
+            {
+                return;
+            }
+
+            // Ensure SharedModeMasterClient always retains authority over MatchManager if original host leaves.
+            if (Runner.IsSharedModeMasterClient && !Object.HasStateAuthority)
+            {
+                Object.RequestStateAuthority();
+            }
+        }
+
+        public override void Spawned()
+        {
+            EnsureWrappersInitialized();
+
+            if (Runner != null && Runner.IsSharedModeMasterClient && !Object.HasStateAuthority)
+            {
+                Object.RequestStateAuthority();
+            }
+
+            if (Object.HasStateAuthority)
+            {
+                NetWinnerClientId = NoWinnerClientId;
+                NetIsDraw = false;
+                NetPhase = MatchPhase.Lobby;
+                RefreshConnectedCount();
+            }
+
+            CurrentPhase.SyncBaseline();
+            WinnerClientId.SyncBaseline();
+            IsDraw.SyncBaseline();
+            SyncedConnectedCount.SyncBaseline();
 
             SyncDebugViews();
             OnPhaseChanged?.Invoke(CurrentPhase.Value);
             OnMatchResultChanged?.Invoke(WinnerClientId.Value, IsDraw.Value);
 
-            if (IsServer && NetworkManager != null)
+            NetworkKnightOwner.OnAnyKnightSpawned -= HandleKnightSpawned;
+            NetworkKnightOwner.OnAnyKnightSpawned += HandleKnightSpawned;
+            NetworkKnightOwner.OnAnyKnightDespawned -= HandleKnightDespawned;
+            NetworkKnightOwner.OnAnyKnightDespawned += HandleKnightDespawned;
+
+            if (RelayHostJoin.Instance != null)
             {
-                NetworkManager.OnClientConnectedCallback += HandleClientConnected;
-                NetworkManager.OnClientDisconnectCallback += HandleClientDisconnected;
-                SyncedConnectedCount.Value = NetworkManager.ConnectedClientsList.Count;
-                BindConnectedPlayers();
+                RelayHostJoin.Instance.OnPlayersUpdated -= HandlePlayersUpdated;
+                RelayHostJoin.Instance.OnPlayersUpdated += HandlePlayersUpdated;
             }
+
+            BindConnectedPlayers();
         }
 
-        public override void OnNetworkDespawn()
+        public override void Despawned(NetworkRunner runner, bool hasState)
         {
-            CurrentPhase.OnValueChanged -= HandlePhaseChanged;
-            WinnerClientId.OnValueChanged -= HandleWinnerChanged;
-            IsDraw.OnValueChanged -= HandleDrawChanged;
-
-            if (NetworkManager != null)
+            NetworkKnightOwner.OnAnyKnightSpawned -= HandleKnightSpawned;
+            NetworkKnightOwner.OnAnyKnightDespawned -= HandleKnightDespawned;
+            if (RelayHostJoin.Instance != null)
             {
-                NetworkManager.OnClientConnectedCallback -= HandleClientConnected;
-                NetworkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
+                RelayHostJoin.Instance.OnPlayersUpdated -= HandlePlayersUpdated;
             }
 
             UnsubscribeAllTrackedPlayers();
         }
 
+        private void EnsureWrappersInitialized()
+        {
+            if (CurrentPhase == null)
+            {
+                CurrentPhase = new FusionNetValue<MatchPhase>(() => IsSpawned ? NetPhase : MatchPhase.Lobby, MatchPhase.Lobby);
+            }
+
+            if (WinnerClientId == null)
+            {
+                WinnerClientId = new FusionNetValue<ulong>(() => IsSpawned ? NetWinnerClientId : NoWinnerClientId, NoWinnerClientId);
+            }
+
+            if (IsDraw == null)
+            {
+                IsDraw = new FusionNetValue<bool>(() => IsSpawned && (bool)NetIsDraw, false);
+            }
+
+            if (SyncedConnectedCount == null)
+            {
+                SyncedConnectedCount = new FusionNetValue<int>(() => IsSpawned ? NetConnectedCount : 1, 1);
+            }
+        }
+
         /// <summary>
-        /// Server-only: transitions from Lobby/MatchOver into Waves and clears previous match result.
+        /// Master-only: transitions from Lobby/MatchOver into Waves and clears previous match result.
         /// </summary>
         public void StartWavesPhase()
         {
@@ -121,14 +178,14 @@ namespace MonsterKnight.Network
                 return;
             }
 
-            WinnerClientId.Value = NoWinnerClientId;
-            IsDraw.Value = false;
-            CurrentPhase.Value = MatchPhase.Waves;
-            BroadcastPhaseRpc(MatchPhase.Waves);
+            NetWinnerClientId = NoWinnerClientId;
+            NetIsDraw = false;
+            NetPhase = MatchPhase.Waves;
+            RPC_BroadcastPhase(MatchPhase.Waves);
         }
 
         /// <summary>
-        /// Server-only: sets the authoritative match phase.
+        /// Master-only: sets the authoritative match phase.
         /// </summary>
         public void SetPhase(MatchPhase nextPhase)
         {
@@ -137,24 +194,25 @@ namespace MonsterKnight.Network
                 return;
             }
 
-            if (CurrentPhase.Value == nextPhase)
+            if (NetPhase == nextPhase)
             {
                 return;
             }
 
-            CurrentPhase.Value = nextPhase;
-            BroadcastPhaseRpc(nextPhase);
+            NetPhase = nextPhase;
+            RPC_BroadcastPhase(nextPhase);
         }
 
-        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void BroadcastPhaseRpc(MatchPhase phase)
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_BroadcastPhase(MatchPhase phase)
         {
             currentPhaseView = phase;
+            CurrentPhase?.NotifyExplicit(CurrentPhase.Value, phase);
             OnPhaseChanged?.Invoke(phase);
         }
 
         /// <summary>
-        /// Server-only: records duel winner/draw outcome and enters MatchOver.
+        /// Master-only: records duel winner/draw outcome and enters MatchOver.
         /// </summary>
         public void SetMatchResult(ulong winnerClientId, bool isDraw)
         {
@@ -163,14 +221,14 @@ namespace MonsterKnight.Network
                 return;
             }
 
-            IsDraw.Value = isDraw;
-            WinnerClientId.Value = isDraw ? NoWinnerClientId : winnerClientId;
-            CurrentPhase.Value = MatchPhase.MatchOver;
-            BroadcastPhaseRpc(MatchPhase.MatchOver);
+            NetIsDraw = isDraw;
+            NetWinnerClientId = isDraw ? NoWinnerClientId : winnerClientId;
+            NetPhase = MatchPhase.MatchOver;
+            RPC_BroadcastPhase(MatchPhase.MatchOver);
         }
 
         /// <summary>
-        /// Server-only: resets winner/draw fields and sets the next phase cleanly (used by Rematch).
+        /// Master-only: resets winner/draw fields and sets the next phase cleanly (used by Rematch).
         /// </summary>
         public void ResetMatchState(MatchPhase nextPhase = MatchPhase.Waves)
         {
@@ -179,24 +237,24 @@ namespace MonsterKnight.Network
                 return;
             }
 
-            IsDraw.Value = false;
-            WinnerClientId.Value = NoWinnerClientId;
-            CurrentPhase.Value = nextPhase;
-            BroadcastPhaseRpc(nextPhase);
+            NetIsDraw = false;
+            NetWinnerClientId = NoWinnerClientId;
+            NetPhase = nextPhase;
+            RPC_BroadcastPhase(nextPhase);
         }
 
         /// <summary>
-        /// Server-only: checks whether all connected players (meeting requiredPlayers) are Ready for PvP.
+        /// Master-only: checks whether all connected players (meeting requiredPlayers) are Ready for PvP.
         /// Transitions once to DuelCountdown when ready.
         /// </summary>
         public void NotifyReadyStateChanged()
         {
-            if (!IsServer || !IsSpawned || NetworkManager == null)
+            if (!IsServer || !IsSpawned || Runner == null)
             {
                 return;
             }
 
-            MatchPhase phase = CurrentPhase.Value;
+            MatchPhase phase = NetPhase;
             if (phase != MatchPhase.Waves && phase != MatchPhase.Shop && phase != MatchPhase.WaitingForOpponent)
             {
                 return;
@@ -204,16 +262,16 @@ namespace MonsterKnight.Network
 
             BindConnectedPlayers();
 
-            IReadOnlyList<NetworkClient> clients = NetworkManager.ConnectedClientsList;
-            if (clients.Count < requiredPlayers)
+            IReadOnlyList<NetworkKnightOwner> knights = NetworkKnightOwner.ActiveKnights;
+            if (knights.Count < requiredPlayers)
             {
                 return;
             }
 
-            for (int i = 0; i < clients.Count; i++)
+            for (int i = 0; i < knights.Count; i++)
             {
-                NetworkObject playerObject = clients[i].PlayerObject;
-                if (playerObject == null || !playerObject.TryGetComponent(out PlayerMatchProgress progress))
+                NetworkKnightOwner knight = knights[i];
+                if (knight == null || !knight.IsSpawned || !knight.TryGetComponent(out PlayerMatchProgress progress))
                 {
                     return;
                 }
@@ -227,54 +285,77 @@ namespace MonsterKnight.Network
             SetPhase(MatchPhase.DuelCountdown);
         }
 
-        private void HandleClientConnected(ulong clientId)
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        public void RPC_RequestCheckReadyState()
         {
-            if (IsServer && NetworkManager != null)
-            {
-                SyncedConnectedCount.Value = NetworkManager.ConnectedClientsList.Count;
-            }
-            BindPlayer(clientId);
+            NotifyReadyStateChanged();
         }
 
-        private void HandleClientDisconnected(ulong clientId)
+        private void HandlePlayersUpdated()
         {
-            if (IsServer && NetworkManager != null)
+            RefreshConnectedCount();
+            BindConnectedPlayers();
+        }
+
+        private void RefreshConnectedCount()
+        {
+            if (!IsServer || !IsSpawned || Runner == null)
             {
-                SyncedConnectedCount.Value = NetworkManager.ConnectedClientsList.Count;
+                return;
             }
-            UnbindPlayer(clientId);
+
+            int count = 0;
+            foreach (PlayerRef _ in Runner.ActivePlayers)
+            {
+                count++;
+            }
+
+            if (Runner.SessionInfo.IsValid)
+            {
+                count = Mathf.Max(count, Runner.SessionInfo.PlayerCount);
+            }
+
+            NetConnectedCount = Mathf.Max(1, count);
+        }
+
+        private void HandleKnightSpawned(NetworkKnightOwner knight)
+        {
+            RefreshConnectedCount();
+            BindKnight(knight);
+            trackedPlayerCountView = _trackedPlayers.Count;
+        }
+
+        private void HandleKnightDespawned(NetworkKnightOwner knight)
+        {
+            RefreshConnectedCount();
+            if (knight != null)
+            {
+                UnbindPlayer(knight.OwnerClientId);
+            }
+
             trackedPlayerCountView = _trackedPlayers.Count;
         }
 
         private void BindConnectedPlayers()
         {
-            if (NetworkManager == null)
+            IReadOnlyList<NetworkKnightOwner> knights = NetworkKnightOwner.ActiveKnights;
+            for (int i = 0; i < knights.Count; i++)
             {
-                return;
-            }
-
-            IReadOnlyList<NetworkClient> clients = NetworkManager.ConnectedClientsList;
-            for (int i = 0; i < clients.Count; i++)
-            {
-                BindPlayer(clients[i].ClientId);
+                BindKnight(knights[i]);
             }
 
             trackedPlayerCountView = _trackedPlayers.Count;
         }
 
-        private void BindPlayer(ulong clientId)
+        private void BindKnight(NetworkKnightOwner knight)
         {
-            if (NetworkManager == null || !NetworkManager.ConnectedClients.TryGetValue(clientId, out NetworkClient client))
+            if (knight == null || !knight.IsSpawned || !knight.TryGetComponent(out PlayerMatchProgress progress))
             {
                 return;
             }
 
-            if (client.PlayerObject == null || !client.PlayerObject.TryGetComponent(out PlayerMatchProgress progress))
-            {
-                return;
-            }
-
-            if (_trackedPlayers.TryGetValue(clientId, out PlayerMatchProgress existing))
+            ulong playerId = knight.OwnerClientId;
+            if (_trackedPlayers.TryGetValue(playerId, out PlayerMatchProgress existing))
             {
                 if (existing == progress)
                 {
@@ -289,7 +370,7 @@ namespace MonsterKnight.Network
 
             progress.OnReadyChanged -= HandleAnyPlayerReadyChanged;
             progress.OnReadyChanged += HandleAnyPlayerReadyChanged;
-            _trackedPlayers[clientId] = progress;
+            _trackedPlayers[playerId] = progress;
         }
 
         private void UnbindPlayer(ulong clientId)
@@ -321,35 +402,38 @@ namespace MonsterKnight.Network
 
         private void HandleAnyPlayerReadyChanged(bool isReady)
         {
-            if (isReady)
+            if (isReady && IsServer)
             {
                 NotifyReadyStateChanged();
             }
         }
 
-        private void HandlePhaseChanged(MatchPhase previous, MatchPhase next)
+        private void OnNetPhaseChanged()
         {
             SyncDebugViews();
-            OnPhaseChanged?.Invoke(next);
+            CurrentPhase?.NotifyIfChanged();
+            OnPhaseChanged?.Invoke(NetPhase);
         }
 
-        private void HandleWinnerChanged(ulong previous, ulong next)
+        private void OnNetWinnerChanged()
         {
             SyncDebugViews();
-            OnMatchResultChanged?.Invoke(next, IsDraw.Value);
+            WinnerClientId?.NotifyIfChanged();
+            OnMatchResultChanged?.Invoke(NetWinnerClientId, (bool)NetIsDraw);
         }
 
-        private void HandleDrawChanged(bool previous, bool next)
+        private void OnNetDrawChanged()
         {
             SyncDebugViews();
-            OnMatchResultChanged?.Invoke(WinnerClientId.Value, next);
+            IsDraw?.NotifyIfChanged();
+            OnMatchResultChanged?.Invoke(NetWinnerClientId, (bool)NetIsDraw);
         }
 
         private void SyncDebugViews()
         {
-            currentPhaseView = CurrentPhase.Value;
-            winnerClientIdView = WinnerClientId.Value;
-            isDrawView = IsDraw.Value;
+            currentPhaseView = CurrentPhase != null ? CurrentPhase.Value : MatchPhase.Lobby;
+            winnerClientIdView = WinnerClientId != null ? WinnerClientId.Value : NoWinnerClientId;
+            isDrawView = IsDraw != null && IsDraw.Value;
         }
 
         [ContextMenu("Debug: Start Waves Phase")]
@@ -357,7 +441,7 @@ namespace MonsterKnight.Network
         {
             if (!IsServer || !IsSpawned)
             {
-                Debug.LogWarning("[NetworkMatchManager] Start Waves Phase only works on a spawned Server/Host.");
+                Debug.LogWarning("[NetworkMatchManager] Start Waves Phase only works on a spawned Master/Host.");
                 return;
             }
 
@@ -369,7 +453,7 @@ namespace MonsterKnight.Network
         {
             if (!IsServer || !IsSpawned)
             {
-                Debug.LogWarning("[NetworkMatchManager] Force Check Ready only works on a spawned Server/Host.");
+                Debug.LogWarning("[NetworkMatchManager] Force Check Ready only works on a spawned Master/Host.");
                 return;
             }
 
@@ -381,7 +465,7 @@ namespace MonsterKnight.Network
         {
             if (!IsServer || !IsSpawned)
             {
-                Debug.LogWarning("[NetworkMatchManager] Reset To Lobby only works on a spawned Server/Host.");
+                Debug.LogWarning("[NetworkMatchManager] Reset To Lobby only works on a spawned Master/Host.");
                 return;
             }
 

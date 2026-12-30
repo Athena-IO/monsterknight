@@ -1,16 +1,15 @@
+using Fusion;
 using MonsterKnight.Combat;
 using MonsterKnight.Core;
 using MonsterKnight.Match;
 using MonsterKnight.Player;
-using Unity.Netcode;
 using UnityEngine;
 
 namespace MonsterKnight.Network
 {
     /// <summary>
-    /// Syncs KnightProceduralAnimator skill poses (DashThrust, Whirlwind, LeapSlam),
-    /// active Sword Enchant blade color, server-authoritative skill hits, and enchant procs
-    /// across NGO 2.x. Automatically blocks PvP damage during Safe Shop Hub phases!
+    /// Syncs KnightProceduralAnimator skill poses, Sword Enchant visuals, skill hits, and enchant procs
+    /// under Photon Fusion 2 (Shared Mode). Strictly blocks PvP damage outside MatchPhase.PvP.
     /// </summary>
     public class NetworkSkillSync : NetworkBehaviour
     {
@@ -22,48 +21,56 @@ namespace MonsterKnight.Network
         [SerializeField] private NetworkMatchManager matchManager;
 
         [Header("Safety")]
-        [Tooltip("Maximum valid server distance (meters) for skill hit validation.")]
         [SerializeField] private float maxSkillHitRange = 5.5f;
 
-        public readonly NetworkVariable<int> SyncedEnchantType = new NetworkVariable<int>(
-            0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        [Networked, OnChangedRender(nameof(HandleEnchantRender))]
+        private int NetEnchantType { get; set; }
+
+        public FusionNetValue<int> SyncedEnchantType { get; private set; }
+
+        public bool IsSpawned => Object != null && Object.IsValid;
+        public bool IsOwner => IsSpawned && (Object.HasStateAuthority || Object.HasInputAuthority);
 
         private void Awake()
         {
             ResolveReferences();
+            EnsureWrapper();
         }
 
-        public override void OnNetworkSpawn()
+        public override void Spawned()
         {
             ResolveReferences();
-            SyncedEnchantType.OnValueChanged += HandleSyncedEnchantChanged;
+            EnsureWrapper();
+            SyncedEnchantType.SyncBaseline();
 
             if (!IsOwner && enchantSystem != null)
             {
-                enchantSystem.SetActiveEnchant((SwordEnchantType)SyncedEnchantType.Value);
+                enchantSystem.SetActiveEnchant((SwordEnchantType)NetEnchantType);
             }
 
             if (IsOwner)
             {
                 if (swordSkills != null)
                 {
+                    swordSkills.OnSkillPoseChanged -= HandleLocalSkillPoseChanged;
                     swordSkills.OnSkillPoseChanged += HandleLocalSkillPoseChanged;
+                    swordSkills.OnSkillHitTarget -= HandleLocalSkillHitTarget;
                     swordSkills.OnSkillHitTarget += HandleLocalSkillHitTarget;
                 }
 
                 if (enchantSystem != null)
                 {
+                    enchantSystem.OnEnchantChanged -= HandleLocalEnchantChanged;
                     enchantSystem.OnEnchantChanged += HandleLocalEnchantChanged;
+                    enchantSystem.OnEnchantTriggeredOnTarget -= HandleLocalEnchantTriggered;
                     enchantSystem.OnEnchantTriggeredOnTarget += HandleLocalEnchantTriggered;
-                    SetEnchantServerRpc((int)enchantSystem.ActiveEnchant);
+                    NetEnchantType = Mathf.Clamp((int)enchantSystem.ActiveEnchant, 0, 6);
                 }
             }
         }
 
-        public override void OnNetworkDespawn()
+        public override void Despawned(NetworkRunner runner, bool hasState)
         {
-            SyncedEnchantType.OnValueChanged -= HandleSyncedEnchantChanged;
-
             if (swordSkills != null)
             {
                 swordSkills.OnSkillPoseChanged -= HandleLocalSkillPoseChanged;
@@ -77,44 +84,51 @@ namespace MonsterKnight.Network
             }
         }
 
-        /// <summary>
-        /// Clears all networked skill & enchant states (used on full Match Rematch).
-        /// </summary>
+        private void EnsureWrapper()
+        {
+            if (SyncedEnchantType == null)
+            {
+                SyncedEnchantType = new FusionNetValue<int>(() => IsSpawned ? NetEnchantType : 0, 0);
+            }
+        }
+
         public void ResetForRematch()
         {
             if (IsOwner)
             {
                 swordSkills?.ResetAllSkills(lockSkills: true);
                 enchantSystem?.ResetAll(clearEnchant: true);
-                if (IsSpawned) SetEnchantServerRpc(0);
-            }
-            else if (IsServer)
-            {
-                SyncedEnchantType.Value = 0;
+                if (IsSpawned)
+                {
+                    NetEnchantType = 0;
+                    HandleEnchantRender();
+                }
             }
         }
 
-        private void HandleSyncedEnchantChanged(int previous, int next)
+        private void HandleEnchantRender()
         {
+            SyncedEnchantType?.NotifyIfChanged();
             if (!IsOwner && enchantSystem != null)
             {
-                enchantSystem.SetActiveEnchant((SwordEnchantType)next);
+                enchantSystem.SetActiveEnchant((SwordEnchantType)NetEnchantType);
             }
         }
 
         private void HandleLocalEnchantChanged(SwordEnchantType enchant)
         {
-            if (IsSpawned)
+            if (IsSpawned && IsOwner)
             {
-                SetEnchantServerRpc((int)enchant);
+                NetEnchantType = Mathf.Clamp((int)enchant, 0, 6);
+                HandleEnchantRender();
             }
         }
 
         private void HandleLocalSkillPoseChanged(KnightAnimPose pose, float duration)
         {
-            if (IsSpawned)
+            if (IsSpawned && IsOwner)
             {
-                BroadcastPoseServerRpc((int)pose, duration);
+                RPC_ApplyPose((int)pose, duration);
             }
         }
 
@@ -126,12 +140,16 @@ namespace MonsterKnight.Network
             }
 
             NetworkObject victimNetObj = comp.GetComponentInParent<NetworkObject>();
-            if (victimNetObj == null || victimNetObj == NetworkObject)
+            if (victimNetObj == null || victimNetObj == Object)
             {
                 return;
             }
 
-            ReportSkillHitServerRpc(victimNetObj.NetworkObjectId, hitPoint, damage, (int)skillId);
+            if (victimNetObj.TryGetComponent(out NetworkSkillSync victimSkillSync))
+            {
+                bool hasBreaker = enchantSystem != null && enchantSystem.TryConsumeGuardBreaker(out _);
+                victimSkillSync.RPC_ReceiveSkillHit(Object.Id, hitPoint, damage, (int)skillId, hasBreaker);
+            }
         }
 
         private void HandleLocalEnchantTriggered(IDamageable target, Vector3 hitPoint, SwordEnchantType enchantType)
@@ -142,28 +160,28 @@ namespace MonsterKnight.Network
             }
 
             NetworkObject victimNetObj = comp.GetComponentInParent<NetworkObject>();
-            if (victimNetObj == null || victimNetObj == NetworkObject)
+            if (victimNetObj == null || victimNetObj == Object)
             {
                 return;
             }
 
-            ReportEnchantProcServerRpc(victimNetObj.NetworkObjectId, hitPoint, (int)enchantType);
+            if (enchantType == SwordEnchantType.Lifesteal)
+            {
+                if (IsPvPDamageAllowedNow() && TryGetComponent(out HealthComponent attackerHp))
+                {
+                    attackerHp.Heal(4f);
+                }
+                return;
+            }
+
+            if (victimNetObj.TryGetComponent(out NetworkSkillSync victimSkillSync))
+            {
+                victimSkillSync.RPC_ReceiveEnchantProc(Object.Id, hitPoint, (int)enchantType);
+            }
         }
 
-        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void SetEnchantServerRpc(int enchantValue)
-        {
-            SyncedEnchantType.Value = Mathf.Clamp(enchantValue, 0, 6);
-        }
-
-        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void BroadcastPoseServerRpc(int poseValue, float duration)
-        {
-            ApplyPoseRpc(poseValue, duration);
-        }
-
-        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void ApplyPoseRpc(int poseValue, float duration)
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_ApplyPose(int poseValue, float duration)
         {
             if (IsOwner || proceduralAnimator == null)
             {
@@ -181,104 +199,63 @@ namespace MonsterKnight.Network
             }
         }
 
-        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void ReportSkillHitServerRpc(ulong victimNetId, Vector3 hitPoint, float requestedDamage, int skillId)
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_ReceiveSkillHit(NetworkId attackerId, Vector3 hitPoint, float requestedDamage, int skillId, bool hasGuardBreaker)
         {
-            if (!IsPvPDamageAllowedNow())
+            if (!Object.HasStateAuthority || Runner == null || !IsPvPDamageAllowedNow())
             {
                 return;
             }
 
-            if (NetworkManager == null || !NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(victimNetId, out NetworkObject victimNetObj))
+            if (!Runner.TryFindObject(attackerId, out NetworkObject attackerObj) || attackerObj == null || attackerObj == Object)
             {
                 return;
             }
 
-            if (Vector3.Distance(transform.position, victimNetObj.transform.position) > maxSkillHitRange)
+            if (Vector3.Distance(transform.position, attackerObj.transform.position) > maxSkillHitRange)
             {
                 return;
             }
 
-            // Clamp server-side damage defensively against tampering
             float clampedDamage = Mathf.Clamp(requestedDamage, 1f, 80f);
-
-            bool victimBlocking = false;
-            if (victimNetObj.TryGetComponent(out NetworkPvPCombat victimPvP))
-            {
-                victimBlocking = victimPvP.SyncedIsBlocking.Value;
-            }
-
+            bool victimBlocking = pvpCombat != null && pvpCombat.SyncedIsBlocking.Value;
             if (victimBlocking)
             {
-                float blockMult = 0.25f;
-                if (enchantSystem != null && enchantSystem.TryConsumeGuardBreaker(out float breakerMult))
-                {
-                    blockMult = breakerMult;
-                }
+                float blockMult = hasGuardBreaker ? 0.60f : 0.25f;
                 clampedDamage *= blockMult;
             }
 
-            if (victimNetObj.TryGetComponent(out HealthComponent victimHealth))
+            if (TryGetComponent(out HealthComponent victimHealth))
             {
                 victimHealth.TakeDamage(clampedDamage, hitPoint);
             }
         }
 
-        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void ReportEnchantProcServerRpc(ulong victimNetId, Vector3 hitPoint, int enchantValue)
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_ReceiveEnchantProc(NetworkId attackerId, Vector3 hitPoint, int enchantValue)
         {
-            if (!IsPvPDamageAllowedNow())
+            if (!Object.HasStateAuthority || Runner == null || !IsPvPDamageAllowedNow())
             {
                 return;
             }
 
             SwordEnchantType enchant = (SwordEnchantType)enchantValue;
-            if (enchant == SwordEnchantType.None)
+            if (enchant == SwordEnchantType.None || enchantSystem == null)
             {
                 return;
             }
 
-            if (NetworkManager == null || !NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(victimNetId, out NetworkObject victimNetObj))
+            if (!Runner.TryFindObject(attackerId, out NetworkObject attackerObj) || attackerObj == null || attackerObj == Object)
             {
                 return;
             }
 
-            if (Vector3.Distance(transform.position, victimNetObj.transform.position) > maxSkillHitRange)
+            if (Vector3.Distance(transform.position, attackerObj.transform.position) > maxSkillHitRange)
             {
                 return;
             }
 
-            if (enchant == SwordEnchantType.Lifesteal)
-            {
-                if (TryGetComponent(out HealthComponent attackerHp))
-                {
-                    attackerHp.Heal(4f);
-                }
-                return;
-            }
-
-            if (victimNetObj.TryGetComponent(out NetworkSkillSync victimSync))
-            {
-                victimSync.ApplyIncomingEnchantRpc(enchantValue, hitPoint);
-            }
-        }
-
-        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void ApplyIncomingEnchantRpc(int enchantValue, Vector3 hitPoint)
-        {
-            // Run authoritative DOT/Lightning health loss on Server; Slow runs on victim Owner!
-            SwordEnchantType enchant = (SwordEnchantType)enchantValue;
-            if (enchantSystem == null)
-            {
-                return;
-            }
-
-            bool shouldRun = (enchant == SwordEnchantType.Slow && IsOwner) ||
-                             (enchant != SwordEnchantType.Slow && IsServer);
-            if (shouldRun)
-            {
-                enchantSystem.ApplyIncomingEnchant(enchant, hitPoint);
-            }
+            enchantSystem.ApplyIncomingEnchant(enchant, hitPoint);
         }
 
         private bool IsPvPDamageAllowedNow()
@@ -290,10 +267,9 @@ namespace MonsterKnight.Network
 
             if (matchManager == null)
             {
-                return true; // Isolated Arena_Combat testing fallback
+                return true;
             }
 
-            // Strictly block ALL PvP damage inside Safe Shop Hub, Waiting Room, Countdown, Lobby & MatchOver!
             return matchManager.CurrentPhase.Value == MatchPhase.PvP;
         }
 

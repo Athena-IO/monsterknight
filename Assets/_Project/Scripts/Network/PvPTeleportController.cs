@@ -1,17 +1,15 @@
 using System.Collections.Generic;
+using Fusion;
 using MonsterKnight.Combat;
 using MonsterKnight.Match;
 using MonsterKnight.Player;
-using Unity.Netcode;
 using UnityEngine;
 
 namespace MonsterKnight.Network
 {
     /// <summary>
-    /// Server-triggered teleport controller for moving both knights into Center_PvP_Arena
-    /// when DuelCountdown begins, and back to Arena_A / Arena_B for Rematch.
-    /// Respects Owner-authoritative NetworkTransform by executing physical Teleport on each owning client
-    /// while resetting HealthComponent and SecondWindRespawn on both server and owner.
+    /// Master-triggered teleport controller for moving both knights into Center_PvP_Arena
+    /// when DuelCountdown begins, and back to Arena_A / Arena_B for Rematch (Fusion 2 Shared Mode).
     /// </summary>
     public class PvPTeleportController : NetworkBehaviour
     {
@@ -36,12 +34,15 @@ namespace MonsterKnight.Network
         [SerializeField] private Vector3 waveFallbackPosP1 = new Vector3(-40f, 1f, 0f);
         [SerializeField] private Vector3 waveFallbackPosP2 = new Vector3(40f, 1f, 0f);
 
+        public bool IsSpawned => Object != null && Object.IsValid;
+        public bool IsServer => IsSpawned && Object.HasStateAuthority;
+
         private void Awake()
         {
             ResolveMatchManager();
         }
 
-        public override void OnNetworkSpawn()
+        public override void Spawned()
         {
             ResolveMatchManager();
             ResolveSceneSpawnsIfMissing();
@@ -52,7 +53,7 @@ namespace MonsterKnight.Network
             }
         }
 
-        public override void OnNetworkDespawn()
+        public override void Despawned(NetworkRunner runner, bool hasState)
         {
             if (matchManager != null)
             {
@@ -60,13 +61,9 @@ namespace MonsterKnight.Network
             }
         }
 
-        /// <summary>
-        /// Server-only: teleports all connected players to Center_PvP_Arena at 100% Max HP
-        /// with Second Wind disabled.
-        /// </summary>
         public void TeleportToPvPArena()
         {
-            if (!IsServer || !IsSpawned || NetworkManager == null)
+            if (!IsServer || !IsSpawned)
             {
                 return;
             }
@@ -74,13 +71,9 @@ namespace MonsterKnight.Network
             TeleportAllPlayers(toPvP: true);
         }
 
-        /// <summary>
-        /// Server-only: teleports all connected players back to their wave arenas (Arena_A / Arena_B)
-        /// at 100% Max HP with Second Wind re-enabled (used by Rematch).
-        /// </summary>
         public void TeleportBackToWaveArenas()
         {
-            if (!IsServer || !IsSpawned || NetworkManager == null)
+            if (!IsServer || !IsSpawned)
             {
                 return;
             }
@@ -105,76 +98,62 @@ namespace MonsterKnight.Network
         {
             ResolveSceneSpawnsIfMissing();
 
-            IReadOnlyList<NetworkClient> clients = NetworkManager.ConnectedClientsList;
-            for (int i = 0; i < clients.Count; i++)
+            IReadOnlyList<NetworkKnightOwner> knights = NetworkKnightOwner.ActiveKnights;
+            for (int i = 0; i < knights.Count; i++)
             {
-                ulong clientId = clients[i].ClientId;
-                bool isHostPlayer = clientId == NetworkManager.ServerClientId;
-                GetTargetPose(isHostPlayer, toPvP, out Vector3 targetPos, out Quaternion targetRot);
+                NetworkKnightOwner knight = knights[i];
+                if (knight == null || !knight.IsSpawned)
+                {
+                    continue;
+                }
 
-                TeleportPlayerRpc(clientId, targetPos, targetRot, toPvP, isHostPlayer);
+                bool isPlayer1 = (bool)knight.IsFirstPlayer;
+                GetTargetPose(isPlayer1, toPvP, out Vector3 targetPos, out Quaternion targetRot);
+                RPC_TeleportPlayer(knight.OwnerClientId, targetPos, targetRot, toPvP, isPlayer1);
             }
         }
 
-        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void TeleportPlayerRpc(
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_TeleportPlayer(
             ulong targetClientId,
             Vector3 targetPos,
             Quaternion targetRot,
             bool toPvP,
-            bool isHostPlayer)
+            bool isPlayer1)
         {
-            if (NetworkManager == null)
+            NetworkKnightOwner localPlayer = NetworkKnightOwner.LocalKnight;
+            if (localPlayer == null || localPlayer.OwnerClientId != targetClientId)
             {
                 return;
             }
 
-            bool isLocalTarget = NetworkManager.LocalClientId == targetClientId;
-            if (isLocalTarget)
-            {
-                NetworkObject localPlayer = NetworkManager.LocalClient?.PlayerObject;
-                if (localPlayer != null)
-                {
-                    ApplyTeleportAndReset(localPlayer, targetPos, targetRot, toPvP, isHostPlayer, applyTransform: true);
-                }
-
-                return;
-            }
-
-            // On host/server, also reset authoritative HP and SecondWind state for the remote client
-            // without overwriting its Owner-authoritative NetworkTransform position.
-            if (IsServer && NetworkManager.ConnectedClients.TryGetValue(targetClientId, out NetworkClient remoteClient))
-            {
-                if (remoteClient.PlayerObject != null)
-                {
-                    ApplyTeleportAndReset(remoteClient.PlayerObject, targetPos, targetRot, toPvP, isHostPlayer, applyTransform: false);
-                }
-            }
+            ApplyTeleportAndReset(localPlayer, targetPos, targetRot, toPvP, isPlayer1);
         }
 
         private void ApplyTeleportAndReset(
-            NetworkObject playerObject,
+            NetworkKnightOwner playerObject,
             Vector3 targetPos,
             Quaternion targetRot,
             bool toPvP,
-            bool isHostPlayer,
-            bool applyTransform)
+            bool isPlayer1)
         {
-            if (applyTransform)
+            if (playerObject.TryGetComponent(out FirstPersonMotor motor))
             {
-                if (playerObject.TryGetComponent(out FirstPersonMotor motor))
-                {
-                    motor.Teleport(targetPos, targetRot);
-                }
-                else
-                {
-                    playerObject.transform.SetPositionAndRotation(targetPos, targetRot);
-                }
+                motor.Teleport(targetPos, targetRot);
+            }
+            else
+            {
+                playerObject.transform.SetPositionAndRotation(targetPos, targetRot);
+            }
 
-                if (playerObject.TryGetComponent(out FirstPersonLook look))
-                {
-                    look.ResetPitch();
-                }
+            if (playerObject.TryGetComponent(out NetworkTransform netTransform))
+            {
+                netTransform.Teleport(targetPos, targetRot);
+            }
+
+            if (playerObject.TryGetComponent(out FirstPersonLook look))
+            {
+                look.ResetPitch();
             }
 
             if (playerObject.TryGetComponent(out HealthComponent health))
@@ -189,7 +168,7 @@ namespace MonsterKnight.Network
                 if (!toPvP)
                 {
                     ResolveSceneSpawnsIfMissing();
-                    Transform waveSpawn = isHostPlayer ? waveSpawnP1 : waveSpawnP2;
+                    Transform waveSpawn = isPlayer1 ? waveSpawnP1 : waveSpawnP2;
                     if (waveSpawn != null)
                     {
                         secondWind.SetSpawnPoint(waveSpawn);
@@ -198,11 +177,11 @@ namespace MonsterKnight.Network
             }
         }
 
-        private void GetTargetPose(bool isHostPlayer, bool toPvP, out Vector3 position, out Quaternion rotation)
+        private void GetTargetPose(bool isPlayer1, bool toPvP, out Vector3 position, out Quaternion rotation)
         {
             if (toPvP)
             {
-                Transform spawn = isHostPlayer ? pvpSpawnP1 : pvpSpawnP2;
+                Transform spawn = isPlayer1 ? pvpSpawnP1 : pvpSpawnP2;
                 if (spawn != null)
                 {
                     position = spawn.position;
@@ -210,12 +189,12 @@ namespace MonsterKnight.Network
                     return;
                 }
 
-                position = isHostPlayer ? pvpFallbackPosP1 : pvpFallbackPosP2;
-                rotation = Quaternion.Euler(isHostPlayer ? pvpFallbackEulerP1 : pvpFallbackEulerP2);
+                position = isPlayer1 ? pvpFallbackPosP1 : pvpFallbackPosP2;
+                rotation = Quaternion.Euler(isPlayer1 ? pvpFallbackEulerP1 : pvpFallbackEulerP2);
                 return;
             }
 
-            Transform waveSpawn = isHostPlayer ? waveSpawnP1 : waveSpawnP2;
+            Transform waveSpawn = isPlayer1 ? waveSpawnP1 : waveSpawnP2;
             if (waveSpawn != null)
             {
                 position = waveSpawn.position;
@@ -223,7 +202,7 @@ namespace MonsterKnight.Network
                 return;
             }
 
-            position = isHostPlayer ? waveFallbackPosP1 : waveFallbackPosP2;
+            position = isPlayer1 ? waveFallbackPosP1 : waveFallbackPosP2;
             rotation = Quaternion.identity;
         }
 
@@ -231,45 +210,21 @@ namespace MonsterKnight.Network
         {
             if (matchManager == null)
             {
-                matchManager = GetComponent<NetworkMatchManager>();
-            }
-
-            if (matchManager == null)
-            {
-                matchManager = NetworkMatchManager.Instance;
+                matchManager = GetComponent<NetworkMatchManager>() ?? NetworkMatchManager.Instance;
             }
         }
 
         private void ResolveSceneSpawnsIfMissing()
         {
-            if (pvpSpawnP1 == null)
-            {
-                pvpSpawnP1 = FindTransformByPath(pvpSpawnP1Path);
-            }
-
-            if (pvpSpawnP2 == null)
-            {
-                pvpSpawnP2 = FindTransformByPath(pvpSpawnP2Path);
-            }
-
-            if (waveSpawnP1 == null)
-            {
-                waveSpawnP1 = FindTransformByPath(waveSpawnP1Path);
-            }
-
-            if (waveSpawnP2 == null)
-            {
-                waveSpawnP2 = FindTransformByPath(waveSpawnP2Path);
-            }
+            if (pvpSpawnP1 == null) pvpSpawnP1 = FindTransformByPath(pvpSpawnP1Path);
+            if (pvpSpawnP2 == null) pvpSpawnP2 = FindTransformByPath(pvpSpawnP2Path);
+            if (waveSpawnP1 == null) waveSpawnP1 = FindTransformByPath(waveSpawnP1Path);
+            if (waveSpawnP2 == null) waveSpawnP2 = FindTransformByPath(waveSpawnP2Path);
         }
 
         private static Transform FindTransformByPath(string path)
         {
-            if (string.IsNullOrEmpty(path))
-            {
-                return null;
-            }
-
+            if (string.IsNullOrEmpty(path)) return null;
             GameObject found = GameObject.Find(path);
             return found != null ? found.transform : null;
         }
@@ -279,7 +234,7 @@ namespace MonsterKnight.Network
         {
             if (!IsServer || !IsSpawned)
             {
-                Debug.LogWarning("[PvPTeleportController] Teleport To PvP only works on a spawned Server/Host.");
+                Debug.LogWarning("[PvPTeleportController] Teleport To PvP only works on a spawned Master/Host.");
                 return;
             }
 
@@ -291,7 +246,7 @@ namespace MonsterKnight.Network
         {
             if (!IsServer || !IsSpawned)
             {
-                Debug.LogWarning("[PvPTeleportController] Teleport Back To Wave Arenas only works on a spawned Server/Host.");
+                Debug.LogWarning("[PvPTeleportController] Teleport Back To Wave Arenas only works on a spawned Master/Host.");
                 return;
             }
 

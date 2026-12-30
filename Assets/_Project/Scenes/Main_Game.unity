@@ -925,7 +925,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 254087825}
-  - component: {fileID: 254087824}
   - component: {fileID: 254087826}
   - component: {fileID: 254087827}
   - component: {fileID: 254087828}
@@ -933,6 +932,7 @@ GameObject:
   - component: {fileID: 254087830}
   - component: {fileID: 254087832}
   - component: {fileID: 254087831}
+  - component: {fileID: 254087833}
   m_Layer: 0
   m_Name: MatchManager
   m_TagString: Untagged
@@ -940,33 +940,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &254087824
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 254087823}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 4049163188
-  InScenePlacedSourceGlobalObjectIdHash: 0
-  m_InScenePlacedDisabledByDefault: 0
-  DeferredDespawnTick: 0
-  Ownership: 1
-  AlwaysReplicateAsRoot: 0
-  SynchronizeTransform: 1
-  m_InScenePlaced: 1
-  ActiveSceneSynchronization: 0
-  SceneMigrationSynchronization: 0
-  SpawnWithObservers: 1
-  DontDestroyWithOwner: 0
-  AutoObjectParentSync: 1
-  SyncOwnerTransformWhenParented: 1
-  AllowOwnerToParent: 0
 --- !u!4 &254087825
 Transform:
   m_ObjectHideFlags: 0
@@ -994,7 +967,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a04bd3bfb767a554c851851e2584e0d4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Network.NetworkMatchManager
-  ShowTopMostFoldoutHeaderGroup: 1
   requiredPlayers: 2
   currentPhaseView: 0
   winnerClientIdView: 18446744073709551615
@@ -1012,7 +984,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 62d444e539c59484d838bb2dfd7dbe79, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Network.PvPTeleportController
-  ShowTopMostFoldoutHeaderGroup: 1
   matchManager: {fileID: 0}
   pvpSpawnP1: {fileID: 0}
   pvpSpawnP2: {fileID: 0}
@@ -1040,7 +1011,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 84132db21d9d2b2409565b3e5fe37543, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Match.PvPDuelCountdown
-  ShowTopMostFoldoutHeaderGroup: 1
   matchManager: {fileID: 0}
   countdownSeconds: 3
   isCountingDownView: 0
@@ -1057,7 +1027,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f5143e147b8862f4ea9445c5f76323e7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Network.NetworkDuelEndHandler
-  ShowTopMostFoldoutHeaderGroup: 1
   matchManager: {fileID: 0}
   trackedPlayersView: 0
   duelEndedFiredView: 0
@@ -1075,7 +1044,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 199e08c782738ef42a153a03a7eff1b2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Network.NetworkRematchController
-  ShowTopMostFoldoutHeaderGroup: 1
   matchManager: {fileID: 0}
   teleportController: {fileID: 0}
   duelCountdown: {fileID: 0}
@@ -1095,7 +1063,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b7512f9216601f24ebd3e667a9c19eff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Match.PreDuelSafeHubController
-  ShowTopMostFoldoutHeaderGroup: 1
   shopDurationSeconds: 60
   matchManager: {fileID: 0}
   shopSpawnP1: {fileID: 2029929218}
@@ -1114,7 +1081,32 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3de6a96f175b2734bad63d9822f71428, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Match.BestOfThreeMatchTracker
-  ShowTopMostFoldoutHeaderGroup: 1
+--- !u!114 &254087833
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 254087823}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 1317567950
+  SendPriority: 1
+  EnableInterpolation: 1
+  Flags: 131074
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 254087826}
+  - {fileID: 254087827}
+  - {fileID: 254087828}
+  - {fileID: 254087829}
+  - {fileID: 254087830}
+  - {fileID: 254087832}
+  - {fileID: 254087831}
+  ForceRemoteRenderTimeframe: 0
 --- !u!1 &330617232
 GameObject:
   m_ObjectHideFlags: 0
@@ -2395,10 +2387,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 793006184}
-  - component: {fileID: 793006183}
-  - component: {fileID: 793006182}
   - component: {fileID: 793006186}
-  - component: {fileID: 793006185}
   m_Layer: 0
   m_Name: NetworkBootstrap
   m_TagString: Untagged
@@ -2406,79 +2395,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &793006182
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 793006181}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6960e84d07fb87f47956e7a81d71c4e6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.Transports.UTP.UnityTransport
-  m_ProtocolType: 0
-  m_UseWebSockets: 0
-  m_UseEncryption: 0
-  m_MaxPacketQueueSize: 128
-  m_MaxPayloadSize: 6144
-  m_HeartbeatTimeoutMS: 500
-  m_ConnectTimeoutMS: 1000
-  m_MaxConnectAttempts: 60
-  m_DisconnectTimeoutMS: 30000
-  ConnectionData:
-    Address: 127.0.0.1
-    Port: 7777
-    WebSocketPath: /
-    ServerListenAddress: 127.0.0.1
-    ClientBindPort: 0
-  DebugSimulator:
-    PacketDelayMS: 0
-    PacketJitterMS: 0
-    PacketDropRate: 0
---- !u!114 &793006183
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 793006181}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 593a2fe42fa9d37498c96f9a383b6521, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkManager
-  NetworkManagerExpanded: 0
-  NetworkConfig:
-    ProtocolVersion: 0
-    NetworkTransport: {fileID: 793006182}
-    PlayerPrefab: {fileID: 8749915244036995861, guid: baa574212a06b0d4aac3e54978aac0d9, type: 3}
-    Prefabs:
-      NetworkPrefabsLists:
-      - {fileID: 11400000, guid: 881246fcbe5465c4891434d76d61085c, type: 2}
-    TickRate: 30
-    ClientConnectionBufferTimeout: 10
-    ConnectionApproval: 0
-    ConnectionData: 
-    EnableTimeResync: 0
-    TimeResyncInterval: 30
-    EnsureNetworkVariableLengthSafety: 0
-    EnableSceneManagement: 1
-    ForceSamePrefabs: 1
-    RecycleNetworkIds: 1
-    NetworkIdRecycleDelay: 120
-    RpcHashSize: 0
-    LoadSceneTimeOut: 120
-    SpawnTimeout: 10
-    EnableNetworkLogs: 1
-    NetworkTopology: 0
-    UseCMBService: 0
-    AutoSpawnPlayerPrefabClientSide: 1
-    NetworkProfilingMetrics: 1
-    OldPrefabList: []
-  RunInBackground: 1
-  LogLevel: 1
 --- !u!4 &793006184
 Transform:
   m_ObjectHideFlags: 0
@@ -2494,18 +2410,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &793006185
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 793006181}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 75389641e6dceea418f17f4fef14f28a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Network.NetworkTestUI
 --- !u!114 &793006186
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2519,6 +2423,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Network.RelayHostJoin
   maxPlayers: 2
+  playerPrefab: {fileID: 7558771157077985211, guid: baa574212a06b0d4aac3e54978aac0d9, type: 3}
+  player1SpawnPath: Arena_A/SpawnPoint_P1
+  player2SpawnPath: Arena_B/SpawnPoint_P2
+  player1FallbackPosition: {x: -40, y: 1, z: 0}
+  player2FallbackPosition: {x: 40, y: 1, z: 0}
 --- !u!1001 &816650423
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3417,14 +3326,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d62be951922fb3e43b1591ee6fb4b7e2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Match.MainGameMatchFlowBridge
-  relayHostJoin: {fileID: 0}
-  matchManager: {fileID: 0}
-  duelCountdown: {fileID: 0}
-  teleportController: {fileID: 0}
-  duelEndHandler: {fileID: 0}
-  rematchController: {fileID: 0}
-  safeHubController: {fileID: 0}
-  bestOfThree: {fileID: 0}
+  relayHostJoin: {fileID: 793006186}
+  matchManager: {fileID: 254087826}
+  duelCountdown: {fileID: 254087828}
+  teleportController: {fileID: 254087827}
+  duelEndHandler: {fileID: 254087829}
+  rematchController: {fileID: 254087830}
+  safeHubController: {fileID: 254087831}
+  bestOfThree: {fileID: 254087832}
   mainMenuUI: {fileID: 0}
   lobbyRoomUI: {fileID: 0}
   waveHudUI: {fileID: 0}
@@ -5041,7 +4950,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 501893, guid: f101000011114aaa8888000000000103, type: 3}
       propertyPath: m_FontData.m_HorizontalOverflow
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 630000, guid: f101000011114aaa8888000000000103, type: 3}
       propertyPath: m_Name

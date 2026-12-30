@@ -1,17 +1,15 @@
 using System;
 using System.Collections.Generic;
+using Fusion;
 using MonsterKnight.Combat;
 using MonsterKnight.Match;
 using MonsterKnight.Player;
-using Unity.Netcode;
 using UnityEngine;
 
 namespace MonsterKnight.Network
 {
     /// <summary>
-    /// Coordinates clean online Rematch resets on MatchManager.
-    /// Tracks rematch votes, resets stats/cards/health/progress/UI focus on both players,
-    /// teleports both knights back to Arena_A / Arena_B, and transitions MatchPhase back to Waves.
+    /// Coordinates clean online Rematch resets on MatchManager under Photon Fusion 2 (Shared Mode).
     /// </summary>
     public class NetworkRematchController : NetworkBehaviour
     {
@@ -22,64 +20,58 @@ namespace MonsterKnight.Network
         [SerializeField] private NetworkDuelEndHandler duelEndHandler;
 
         [Header("Settings")]
-        [Tooltip("If true, all connected players must request Rematch before resetting.")]
         [SerializeField] private bool requireAllPlayersVote = true;
 
         [Header("Debug (Read-Only Snapshot)")]
         [SerializeField] private int rematchVotesView;
         [SerializeField] private int rematchCountView;
 
-        public readonly NetworkVariable<int> RematchVotesCount = new NetworkVariable<int>(
-            0,
-            NetworkVariableReadPermission.Everyone,
-            NetworkVariableWritePermission.Server
-        );
+        [Networked, OnChangedRender(nameof(HandleVotesRender))]
+        private int NetRematchVotesCount { get; set; }
 
-        /// <summary>
-        /// Fired on all clients when rematch vote count changes: (currentVotes, connectedPlayerCount).
-        /// </summary>
+        public FusionNetValue<int> RematchVotesCount { get; private set; }
+
+        public bool IsSpawned => Object != null && Object.IsValid;
+        public bool IsServer => IsSpawned && Object.HasStateAuthority;
+
         public event Action<int, int> OnRematchVotesChanged;
-
-        /// <summary>
-        /// Fired on Host and all clients when a rematch resets the match (hook for WaveSpawner/Wallet/DraftFlow in SYNC-P3).
-        /// </summary>
         public event Action OnMatchReset;
 
-        private readonly HashSet<ulong> _rematchVotes = new();
+        private readonly HashSet<ulong> _rematchVotes = new HashSet<ulong>();
 
         private void Awake()
         {
             ResolveReferences();
+            EnsureWrapper();
         }
 
-        public override void OnNetworkSpawn()
+        public override void Spawned()
         {
             ResolveReferences();
-            RematchVotesCount.OnValueChanged += HandleVotesChanged;
+            EnsureWrapper();
 
-            if (IsServer && NetworkManager != null)
+            if (Object.HasStateAuthority)
             {
-                NetworkManager.OnClientDisconnectCallback += HandleClientDisconnected;
+                NetRematchVotesCount = 0;
             }
 
+            RematchVotesCount.SyncBaseline();
             rematchVotesView = RematchVotesCount.Value;
         }
 
-        public override void OnNetworkDespawn()
+        public override void Despawned(NetworkRunner runner, bool hasState)
         {
-            RematchVotesCount.OnValueChanged -= HandleVotesChanged;
-
-            if (NetworkManager != null)
-            {
-                NetworkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
-            }
-
             _rematchVotes.Clear();
         }
 
-        /// <summary>
-        /// Client/Host UI entry point: requests a rematch vote for the local player.
-        /// </summary>
+        private void EnsureWrapper()
+        {
+            if (RematchVotesCount == null)
+            {
+                RematchVotesCount = new FusionNetValue<int>(() => IsSpawned ? NetRematchVotesCount : 0, 0);
+            }
+        }
+
         public void RequestRematch()
         {
             if (!IsSpawned)
@@ -87,12 +79,12 @@ namespace MonsterKnight.Network
                 return;
             }
 
-            RequestRematchServerRpc();
+            ulong senderId = NetworkKnightOwner.LocalKnight != null
+                ? NetworkKnightOwner.LocalKnight.OwnerClientId
+                : (Runner != null && Runner.LocalPlayer.IsValid ? (ulong)Runner.LocalPlayer.PlayerId : 0UL);
+            RPC_RequestRematch(senderId);
         }
 
-        /// <summary>
-        /// Server-only: forces an immediate clean rematch reset regardless of vote count.
-        /// </summary>
         public void ForceRematch()
         {
             if (!IsServer || !IsSpawned)
@@ -103,10 +95,10 @@ namespace MonsterKnight.Network
             ExecuteRematchServer();
         }
 
-        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        private void RequestRematchServerRpc(RpcParams rpcParams = default)
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_RequestRematch(ulong senderId)
         {
-            if (!IsServer || NetworkManager == null)
+            if (!IsServer)
             {
                 return;
             }
@@ -117,14 +109,13 @@ namespace MonsterKnight.Network
                 return;
             }
 
-            ulong senderId = rpcParams.Receive.SenderClientId;
             _rematchVotes.Add(senderId);
-            RematchVotesCount.Value = _rematchVotes.Count;
+            NetRematchVotesCount = _rematchVotes.Count;
             rematchVotesView = _rematchVotes.Count;
+            HandleVotesRender();
 
-            int requiredVotes = requireAllPlayersVote
-                ? Mathf.Max(1, NetworkManager.ConnectedClientsList.Count)
-                : 1;
+            int activeCount = Mathf.Max(1, NetworkKnightOwner.ActiveKnights.Count);
+            int requiredVotes = requireAllPlayersVote ? activeCount : 1;
 
             if (_rematchVotes.Count >= requiredVotes)
             {
@@ -137,8 +128,9 @@ namespace MonsterKnight.Network
             ResolveReferences();
 
             _rematchVotes.Clear();
-            RematchVotesCount.Value = 0;
+            NetRematchVotesCount = 0;
             rematchVotesView = 0;
+            HandleVotesRender();
 
             if (duelCountdown != null)
             {
@@ -150,7 +142,13 @@ namespace MonsterKnight.Network
                 duelEndHandler.ResetOutcomeState();
             }
 
-            ResetPlayersForRematchRpc();
+            BestOfThreeMatchTracker bo3 = GetComponent<BestOfThreeMatchTracker>();
+            if (bo3 != null && bo3.IsServer)
+            {
+                bo3.ResetMatchScoresServer();
+            }
+
+            RPC_ResetPlayersForRematch();
 
             if (teleportController != null)
             {
@@ -163,30 +161,16 @@ namespace MonsterKnight.Network
             }
         }
 
-        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void ResetPlayersForRematchRpc()
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_ResetPlayersForRematch()
         {
-            if (NetworkManager == null)
+            IReadOnlyList<NetworkKnightOwner> knights = NetworkKnightOwner.ActiveKnights;
+            for (int i = 0; i < knights.Count; i++)
             {
-                return;
-            }
-
-            NetworkObject localPlayer = NetworkManager.LocalClient?.PlayerObject;
-            if (localPlayer != null)
-            {
-                ResetPlayerObject(localPlayer, isLocalOwner: true);
-            }
-
-            if (IsServer)
-            {
-                IReadOnlyList<NetworkClient> clients = NetworkManager.ConnectedClientsList;
-                for (int i = 0; i < clients.Count; i++)
+                NetworkKnightOwner knight = knights[i];
+                if (knight != null && knight.IsSpawned)
                 {
-                    NetworkObject playerObj = clients[i].PlayerObject;
-                    if (playerObj != null && playerObj != localPlayer)
-                    {
-                        ResetPlayerObject(playerObj, isLocalOwner: false);
-                    }
+                    ResetPlayerObject(knight.gameObject, knight.IsOwner);
                 }
             }
 
@@ -194,7 +178,7 @@ namespace MonsterKnight.Network
             OnMatchReset?.Invoke();
         }
 
-        private static void ResetPlayerObject(NetworkObject playerObject, bool isLocalOwner)
+        private static void ResetPlayerObject(GameObject playerObject, bool isLocalOwner)
         {
             if (playerObject.TryGetComponent(out RuntimePlayerStats runtimeStats))
             {
@@ -219,6 +203,11 @@ namespace MonsterKnight.Network
                     progress.ResetForRematch();
                 }
 
+                if (playerObject.TryGetComponent(out NetworkSkillSync skillSync))
+                {
+                    skillSync.ResetForRematch();
+                }
+
                 if (playerObject.TryGetComponent(out PlayerUiFocusBridge focusBridge))
                 {
                     focusBridge.ExitUiMode(wavePhaseActive: true);
@@ -234,48 +223,20 @@ namespace MonsterKnight.Network
             }
         }
 
-        private void HandleClientDisconnected(ulong clientId)
+        private void HandleVotesRender()
         {
-            if (!IsServer)
-            {
-                return;
-            }
-
-            if (_rematchVotes.Remove(clientId))
-            {
-                RematchVotesCount.Value = _rematchVotes.Count;
-                rematchVotesView = _rematchVotes.Count;
-            }
-        }
-
-        private void HandleVotesChanged(int previous, int next)
-        {
-            rematchVotesView = next;
-            int totalPlayers = NetworkManager != null ? Mathf.Max(1, NetworkManager.ConnectedClientsList.Count) : 2;
-            OnRematchVotesChanged?.Invoke(next, totalPlayers);
+            RematchVotesCount?.NotifyIfChanged();
+            rematchVotesView = NetRematchVotesCount;
+            int totalPlayers = Mathf.Max(1, NetworkKnightOwner.ActiveKnights.Count);
+            OnRematchVotesChanged?.Invoke(NetRematchVotesCount, totalPlayers);
         }
 
         private void ResolveReferences()
         {
-            if (matchManager == null)
-            {
-                matchManager = GetComponent<NetworkMatchManager>() ?? NetworkMatchManager.Instance;
-            }
-
-            if (teleportController == null)
-            {
-                teleportController = GetComponent<PvPTeleportController>();
-            }
-
-            if (duelCountdown == null)
-            {
-                duelCountdown = GetComponent<PvPDuelCountdown>();
-            }
-
-            if (duelEndHandler == null)
-            {
-                duelEndHandler = GetComponent<NetworkDuelEndHandler>();
-            }
+            if (matchManager == null) matchManager = GetComponent<NetworkMatchManager>() ?? NetworkMatchManager.Instance;
+            if (teleportController == null) teleportController = GetComponent<PvPTeleportController>();
+            if (duelCountdown == null) duelCountdown = GetComponent<PvPDuelCountdown>();
+            if (duelEndHandler == null) duelEndHandler = GetComponent<NetworkDuelEndHandler>();
         }
 
         [ContextMenu("Debug: Request Rematch")]

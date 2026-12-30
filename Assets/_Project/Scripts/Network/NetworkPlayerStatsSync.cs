@@ -1,16 +1,15 @@
 using System;
+using Fusion;
 using MonsterKnight.Combat;
 using MonsterKnight.Match;
 using MonsterKnight.Player;
-using Unity.Netcode;
 using UnityEngine;
 
 namespace MonsterKnight.Network
 {
     /// <summary>
-    /// Syncs each player's upgraded RuntimePlayerStats to the Server before PvP.
-    /// Server clamps values to safe bounds and stores authoritative NetworkVariables
-    /// so PvP combat (AM-P3-T07) never trusts raw client damage numbers.
+    /// Syncs each player's upgraded RuntimePlayerStats across Photon Fusion 2 (Shared Mode).
+    /// Clamps values to safe bounds on the owner's StateAuthority before publishing networked stats.
     /// </summary>
     public class NetworkPlayerStatsSync : NetworkBehaviour
     {
@@ -18,46 +17,42 @@ namespace MonsterKnight.Network
         [SerializeField] private RuntimePlayerStats runtimeStats;
         [SerializeField] private HealthComponent healthComponent;
 
-        [Header("Server Validation Clamp Bounds (x = Min, y = Max)")]
+        [Header("Validation Clamp Bounds (x = Min, y = Max)")]
         [SerializeField] private Vector2 maxHpBounds = new Vector2(50f, 500f);
         [SerializeField] private Vector2 damageBounds = new Vector2(5f, 150f);
         [SerializeField] private Vector2 attackSpeedBounds = new Vector2(0.5f, 6f);
         [SerializeField] private Vector2 moveSpeedBounds = new Vector2(2f, 16f);
 
-        [Header("Debug (Read-Only Server Snapshot)")]
+        [Header("Debug (Read-Only Snapshot)")]
         [SerializeField] private float authMaxHpView = 100f;
         [SerializeField] private float authDamageView = 20f;
         [SerializeField] private float authAttackSpeedView = 1.5f;
         [SerializeField] private float authMoveSpeedView = 6f;
 
-        public readonly NetworkVariable<float> AuthoritativeMaxHp = new NetworkVariable<float>(
-            100f,
-            NetworkVariableReadPermission.Everyone,
-            NetworkVariableWritePermission.Server
-        );
+        [Networked, OnChangedRender(nameof(HandleStatRender))]
+        private float NetMaxHp { get; set; } = 100f;
 
-        public readonly NetworkVariable<float> AuthoritativeDamage = new NetworkVariable<float>(
-            20f,
-            NetworkVariableReadPermission.Everyone,
-            NetworkVariableWritePermission.Server
-        );
+        [Networked, OnChangedRender(nameof(HandleStatRender))]
+        private float NetDamage { get; set; } = 20f;
 
-        public readonly NetworkVariable<float> AuthoritativeAttackSpeed = new NetworkVariable<float>(
-            1.5f,
-            NetworkVariableReadPermission.Everyone,
-            NetworkVariableWritePermission.Server
-        );
+        [Networked, OnChangedRender(nameof(HandleStatRender))]
+        private float NetAttackSpeed { get; set; } = 1.5f;
 
-        public readonly NetworkVariable<float> AuthoritativeMoveSpeed = new NetworkVariable<float>(
-            6f,
-            NetworkVariableReadPermission.Everyone,
-            NetworkVariableWritePermission.Server
-        );
+        [Networked, OnChangedRender(nameof(HandleStatRender))]
+        private float NetMoveSpeed { get; set; } = 6f;
 
-        public float MaxHp => AuthoritativeMaxHp.Value;
-        public float Damage => AuthoritativeDamage.Value;
-        public float AttackSpeed => AuthoritativeAttackSpeed.Value;
-        public float MoveSpeed => AuthoritativeMoveSpeed.Value;
+        public FusionNetValue<float> AuthoritativeMaxHp { get; private set; }
+        public FusionNetValue<float> AuthoritativeDamage { get; private set; }
+        public FusionNetValue<float> AuthoritativeAttackSpeed { get; private set; }
+        public FusionNetValue<float> AuthoritativeMoveSpeed { get; private set; }
+
+        public bool IsSpawned => Object != null && Object.IsValid;
+        public bool IsOwner => IsSpawned && (Object.HasStateAuthority || Object.HasInputAuthority);
+
+        public float MaxHp => AuthoritativeMaxHp != null ? AuthoritativeMaxHp.Value : 100f;
+        public float Damage => AuthoritativeDamage != null ? AuthoritativeDamage.Value : 20f;
+        public float AttackSpeed => AuthoritativeAttackSpeed != null ? AuthoritativeAttackSpeed.Value : 1.5f;
+        public float MoveSpeed => AuthoritativeMoveSpeed != null ? AuthoritativeMoveSpeed.Value : 6f;
 
         public event Action OnAuthoritativeStatsChanged;
 
@@ -66,21 +61,19 @@ namespace MonsterKnight.Network
         private void Awake()
         {
             ResolveReferences();
+            EnsureWrappers();
         }
 
-        public override void OnNetworkSpawn()
+        public override void Spawned()
         {
             ResolveReferences();
-
-            AuthoritativeMaxHp.OnValueChanged += HandleSyncedStatChanged;
-            AuthoritativeDamage.OnValueChanged += HandleSyncedStatChanged;
-            AuthoritativeAttackSpeed.OnValueChanged += HandleSyncedStatChanged;
-            AuthoritativeMoveSpeed.OnValueChanged += HandleSyncedStatChanged;
+            EnsureWrappers();
 
             if (IsOwner)
             {
                 if (runtimeStats != null)
                 {
+                    runtimeStats.OnStatsChanged -= HandleLocalStatsChanged;
                     runtimeStats.OnStatsChanged += HandleLocalStatsChanged;
                 }
 
@@ -88,16 +81,15 @@ namespace MonsterKnight.Network
                 PushLocalStatsToServer();
             }
 
+            AuthoritativeMaxHp.SyncBaseline();
+            AuthoritativeDamage.SyncBaseline();
+            AuthoritativeAttackSpeed.SyncBaseline();
+            AuthoritativeMoveSpeed.SyncBaseline();
             SyncDebugViews();
         }
 
-        public override void OnNetworkDespawn()
+        public override void Despawned(NetworkRunner runner, bool hasState)
         {
-            AuthoritativeMaxHp.OnValueChanged -= HandleSyncedStatChanged;
-            AuthoritativeDamage.OnValueChanged -= HandleSyncedStatChanged;
-            AuthoritativeAttackSpeed.OnValueChanged -= HandleSyncedStatChanged;
-            AuthoritativeMoveSpeed.OnValueChanged -= HandleSyncedStatChanged;
-
             if (runtimeStats != null)
             {
                 runtimeStats.OnStatsChanged -= HandleLocalStatsChanged;
@@ -106,12 +98,17 @@ namespace MonsterKnight.Network
             UnsubscribeMatchManager();
         }
 
-        /// <summary>
-        /// Sends the local owner's current RuntimePlayerStats to the server for clamping and storage.
-        /// </summary>
+        private void EnsureWrappers()
+        {
+            if (AuthoritativeMaxHp == null) AuthoritativeMaxHp = new FusionNetValue<float>(() => IsSpawned ? NetMaxHp : 100f, 100f);
+            if (AuthoritativeDamage == null) AuthoritativeDamage = new FusionNetValue<float>(() => IsSpawned ? NetDamage : 20f, 20f);
+            if (AuthoritativeAttackSpeed == null) AuthoritativeAttackSpeed = new FusionNetValue<float>(() => IsSpawned ? NetAttackSpeed : 1.5f, 1.5f);
+            if (AuthoritativeMoveSpeed == null) AuthoritativeMoveSpeed = new FusionNetValue<float>(() => IsSpawned ? NetMoveSpeed : 6f, 6f);
+        }
+
         public void PushLocalStatsToServer()
         {
-            if (!IsOwner || !IsSpawned)
+            if (!IsOwner || !IsSpawned || !Object.HasStateAuthority)
             {
                 return;
             }
@@ -122,56 +119,29 @@ namespace MonsterKnight.Network
                 return;
             }
 
-            SubmitStatsServerRpc(
-                runtimeStats.MaxHp,
-                runtimeStats.AttackDamage,
-                runtimeStats.AttackSpeed,
-                runtimeStats.MoveSpeed
-            );
-        }
-
-        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
-        private void SubmitStatsServerRpc(float maxHp, float damage, float attackSpeed, float moveSpeed)
-        {
             NetworkMatchManager matchManager = NetworkMatchManager.Instance;
             MatchPhase phase = matchManager != null ? matchManager.CurrentPhase.Value : MatchPhase.Lobby;
 
-            // Prevent stat submissions from mutating values mid-duel or on MatchOver.
             if (phase == MatchPhase.PvP || phase == MatchPhase.MatchOver)
             {
                 return;
             }
 
-            float clampedMaxHp = Mathf.Clamp(maxHp, maxHpBounds.x, maxHpBounds.y);
-            float clampedDamage = Mathf.Clamp(damage, damageBounds.x, damageBounds.y);
-            float clampedAttackSpeed = Mathf.Clamp(attackSpeed, attackSpeedBounds.x, attackSpeedBounds.y);
-            float clampedMoveSpeed = Mathf.Clamp(moveSpeed, moveSpeedBounds.x, moveSpeedBounds.y);
+            float clampedMaxHp = Mathf.Clamp(runtimeStats.MaxHp, maxHpBounds.x, maxHpBounds.y);
+            float clampedDamage = Mathf.Clamp(runtimeStats.AttackDamage, damageBounds.x, damageBounds.y);
+            float clampedAttackSpeed = Mathf.Clamp(runtimeStats.AttackSpeed, attackSpeedBounds.x, attackSpeedBounds.y);
+            float clampedMoveSpeed = Mathf.Clamp(runtimeStats.MoveSpeed, moveSpeedBounds.x, moveSpeedBounds.y);
 
-            if (!Mathf.Approximately(AuthoritativeMaxHp.Value, clampedMaxHp))
-            {
-                AuthoritativeMaxHp.Value = clampedMaxHp;
-            }
+            NetMaxHp = clampedMaxHp;
+            NetDamage = clampedDamage;
+            NetAttackSpeed = clampedAttackSpeed;
+            NetMoveSpeed = clampedMoveSpeed;
 
-            if (!Mathf.Approximately(AuthoritativeDamage.Value, clampedDamage))
-            {
-                AuthoritativeDamage.Value = clampedDamage;
-            }
-
-            if (!Mathf.Approximately(AuthoritativeAttackSpeed.Value, clampedAttackSpeed))
-            {
-                AuthoritativeAttackSpeed.Value = clampedAttackSpeed;
-            }
-
-            if (!Mathf.Approximately(AuthoritativeMoveSpeed.Value, clampedMoveSpeed))
-            {
-                AuthoritativeMoveSpeed.Value = clampedMoveSpeed;
-            }
-
-            SyncServerHealthComponent(clampedMaxHp, phase);
-            SyncDebugViews();
+            SyncHealthComponent(clampedMaxHp, phase);
+            HandleStatRender();
         }
 
-        private void SyncServerHealthComponent(float clampedMaxHp, MatchPhase phase)
+        private void SyncHealthComponent(float clampedMaxHp, MatchPhase phase)
         {
             ResolveReferences();
             if (healthComponent == null)
@@ -196,10 +166,7 @@ namespace MonsterKnight.Network
             }
         }
 
-        private void HandleLocalStatsChanged()
-        {
-            PushLocalStatsToServer();
-        }
+        private void HandleLocalStatsChanged() => PushLocalStatsToServer();
 
         private void HandlePhaseChanged(MatchPhase phase)
         {
@@ -209,8 +176,12 @@ namespace MonsterKnight.Network
             }
         }
 
-        private void HandleSyncedStatChanged(float previous, float next)
+        private void HandleStatRender()
         {
+            AuthoritativeMaxHp?.NotifyIfChanged();
+            AuthoritativeDamage?.NotifyIfChanged();
+            AuthoritativeAttackSpeed?.NotifyIfChanged();
+            AuthoritativeMoveSpeed?.NotifyIfChanged();
             SyncDebugViews();
             OnAuthoritativeStatsChanged?.Invoke();
         }
@@ -239,26 +210,19 @@ namespace MonsterKnight.Network
 
         private void ResolveReferences()
         {
-            if (runtimeStats == null)
-            {
-                runtimeStats = GetComponent<RuntimePlayerStats>();
-            }
-
-            if (healthComponent == null)
-            {
-                healthComponent = GetComponent<HealthComponent>();
-            }
+            if (runtimeStats == null) runtimeStats = GetComponent<RuntimePlayerStats>();
+            if (healthComponent == null) healthComponent = GetComponent<HealthComponent>();
         }
 
         private void SyncDebugViews()
         {
-            authMaxHpView = AuthoritativeMaxHp.Value;
-            authDamageView = AuthoritativeDamage.Value;
-            authAttackSpeedView = AuthoritativeAttackSpeed.Value;
-            authMoveSpeedView = AuthoritativeMoveSpeed.Value;
+            authMaxHpView = MaxHp;
+            authDamageView = Damage;
+            authAttackSpeedView = AttackSpeed;
+            authMoveSpeedView = MoveSpeed;
         }
 
-        [ContextMenu("Debug: Push Local Stats To Server")]
+        [ContextMenu("Debug: Push Local Stats")]
         private void DebugPushLocalStats()
         {
             if (!IsOwner || !IsSpawned)

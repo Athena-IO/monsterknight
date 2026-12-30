@@ -1,15 +1,12 @@
 using System;
-using Unity.Netcode;
+using Fusion;
+using MonsterKnight.Network;
 using UnityEngine;
 
 namespace MonsterKnight.Match
 {
     /// <summary>
-    /// Tracks the locked Best-of-3 match loop (First to 2 Duel Wins, max 9 waves total):
-    /// Round 1: Waves 1-3 -> Safe Shop -> Duel #1
-    /// Round 2: Waves 4-6 -> Safe Shop -> Duel #2 (2-0 ends match)
-    /// Round 3: Waves 7-9 -> Safe Shop -> Duel #3 (2-1 ends match)
-    /// Upgrades, unlocked skills (1/2/3), and Sword Enchants persist across rounds until full Rematch.
+    /// Tracks the locked Best-of-3 match loop (First to 2 Duel Wins, max 9 waves total) under Photon Fusion 2.
     /// </summary>
     public class BestOfThreeMatchTracker : NetworkBehaviour
     {
@@ -17,28 +14,51 @@ namespace MonsterKnight.Match
         public const int WavesPerRound = 3;
         public const int MaxTotalWaves = 9;
 
-        public readonly NetworkVariable<int> Player1Score = new NetworkVariable<int>(
-            0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-        public readonly NetworkVariable<int> Player2Score = new NetworkVariable<int>(
-            0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-        public readonly NetworkVariable<int> CurrentRound = new NetworkVariable<int>(
-            1, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        [Networked, OnChangedRender(nameof(OnScoreNetChanged))]
+        private int NetP1Score { get; set; }
+
+        [Networked, OnChangedRender(nameof(OnScoreNetChanged))]
+        private int NetP2Score { get; set; }
+
+        [Networked, OnChangedRender(nameof(OnRoundNetChanged))]
+        private int NetCurrentRound { get; set; } = 1;
+
+        public FusionNetValue<int> Player1Score { get; private set; }
+        public FusionNetValue<int> Player2Score { get; private set; }
+        public FusionNetValue<int> CurrentRound { get; private set; }
+
+        public bool IsSpawned => Object != null && Object.IsValid;
+        public bool IsServer => IsSpawned && Object.HasStateAuthority;
 
         public event Action<int, int, int> OnScoreOrRoundChanged;
 
-        public override void OnNetworkSpawn()
+        private void Awake()
         {
-            Player1Score.OnValueChanged += NotifyChanged;
-            Player2Score.OnValueChanged += NotifyChanged;
-            CurrentRound.OnValueChanged += NotifyChanged;
+            EnsureWrappers();
+        }
+
+        public override void Spawned()
+        {
+            EnsureWrappers();
+
+            if (Object.HasStateAuthority)
+            {
+                NetP1Score = 0;
+                NetP2Score = 0;
+                NetCurrentRound = 1;
+            }
+
+            Player1Score.SyncBaseline();
+            Player2Score.SyncBaseline();
+            CurrentRound.SyncBaseline();
             OnScoreOrRoundChanged?.Invoke(Player1Score.Value, Player2Score.Value, CurrentRound.Value);
         }
 
-        public override void OnNetworkDespawn()
+        private void EnsureWrappers()
         {
-            Player1Score.OnValueChanged -= NotifyChanged;
-            Player2Score.OnValueChanged -= NotifyChanged;
-            CurrentRound.OnValueChanged -= NotifyChanged;
+            if (Player1Score == null) Player1Score = new FusionNetValue<int>(() => IsSpawned ? NetP1Score : 0, 0);
+            if (Player2Score == null) Player2Score = new FusionNetValue<int>(() => IsSpawned ? NetP2Score : 0, 0);
+            if (CurrentRound == null) CurrentRound = new FusionNetValue<int>(() => IsSpawned ? NetCurrentRound : 1, 1);
         }
 
         /// <summary>
@@ -52,34 +72,39 @@ namespace MonsterKnight.Match
         }
 
         /// <summary>
-        /// Records a duel outcome on the Server. Returns TRUE when a player reached 2 wins (Match Over!).
-        /// If FALSE, advances to the next round (Waves 4-6 or 7-9) while keeping player upgrades/skills.
+        /// Records a duel outcome on MasterClient. Returns TRUE when a player reached 2 wins (Match Over!).
         /// </summary>
         public bool RecordDuelResultServer(ulong winnerClientId, bool isDraw)
         {
-            if (!IsServer || NetworkManager == null)
+            if (!IsServer || !IsSpawned)
             {
                 return false;
             }
 
             if (!isDraw)
             {
-                if (winnerClientId == NetworkManager.ServerClientId)
+                bool winnerIsP1 = NetworkKnightOwner.TryGetByPlayerId(winnerClientId, out NetworkKnightOwner winnerKnight)
+                    ? (bool)winnerKnight.IsFirstPlayer
+                    : (Runner != null && Runner.LocalPlayer.IsValid && winnerClientId == (ulong)Runner.LocalPlayer.PlayerId);
+
+                if (winnerIsP1)
                 {
-                    Player1Score.Value++;
+                    NetP1Score++;
                 }
                 else
                 {
-                    Player2Score.Value++;
+                    NetP2Score++;
                 }
             }
 
-            bool matchOver = Player1Score.Value >= PointsToWinMatch || Player2Score.Value >= PointsToWinMatch;
-            if (!matchOver && CurrentRound.Value < 3)
+            bool matchOver = NetP1Score >= PointsToWinMatch || NetP2Score >= PointsToWinMatch;
+            if (!matchOver && NetCurrentRound < 3)
             {
-                CurrentRound.Value++;
+                NetCurrentRound++;
             }
 
+            OnScoreNetChanged();
+            OnRoundNetChanged();
             return matchOver;
         }
 
@@ -88,19 +113,29 @@ namespace MonsterKnight.Match
         /// </summary>
         public void ResetMatchScoresServer()
         {
-            if (!IsServer)
+            if (!IsServer || !IsSpawned)
             {
                 return;
             }
 
-            Player1Score.Value = 0;
-            Player2Score.Value = 0;
-            CurrentRound.Value = 1;
+            NetP1Score = 0;
+            NetP2Score = 0;
+            NetCurrentRound = 1;
+            OnScoreNetChanged();
+            OnRoundNetChanged();
         }
 
-        private void NotifyChanged(int _, int __)
+        private void OnScoreNetChanged()
         {
-            OnScoreOrRoundChanged?.Invoke(Player1Score.Value, Player2Score.Value, CurrentRound.Value);
+            Player1Score?.NotifyIfChanged();
+            Player2Score?.NotifyIfChanged();
+            OnScoreOrRoundChanged?.Invoke(NetP1Score, NetP2Score, NetCurrentRound);
+        }
+
+        private void OnRoundNetChanged()
+        {
+            CurrentRound?.NotifyIfChanged();
+            OnScoreOrRoundChanged?.Invoke(NetP1Score, NetP2Score, NetCurrentRound);
         }
     }
 }

@@ -1,17 +1,16 @@
 using System;
 using System.Collections.Generic;
+using Fusion;
 using MonsterKnight.Combat;
 using MonsterKnight.Match;
 using MonsterKnight.Player;
-using Unity.Netcode;
 using UnityEngine;
 
 namespace MonsterKnight.Network
 {
     /// <summary>
-    /// Server-authoritative PvP duel outcome detector placed on MatchManager.
-    /// Evaluates deaths at the end of the frame (LateUpdate) so simultaneous KOs cleanly resolve as a Draw,
-    /// sets MatchOver on NetworkMatchManager, and unlocks the cursor on both clients via PlayerUiFocusBridge.
+    /// Master-authoritative PvP duel outcome detector placed on MatchManager under Photon Fusion 2.
+    /// Monitors NetworkPlayerHealth across active knights and evaluates KOs in LateUpdate so simultaneous KOs resolve as Draw.
     /// </summary>
     public class NetworkDuelEndHandler : NetworkBehaviour
     {
@@ -24,12 +23,12 @@ namespace MonsterKnight.Network
         [SerializeField] private ulong lastWinnerClientIdView = NetworkMatchManager.NoWinnerClientId;
         [SerializeField] private bool lastIsDrawView;
 
-        /// <summary>
-        /// Fired on Host and all clients when a duel ends: (winnerClientId, isDraw).
-        /// </summary>
         public event Action<ulong, bool> OnDuelEnded;
 
-        private readonly Dictionary<ulong, HealthComponent> _trackedHealth = new();
+        public bool IsSpawned => Object != null && Object.IsValid;
+        public bool IsServer => IsSpawned && Object.HasStateAuthority;
+
+        private readonly Dictionary<ulong, NetworkPlayerHealth> _trackedHealth = new Dictionary<ulong, NetworkPlayerHealth>();
         private bool _evaluationPending;
 
         private void Awake()
@@ -37,7 +36,7 @@ namespace MonsterKnight.Network
             ResolveMatchManager();
         }
 
-        public override void OnNetworkSpawn()
+        public override void Spawned()
         {
             ResolveMatchManager();
 
@@ -46,26 +45,23 @@ namespace MonsterKnight.Network
                 matchManager.OnPhaseChanged += HandlePhaseChanged;
             }
 
-            if (IsServer && NetworkManager != null)
-            {
-                NetworkManager.OnClientConnectedCallback += HandleClientConnected;
-                NetworkManager.OnClientDisconnectCallback += HandleClientDisconnected;
-                BindConnectedPlayers();
-            }
+            NetworkKnightOwner.OnAnyKnightSpawned -= HandleKnightSpawned;
+            NetworkKnightOwner.OnAnyKnightSpawned += HandleKnightSpawned;
+            NetworkKnightOwner.OnAnyKnightDespawned -= HandleKnightDespawned;
+            NetworkKnightOwner.OnAnyKnightDespawned += HandleKnightDespawned;
+
+            BindConnectedPlayers();
         }
 
-        public override void OnNetworkDespawn()
+        public override void Despawned(NetworkRunner runner, bool hasState)
         {
             if (matchManager != null)
             {
                 matchManager.OnPhaseChanged -= HandlePhaseChanged;
             }
 
-            if (NetworkManager != null)
-            {
-                NetworkManager.OnClientConnectedCallback -= HandleClientConnected;
-                NetworkManager.OnClientDisconnectCallback -= HandleClientDisconnected;
-            }
+            NetworkKnightOwner.OnAnyKnightSpawned -= HandleKnightSpawned;
+            NetworkKnightOwner.OnAnyKnightDespawned -= HandleKnightDespawned;
 
             _evaluationPending = false;
             UnsubscribeAll();
@@ -87,9 +83,6 @@ namespace MonsterKnight.Network
             EvaluateDuelOutcome();
         }
 
-        /// <summary>
-        /// Clears local debug outcome flags cleanly (used by Rematch).
-        /// </summary>
         public void ResetOutcomeState()
         {
             _evaluationPending = false;
@@ -98,107 +91,11 @@ namespace MonsterKnight.Network
             lastIsDrawView = false;
         }
 
-        private void HandlePhaseChanged(MatchPhase phase)
-        {
-            if (phase == MatchPhase.PvP)
-            {
-                ResetOutcomeState();
-                if (IsServer)
-                {
-                    BindConnectedPlayers();
-                }
-            }
-            else if (phase == MatchPhase.Waves || phase == MatchPhase.Lobby)
-            {
-                ResetOutcomeState();
-            }
-        }
-
-        private void HandleClientConnected(ulong clientId)
-        {
-            BindPlayer(clientId);
-        }
-
-        private void HandleClientDisconnected(ulong clientId)
-        {
-            UnbindPlayer(clientId);
-            trackedPlayersView = _trackedHealth.Count;
-        }
-
-        private void BindConnectedPlayers()
-        {
-            if (NetworkManager == null)
-            {
-                return;
-            }
-
-            IReadOnlyList<NetworkClient> clients = NetworkManager.ConnectedClientsList;
-            for (int i = 0; i < clients.Count; i++)
-            {
-                BindPlayer(clients[i].ClientId);
-            }
-
-            trackedPlayersView = _trackedHealth.Count;
-        }
-
-        private void BindPlayer(ulong clientId)
-        {
-            if (NetworkManager == null || !NetworkManager.ConnectedClients.TryGetValue(clientId, out NetworkClient client))
-            {
-                return;
-            }
-
-            if (client.PlayerObject == null || !client.PlayerObject.TryGetComponent(out HealthComponent health))
-            {
-                return;
-            }
-
-            if (_trackedHealth.TryGetValue(clientId, out HealthComponent existing))
-            {
-                if (existing == health)
-                {
-                    return;
-                }
-
-                if (existing != null)
-                {
-                    existing.OnDied -= HandleAnyPlayerDied;
-                }
-            }
-
-            health.OnDied -= HandleAnyPlayerDied;
-            health.OnDied += HandleAnyPlayerDied;
-            _trackedHealth[clientId] = health;
-        }
-
-        private void UnbindPlayer(ulong clientId)
-        {
-            if (_trackedHealth.TryGetValue(clientId, out HealthComponent health))
-            {
-                if (health != null)
-                {
-                    health.OnDied -= HandleAnyPlayerDied;
-                }
-
-                _trackedHealth.Remove(clientId);
-            }
-        }
-
-        private void UnsubscribeAll()
-        {
-            foreach (KeyValuePair<ulong, HealthComponent> pair in _trackedHealth)
-            {
-                if (pair.Value != null)
-                {
-                    pair.Value.OnDied -= HandleAnyPlayerDied;
-                }
-            }
-
-            _trackedHealth.Clear();
-            trackedPlayersView = 0;
-        }
-
-        private void HandleAnyPlayerDied()
+        /// <summary>
+        /// Allows a knight owner to notify MasterClient immediately on local lethal damage in Shared Mode.
+        /// </summary>
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        public void RPC_NotifyPlayerKnockedOut()
         {
             if (!IsServer || !IsSpawned)
             {
@@ -211,27 +108,135 @@ namespace MonsterKnight.Network
                 return;
             }
 
-            // Defer evaluation until LateUpdate so simultaneous same-frame deaths resolve as a Draw.
+            _evaluationPending = true;
+        }
+
+        private void HandlePhaseChanged(MatchPhase phase)
+        {
+            if (phase == MatchPhase.PvP)
+            {
+                ResetOutcomeState();
+                BindConnectedPlayers();
+            }
+            else if (phase == MatchPhase.Waves || phase == MatchPhase.Lobby)
+            {
+                ResetOutcomeState();
+            }
+        }
+
+        private void HandleKnightSpawned(NetworkKnightOwner knight)
+        {
+            BindKnight(knight);
+            trackedPlayersView = _trackedHealth.Count;
+        }
+
+        private void HandleKnightDespawned(NetworkKnightOwner knight)
+        {
+            if (knight != null)
+            {
+                UnbindPlayer(knight.OwnerClientId);
+            }
+
+            trackedPlayersView = _trackedHealth.Count;
+        }
+
+        private void BindConnectedPlayers()
+        {
+            IReadOnlyList<NetworkKnightOwner> knights = NetworkKnightOwner.ActiveKnights;
+            for (int i = 0; i < knights.Count; i++)
+            {
+                BindKnight(knights[i]);
+            }
+
+            trackedPlayersView = _trackedHealth.Count;
+        }
+
+        private void BindKnight(NetworkKnightOwner knight)
+        {
+            if (knight == null || !knight.IsSpawned || !knight.TryGetComponent(out NetworkPlayerHealth netHealth))
+            {
+                return;
+            }
+
+            ulong playerId = knight.OwnerClientId;
+            if (_trackedHealth.TryGetValue(playerId, out NetworkPlayerHealth existing))
+            {
+                if (existing == netHealth)
+                {
+                    return;
+                }
+
+                if (existing != null)
+                {
+                    existing.OnSyncedHealthChanged -= HandleAnyPlayerHealthChanged;
+                }
+            }
+
+            netHealth.OnSyncedHealthChanged -= HandleAnyPlayerHealthChanged;
+            netHealth.OnSyncedHealthChanged += HandleAnyPlayerHealthChanged;
+            _trackedHealth[playerId] = netHealth;
+        }
+
+        private void UnbindPlayer(ulong clientId)
+        {
+            if (_trackedHealth.TryGetValue(clientId, out NetworkPlayerHealth health))
+            {
+                if (health != null)
+                {
+                    health.OnSyncedHealthChanged -= HandleAnyPlayerHealthChanged;
+                }
+
+                _trackedHealth.Remove(clientId);
+            }
+        }
+
+        private void UnsubscribeAll()
+        {
+            foreach (KeyValuePair<ulong, NetworkPlayerHealth> pair in _trackedHealth)
+            {
+                if (pair.Value != null)
+                {
+                    pair.Value.OnSyncedHealthChanged -= HandleAnyPlayerHealthChanged;
+                }
+            }
+
+            _trackedHealth.Clear();
+            trackedPlayersView = 0;
+        }
+
+        private void HandleAnyPlayerHealthChanged(float currentHp, float maxHp)
+        {
+            if (!IsServer || !IsSpawned || currentHp > 0f)
+            {
+                return;
+            }
+
+            ResolveMatchManager();
+            if (matchManager == null || matchManager.CurrentPhase.Value != MatchPhase.PvP)
+            {
+                return;
+            }
+
             _evaluationPending = true;
         }
 
         private void EvaluateDuelOutcome()
         {
             ResolveMatchManager();
-            if (matchManager == null || matchManager.CurrentPhase.Value != MatchPhase.PvP || NetworkManager == null)
+            if (matchManager == null || matchManager.CurrentPhase.Value != MatchPhase.PvP)
             {
                 return;
             }
 
-            IReadOnlyList<NetworkClient> clients = NetworkManager.ConnectedClientsList;
+            IReadOnlyList<NetworkKnightOwner> knights = NetworkKnightOwner.ActiveKnights;
             int aliveCount = 0;
             int deadCount = 0;
             ulong lastAliveClientId = NetworkMatchManager.NoWinnerClientId;
 
-            for (int i = 0; i < clients.Count; i++)
+            for (int i = 0; i < knights.Count; i++)
             {
-                NetworkClient client = clients[i];
-                if (client.PlayerObject == null || !client.PlayerObject.TryGetComponent(out HealthComponent health))
+                NetworkKnightOwner knight = knights[i];
+                if (knight == null || !knight.IsSpawned || !knight.TryGetComponent(out NetworkPlayerHealth health))
                 {
                     continue;
                 }
@@ -239,7 +244,7 @@ namespace MonsterKnight.Network
                 if (health.IsAlive)
                 {
                     aliveCount++;
-                    lastAliveClientId = client.ClientId;
+                    lastAliveClientId = knight.OwnerClientId;
                 }
                 else
                 {
@@ -271,22 +276,20 @@ namespace MonsterKnight.Network
             }
 
             matchManager.SetMatchResult(winnerClientId, isDraw);
-            NotifyDuelEndedRpc(winnerClientId, isDraw);
+            RPC_NotifyDuelEnded(winnerClientId, isDraw);
         }
 
-        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void NotifyDuelEndedRpc(ulong winnerClientId, bool isDraw)
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_NotifyDuelEnded(ulong winnerClientId, bool isDraw)
         {
             duelEndedFiredView = true;
             lastWinnerClientIdView = winnerClientId;
             lastIsDrawView = isDraw;
 
-            if (NetworkManager != null && NetworkManager.LocalClient?.PlayerObject != null)
+            NetworkKnightOwner localKnight = NetworkKnightOwner.LocalKnight;
+            if (localKnight != null && localKnight.TryGetComponent(out PlayerUiFocusBridge focusBridge))
             {
-                if (NetworkManager.LocalClient.PlayerObject.TryGetComponent(out PlayerUiFocusBridge focusBridge))
-                {
-                    focusBridge.EnterUiMode(disableSecondWind: true);
-                }
+                focusBridge.EnterUiMode(disableSecondWind: true);
             }
 
             OnDuelEnded?.Invoke(winnerClientId, isDraw);
@@ -296,21 +299,16 @@ namespace MonsterKnight.Network
         {
             if (matchManager == null)
             {
-                matchManager = GetComponent<NetworkMatchManager>();
-            }
-
-            if (matchManager == null)
-            {
-                matchManager = NetworkMatchManager.Instance;
+                matchManager = GetComponent<NetworkMatchManager>() ?? NetworkMatchManager.Instance;
             }
         }
 
         [ContextMenu("Debug: Test End Duel (Enter PvP + Kill Local Player)")]
         private void DebugTestEndDuel()
         {
-            if (!IsServer || !IsSpawned || NetworkManager == null)
+            if (!IsServer || !IsSpawned)
             {
-                Debug.LogWarning("[NetworkDuelEndHandler] Debug test only works on a spawned Server/Host.");
+                Debug.LogWarning("[NetworkDuelEndHandler] Debug test only works on a spawned Master/Host.");
                 return;
             }
 
@@ -320,7 +318,7 @@ namespace MonsterKnight.Network
                 matchManager.SetPhase(MatchPhase.PvP);
             }
 
-            NetworkObject localPlayer = NetworkManager.LocalClient?.PlayerObject;
+            NetworkKnightOwner localPlayer = NetworkKnightOwner.LocalKnight;
             if (localPlayer != null && localPlayer.TryGetComponent(out HealthComponent health))
             {
                 health.TakeDamage(health.MaxHp + 100f, localPlayer.transform.position);

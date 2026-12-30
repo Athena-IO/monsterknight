@@ -247,8 +247,8 @@ namespace MonsterKnight.UI
             CursorController[] all = FindObjectsByType<CursorController>(FindObjectsSortMode.None);
             for (int i = 0; i < all.Length; i++)
             {
-                Unity.Netcode.NetworkObject net = all[i].GetComponent<Unity.Netcode.NetworkObject>();
-                if (net == null || !net.IsSpawned || net.IsOwner)
+                MonsterKnight.Network.NetworkKnightOwner owner = all[i].GetComponent<MonsterKnight.Network.NetworkKnightOwner>();
+                if (owner == null || !owner.IsSpawned || owner.IsOwner)
                 {
                     cursorController = all[i];
                     break;

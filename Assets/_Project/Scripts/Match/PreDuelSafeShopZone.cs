@@ -2,7 +2,6 @@ using MonsterKnight.Combat;
 using MonsterKnight.Economy;
 using MonsterKnight.Network;
 using MonsterKnight.Player;
-using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -136,8 +135,8 @@ namespace MonsterKnight.Match
             PlayerSwordSkills[] all = FindObjectsByType<PlayerSwordSkills>(FindObjectsSortMode.None);
             for (int i = 0; i < all.Length; i++)
             {
-                NetworkObject net = all[i].GetComponent<NetworkObject>();
-                if (net == null || !net.IsSpawned || net.IsOwner)
+                NetworkKnightOwner owner = all[i].GetComponent<NetworkKnightOwner>();
+                if (owner == null || !owner.IsSpawned || owner.IsOwner)
                 {
                     localSkills = all[i];
                     localEnchants = all[i].GetComponent<SwordEnchantSystem>();

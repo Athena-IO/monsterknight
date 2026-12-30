@@ -1,5 +1,5 @@
 using System.Collections;
-using Unity.Netcode;
+using Fusion;
 using UnityEngine;
 
 namespace MonsterKnight.Network
@@ -13,7 +13,7 @@ namespace MonsterKnight.Network
 
     /// <summary>
     /// Syncs lightweight visual feedback (hit flash, guard tint, golden parry flash) onto a knight's BodyVisual
-    /// using URP-safe MaterialPropertyBlock and one-shot RPCs (zero per-frame network traffic).
+    /// using URP-safe MaterialPropertyBlock and Fusion 2 RPCs.
     /// </summary>
     public class NetworkRemoteVisualSync : NetworkBehaviour
     {
@@ -22,13 +22,12 @@ namespace MonsterKnight.Network
 
         [Header("References")]
         [SerializeField] private NetworkPvPCombat pvpCombat;
-        [Tooltip("Assign BodyVisual renderers. If empty, auto-resolves renderers under a child named 'BodyVisual'.")]
         [SerializeField] private Renderer[] targetRenderers;
 
         [Header("Colors (Aligned with STYLE_BIBLE.md)")]
         [SerializeField] private Color hitFlashColor = new Color(1f, 0.25f, 0.25f, 1f);
         [SerializeField] private Color blockFlashColor = new Color(0.58f, 0.77f, 0.99f, 1f);
-        [SerializeField] private Color parryFlashColor = new Color(1f, 0.722f, 0f, 1f); // #FFB800 Gold
+        [SerializeField] private Color parryFlashColor = new Color(1f, 0.722f, 0f, 1f);
         [SerializeField] private Color guardTintColor = new Color(0.75f, 0.85f, 0.98f, 1f);
 
         [Header("Durations (Seconds)")]
@@ -51,33 +50,37 @@ namespace MonsterKnight.Network
             ResolveReferences();
         }
 
-        public override void OnNetworkSpawn()
+        public override void Spawned()
         {
             ResolveReferences();
 
             if (pvpCombat != null)
             {
+                pvpCombat.SyncedIsBlocking.OnValueChanged -= HandleBlockingChanged;
                 pvpCombat.SyncedIsBlocking.OnValueChanged += HandleBlockingChanged;
                 _isGuarding = pvpCombat.SyncedIsBlocking.Value;
                 ApplyIdleOrGuardTint();
 
-                if (IsServer)
+                if (Object.HasStateAuthority)
                 {
-                    pvpCombat.OnPvPHitConfirmed += HandleServerHitConfirmed;
-                    pvpCombat.OnPvPBlockConfirmed += HandleServerBlockConfirmed;
-                    pvpCombat.OnPvPParryConfirmed += HandleServerParryConfirmed;
+                    pvpCombat.OnPvPHitConfirmed -= HandleConfirmedHit;
+                    pvpCombat.OnPvPHitConfirmed += HandleConfirmedHit;
+                    pvpCombat.OnPvPBlockConfirmed -= HandleConfirmedBlock;
+                    pvpCombat.OnPvPBlockConfirmed += HandleConfirmedBlock;
+                    pvpCombat.OnPvPParryConfirmed -= HandleConfirmedParry;
+                    pvpCombat.OnPvPParryConfirmed += HandleConfirmedParry;
                 }
             }
         }
 
-        public override void OnNetworkDespawn()
+        public override void Despawned(NetworkRunner runner, bool hasState)
         {
             if (pvpCombat != null)
             {
                 pvpCombat.SyncedIsBlocking.OnValueChanged -= HandleBlockingChanged;
-                pvpCombat.OnPvPHitConfirmed -= HandleServerHitConfirmed;
-                pvpCombat.OnPvPBlockConfirmed -= HandleServerBlockConfirmed;
-                pvpCombat.OnPvPParryConfirmed -= HandleServerParryConfirmed;
+                pvpCombat.OnPvPHitConfirmed -= HandleConfirmedHit;
+                pvpCombat.OnPvPBlockConfirmed -= HandleConfirmedBlock;
+                pvpCombat.OnPvPParryConfirmed -= HandleConfirmedParry;
             }
 
             if (_flashRoutine != null)
@@ -100,50 +103,29 @@ namespace MonsterKnight.Network
             }
         }
 
-        private void HandleServerHitConfirmed(ulong attackerId, ulong victimId, float damage, Vector3 hitPoint)
+        private void HandleConfirmedHit(ulong attackerId, ulong victimId, float damage, Vector3 hitPoint)
         {
-            // Avoid overwriting the Blocked flash on the exact same server tick.
             if (_lastBlockedFrame == Time.frameCount)
             {
                 return;
             }
 
-            SendFlashToClient(victimId, RemoteFlashType.Hit);
+            RPC_PlayVisualFlash(RemoteFlashType.Hit);
         }
 
-        private void HandleServerBlockConfirmed(ulong attackerId, ulong victimId, float reducedDamage, Vector3 hitPoint)
+        private void HandleConfirmedBlock(ulong attackerId, ulong victimId, float reducedDamage, Vector3 hitPoint)
         {
             _lastBlockedFrame = Time.frameCount;
-            SendFlashToClient(victimId, RemoteFlashType.Blocked);
+            RPC_PlayVisualFlash(RemoteFlashType.Blocked);
         }
 
-        private void HandleServerParryConfirmed(ulong attackerId, ulong victimId, Vector3 hitPoint)
+        private void HandleConfirmedParry(ulong attackerId, ulong victimId, Vector3 hitPoint)
         {
-            // Flash golden on the defender who successfully parried so the attacker sees it immediately.
-            SendFlashToClient(victimId, RemoteFlashType.Parry);
+            RPC_PlayVisualFlash(RemoteFlashType.Parry);
         }
 
-        private void SendFlashToClient(ulong targetClientId, RemoteFlashType flashType)
-        {
-            if (!IsServer || NetworkManager == null)
-            {
-                return;
-            }
-
-            if (!NetworkManager.ConnectedClients.TryGetValue(targetClientId, out NetworkClient targetClient) ||
-                targetClient.PlayerObject == null)
-            {
-                return;
-            }
-
-            if (targetClient.PlayerObject.TryGetComponent(out NetworkRemoteVisualSync targetVisual))
-            {
-                targetVisual.PlayVisualFlashRpc(flashType);
-            }
-        }
-
-        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void PlayVisualFlashRpc(RemoteFlashType flashType)
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_PlayVisualFlash(RemoteFlashType flashType)
         {
             ResolveReferences();
             lastFlashView = flashType.ToString();
@@ -219,10 +201,7 @@ namespace MonsterKnight.Network
             for (int i = 0; i < targetRenderers.Length; i++)
             {
                 Renderer r = targetRenderers[i];
-                if (r == null)
-                {
-                    continue;
-                }
+                if (r == null) continue;
 
                 r.GetPropertyBlock(_propertyBlock);
                 Material mat = r.sharedMaterial;
@@ -242,11 +221,7 @@ namespace MonsterKnight.Network
 
         private void ClearPropertyBlocks()
         {
-            if (targetRenderers == null)
-            {
-                return;
-            }
-
+            if (targetRenderers == null) return;
             for (int i = 0; i < targetRenderers.Length; i++)
             {
                 if (targetRenderers[i] != null)
@@ -265,10 +240,7 @@ namespace MonsterKnight.Network
 
         private void ResolveReferences()
         {
-            if (pvpCombat == null)
-            {
-                pvpCombat = GetComponent<NetworkPvPCombat>();
-            }
+            if (pvpCombat == null) pvpCombat = GetComponent<NetworkPvPCombat>();
 
             if (targetRenderers == null || targetRenderers.Length == 0)
             {
@@ -283,36 +255,20 @@ namespace MonsterKnight.Network
         [ContextMenu("Debug: Test Golden Parry Flash")]
         private void DebugTestParryFlash()
         {
-            if (!Application.isPlaying)
-            {
-                return;
-            }
-
+            if (!Application.isPlaying) return;
             ResolveReferences();
             lastFlashView = "DebugParry";
-            if (_flashRoutine != null)
-            {
-                StopCoroutine(_flashRoutine);
-            }
-
+            if (_flashRoutine != null) StopCoroutine(_flashRoutine);
             _flashRoutine = StartCoroutine(FlashRoutine(parryFlashColor, parryFlashDuration));
         }
 
         [ContextMenu("Debug: Test Red Hit Flash")]
         private void DebugTestHitFlash()
         {
-            if (!Application.isPlaying)
-            {
-                return;
-            }
-
+            if (!Application.isPlaying) return;
             ResolveReferences();
             lastFlashView = "DebugHit";
-            if (_flashRoutine != null)
-            {
-                StopCoroutine(_flashRoutine);
-            }
-
+            if (_flashRoutine != null) StopCoroutine(_flashRoutine);
             _flashRoutine = StartCoroutine(FlashRoutine(hitFlashColor, hitFlashDuration));
         }
     }

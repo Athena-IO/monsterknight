@@ -1412,14 +1412,12 @@ GameObject:
   m_Component:
   - component: {fileID: 2646528096867100322}
   - component: {fileID: 3147384016060974693}
-  - component: {fileID: 4546652207061117664}
   - component: {fileID: 7379086563792611688}
   - component: {fileID: 3041598454910216202}
   - component: {fileID: 4716049450865689418}
   - component: {fileID: 5200128342889729816}
   - component: {fileID: -3543419700078629361}
   - component: {fileID: 6754354757586936183}
-  - component: {fileID: 3416269698333763960}
   - component: {fileID: 79522333438992285}
   - component: {fileID: 8161504588772668237}
   - component: {fileID: 4197544203257830437}
@@ -1449,6 +1447,8 @@ GameObject:
   - component: {fileID: 1950731305071715999}
   - component: {fileID: -8370978185697278053}
   - component: {fileID: 8792302669031132481}
+  - component: {fileID: 7558771157077985211}
+  - component: {fileID: 5664420465990038958}
   m_Layer: 0
   m_Name: Knight_FP
   m_TagString: Untagged
@@ -1498,33 +1498,6 @@ CharacterController:
   m_SkinWidth: 0.08
   m_MinMoveDistance: 0.001
   m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &4546652207061117664
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8749915244036995861}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 3879384815
-  InScenePlacedSourceGlobalObjectIdHash: 0
-  m_InScenePlacedDisabledByDefault: 0
-  DeferredDespawnTick: 0
-  Ownership: 1
-  AlwaysReplicateAsRoot: 0
-  SynchronizeTransform: 1
-  m_InScenePlaced: 0
-  ActiveSceneSynchronization: 0
-  SceneMigrationSynchronization: 1
-  SpawnWithObservers: 1
-  DontDestroyWithOwner: 0
-  AutoObjectParentSync: 1
-  SyncOwnerTransformWhenParented: 1
-  AllowOwnerToParent: 0
 --- !u!114 &7379086563792611688
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1646,52 +1619,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Combat.HealthComponent
   maxHp: 150
---- !u!114 &3416269698333763960
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8749915244036995861}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e96cb6065543e43c4a752faaa1468eb1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.Components.NetworkTransform
-  ShowTopMostFoldoutHeaderGroup: 1
-  NetworkTransformExpanded: 0
-  AutoOwnerAuthorityTickOffset: 1
-  PositionInterpolationType: 0
-  RotationInterpolationType: 0
-  ScaleInterpolationType: 0
-  PositionLerpSmoothing: 1
-  PositionMaxInterpolationTime: 0.1
-  RotationLerpSmoothing: 1
-  RotationMaxInterpolationTime: 0.1
-  ScaleLerpSmoothing: 1
-  ScaleMaxInterpolationTime: 0.1
-  AuthorityMode: 1
-  TickSyncChildren: 0
-  UseUnreliableDeltas: 0
-  SyncPositionX: 1
-  SyncPositionY: 1
-  SyncPositionZ: 1
-  SyncRotAngleX: 1
-  SyncRotAngleY: 1
-  SyncRotAngleZ: 1
-  SyncScaleX: 1
-  SyncScaleY: 1
-  SyncScaleZ: 1
-  PositionThreshold: 0.001
-  RotAngleThreshold: 0.01
-  ScaleThreshold: 0.01
-  UseQuaternionSynchronization: 0
-  UseQuaternionCompression: 0
-  UseHalfFloatPrecision: 0
-  InLocalSpace: 0
-  SwitchTransformSpaceWhenParented: 0
-  Interpolate: 1
-  SlerpPosition: 0
 --- !u!114 &79522333438992285
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1704,7 +1631,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9e1cfe9f421561a48b296d45e53f2242, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Network.NetworkKnightOwner
-  ShowTopMostFoldoutHeaderGroup: 1
   playerCamera: {fileID: 0}
   audioListener: {fileID: 0}
   firstPersonLook: {fileID: 0}
@@ -1721,6 +1647,8 @@ MonoBehaviour:
   player2SpawnPath: Arena_B/SpawnPoint_P2
   player1FallbackPosition: {x: -40, y: 1, z: 0}
   player2FallbackPosition: {x: 40, y: 1, z: 0}
+  _IsFirstPlayer:
+    RawValue: 0
 --- !u!114 &8161504588772668237
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1837,7 +1765,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b7bbd416788b181489747a9b1de5d9f9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Network.PlayerMatchProgress
-  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!114 &-7558556178585701472
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1864,7 +1791,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f1a0231ce8faaa146b0228fae81b85b0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Network.NetworkPlayerHealth
-  ShowTopMostFoldoutHeaderGroup: 1
   healthComponent: {fileID: 0}
   syncedCurrentHpView: 0
   syncedMaxHpView: 0
@@ -1880,7 +1806,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e38e230b4b2e1984bad5e9bcb71a9665, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Network.NetworkPlayerStatsSync
-  ShowTopMostFoldoutHeaderGroup: 1
   runtimeStats: {fileID: 0}
   healthComponent: {fileID: 0}
   maxHpBounds: {x: 50, y: 500}
@@ -1903,12 +1828,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cb1bd37466982324abfb5992a9c054a9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Network.NetworkPvPCombat
-  ShowTopMostFoldoutHeaderGroup: 1
   meleeAttack: {fileID: 0}
   blockParry: {fileID: 0}
   healthComponent: {fileID: 0}
   runtimeStats: {fileID: 0}
   statsSync: {fileID: 0}
+  knightOwner: {fileID: 0}
   lagRangeBuffer: 1.5
   fallbackAttackRange: 2.4
   parryLatencyGrace: 0.05
@@ -1973,7 +1898,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: df8d9d7228e9a60499e1704b4b052ff5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Combat.MeleeKnockback
-  ShowTopMostFoldoutHeaderGroup: 1
   meleeAttack: {fileID: 0}
   pvpCombat: {fileID: 0}
   normalKnockbackDistance: 0.9
@@ -2027,7 +1951,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7563121ebf0709744a0a160d7e5a5abf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Network.NetworkRemoteVisualSync
-  ShowTopMostFoldoutHeaderGroup: 1
   pvpCombat: {fileID: 0}
   targetRenderers:
   - {fileID: 8585721822261868824}
@@ -2061,7 +1984,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0eda91438a5ba984f9a52e15158bfc0a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Player.PlayerColorIdentity
-  ShowTopMostFoldoutHeaderGroup: 1
   player1Material: {fileID: 2100000, guid: 9c8cbbfb19679f444a273b67943a636f, type: 2}
   player2Material: {fileID: 2100000, guid: c8bb7d2ca39cd6046b2ab8ff11d10cbf, type: 2}
   preserveBodyTexture: 1
@@ -2131,7 +2053,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6198deb103ca9174486ba4f3710a5726, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Combat.CombatVfxSpawner
-  ShowTopMostFoldoutHeaderGroup: 1
   meleeAttack: {fileID: 0}
   pvpCombat: {fileID: 0}
   lightHitVfxPrefab: {fileID: 7226583673155636401, guid: a2ab56839e1c9504ea9d141e95d0b16b, type: 3}
@@ -2397,7 +2318,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d7e1b15e1eab88449319ed38d9162f4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Network.NetworkSkillSync
-  ShowTopMostFoldoutHeaderGroup: 1
   swordSkills: {fileID: 0}
   enchantSystem: {fileID: 0}
   proceduralAnimator: {fileID: 0}
@@ -2417,6 +2337,77 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Economy.CurrencyWallet
   startingCans: 0
+--- !u!114 &7558771157077985211
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8749915244036995861}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -1552182283, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkObject
+  SortKey: 1888133369
+  SendPriority: 1
+  EnableInterpolation: 1
+  Flags: 262402
+  NestedObjects: []
+  NetworkedBehaviours:
+  - {fileID: 5664420465990038958}
+  - {fileID: 79522333438992285}
+  - {fileID: 4139606517629881727}
+  - {fileID: 1105140464888977102}
+  - {fileID: 1367102598263328768}
+  - {fileID: 5256251038858674096}
+  - {fileID: 6117972540184154750}
+  - {fileID: 8130738916104927596}
+  - {fileID: 6313480190159703392}
+  - {fileID: 1140308579552565142}
+  - {fileID: -8370978185697278053}
+  ForceRemoteRenderTimeframe: 0
+--- !u!114 &5664420465990038958
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8749915244036995861}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 158639473, guid: e725a070cec140c4caffb81624c8c787, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Fusion.Runtime.dll::Fusion.NetworkTransform
+  _stateAuthorityChangeErrorCorrectionDelta: 0
+  SyncScale: 0
+  SyncParent: 0
+  _autoAOIOverride: 1
+  ConfigFlags: 0
+  PhysicsSettings:
+    ForecastEnabled: 1
+    DebugPhysics: 0
+    GravityForecast: 2
+    MaxExtrapolationTime: 0.15
+    MinLinearDetectedError: 0.02
+    MinAngularDetectedError: 3
+    DeadzoneVelocityMode: 0
+    MaxLinearError: 0
+    MaxAngularError: 0
+    LowCorrectionProgressThreshold: 0.015
+    HighErrorSimilarityThreshold: 1
+    MaxErrorTotalTime: 0.5
+    MaxRemoteSleepIgnoreTime: 0.5
+    ErrorCorrectionType: 0
+    LinearVelCorrectionMul: 1
+    AngularVelCorrectionMul: 1
+    PositionCorrectionLerp: 0.15
+    RotationCorrectionLerp: 0.15
+    Spring: 75
+    Damper: 2
+    MinImpactfulCollisionAlignment: 0.3
+    ImpactStartCorrectionTime: 0.1
+    ImpactCorrectionTimeComplete: 0.3
 --- !u!1001 &1325870634641288094
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -1,15 +1,14 @@
 using System.Collections;
+using Fusion;
 using MonsterKnight.Core;
 using MonsterKnight.Network;
-using Unity.Netcode;
 using UnityEngine;
 
 namespace MonsterKnight.Combat
 {
     /// <summary>
-    /// Applies wall-safe XZ knockback on melee hits (normal ~0.9m, Heavy combo finisher ~1.8m).
-    /// Handles local wave targets (NPCs, TrainingDummy, Cube) immediately and online PvP victims
-    /// through a server-confirmed RPC on the victim's owning client (compatible with Owner NetworkTransform).
+    /// Applies wall-safe XZ knockback on melee hits under Photon Fusion 2 (Shared Mode).
+    /// Handles local wave targets immediately and PvP knockback directly on the victim's StateAuthority.
     /// </summary>
     public class MeleeKnockback : NetworkBehaviour
     {
@@ -26,7 +25,6 @@ namespace MonsterKnight.Combat
         [SerializeField] private float knockbackDuration = 0.12f;
 
         [Header("Wall Safety")]
-        [Tooltip("Wall layer mask (default Layer 0: Default) to prevent knocking targets outside the arena.")]
         [SerializeField] private LayerMask wallLayers = 1;
         [Min(0.1f)]
         [SerializeField] private float wallClearance = 0.6f;
@@ -42,22 +40,24 @@ namespace MonsterKnight.Combat
             ResolveReferences();
         }
 
-        public override void OnNetworkSpawn()
+        public override void Spawned()
         {
             ResolveReferences();
 
-            if (IsOwner && meleeAttack != null)
+            if (Object.HasInputAuthority && meleeAttack != null)
             {
+                meleeAttack.OnHitTarget -= HandleLocalHitTarget;
                 meleeAttack.OnHitTarget += HandleLocalHitTarget;
             }
 
-            if (IsServer && pvpCombat != null)
+            if (Object.HasStateAuthority && pvpCombat != null)
             {
-                pvpCombat.OnPvPHitConfirmed += HandleServerPvPHitConfirmed;
+                pvpCombat.OnPvPHitConfirmed -= HandleConfirmedHit;
+                pvpCombat.OnPvPHitConfirmed += HandleConfirmedHit;
             }
         }
 
-        public override void OnNetworkDespawn()
+        public override void Despawned(NetworkRunner runner, bool hasState)
         {
             if (meleeAttack != null)
             {
@@ -66,7 +66,7 @@ namespace MonsterKnight.Combat
 
             if (pvpCombat != null)
             {
-                pvpCombat.OnPvPHitConfirmed -= HandleServerPvPHitConfirmed;
+                pvpCombat.OnPvPHitConfirmed -= HandleConfirmedHit;
             }
 
             if (_selfKnockbackRoutine != null)
@@ -78,22 +78,15 @@ namespace MonsterKnight.Combat
 
         private void HandleLocalHitTarget(IDamageable target, Vector3 hitPoint)
         {
-            if (target is not Component targetComponent)
-            {
-                return;
-            }
+            if (target is not Component targetComponent) return;
 
-            // Networked knights receive server-confirmed knockback via OnPvPHitConfirmed instead.
             if (targetComponent.GetComponentInParent<NetworkKnightOwner>() != null)
             {
                 return;
             }
 
             Transform targetEntity = targetComponent.transform;
-            if (targetEntity == null || targetEntity == transform)
-            {
-                return;
-            }
+            if (targetEntity == null || targetEntity == transform) return;
 
             bool isHeavy = meleeAttack != null && meleeAttack.LastSwingWasHeavy;
             float requestedDistance = isHeavy ? heavyKnockbackDistance : normalKnockbackDistance;
@@ -102,60 +95,47 @@ namespace MonsterKnight.Combat
             float safeDistance = ComputeSafeDistance(targetEntity, flatDir, requestedDistance);
             RecordSnapshot(safeDistance, isHeavy);
 
-            if (safeDistance <= 0.01f)
-            {
-                return;
-            }
+            if (safeDistance <= 0.01f) return;
 
             StartCoroutine(PushTransformRoutine(targetEntity, flatDir, safeDistance, knockbackDuration));
         }
 
-        private void HandleServerPvPHitConfirmed(ulong attackerClientId, ulong victimClientId, float damage, Vector3 hitPoint)
+        private void HandleConfirmedHit(ulong attackerClientId, ulong victimClientId, float damage, Vector3 hitPoint)
         {
-            if (!IsServer || NetworkManager == null)
+            if (!Object.HasStateAuthority)
             {
                 return;
             }
 
-            if (!NetworkManager.ConnectedClients.TryGetValue(victimClientId, out NetworkClient victimClient) ||
-                victimClient.PlayerObject == null)
+            Vector3 fromPos = hitPoint;
+            Vector3 fallbackForward = -transform.forward;
+            if (NetworkKnightOwner.TryGetByPlayerId(attackerClientId, out NetworkKnightOwner attacker) && attacker != null)
             {
-                return;
+                fromPos = attacker.transform.position;
+                fallbackForward = attacker.transform.forward;
             }
 
-            if (!victimClient.PlayerObject.TryGetComponent(out MeleeKnockback victimKnockback))
-            {
-                return;
-            }
-
-            bool isHeavy = meleeAttack != null && meleeAttack.LastSwingWasHeavy;
+            bool isHeavy = damage >= 25f;
             float distance = isHeavy ? heavyKnockbackDistance : normalKnockbackDistance;
-            Vector3 flatDir = ComputeFlatDirection(transform.position, victimClient.PlayerObject.transform.position, transform.forward);
+            Vector3 flatDir = ComputeFlatDirection(fromPos, transform.position, fallbackForward);
 
             RecordSnapshot(distance, isHeavy);
-            victimKnockback.ApplyKnockbackRpc(flatDir, distance);
+            ApplyOwnKnockback(flatDir, distance);
         }
 
-        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void ApplyKnockbackRpc(Vector3 flatDirection, float distance)
+        private void ApplyOwnKnockback(Vector3 flatDirection, float distance)
         {
-            if (!IsOwner || distance <= 0.01f)
+            if (!Object.HasStateAuthority || distance <= 0.01f)
             {
                 return;
             }
 
             flatDirection.y = 0f;
-            if (flatDirection.sqrMagnitude < 0.0001f)
-            {
-                return;
-            }
+            if (flatDirection.sqrMagnitude < 0.0001f) return;
 
             flatDirection.Normalize();
             float safeDistance = ComputeSafeDistance(transform, flatDirection, distance);
-            if (safeDistance <= 0.01f)
-            {
-                return;
-            }
+            if (safeDistance <= 0.01f) return;
 
             if (_selfKnockbackRoutine != null)
             {
@@ -167,10 +147,7 @@ namespace MonsterKnight.Combat
 
         private float ComputeSafeDistance(Transform targetRoot, Vector3 flatDir, float maxDistance)
         {
-            if (maxDistance <= 0f)
-            {
-                return 0f;
-            }
+            if (maxDistance <= 0f) return 0f;
 
             Vector3 rayOrigin = targetRoot.position + Vector3.up * 0.5f;
             float castLength = maxDistance + wallClearance;
@@ -180,10 +157,7 @@ namespace MonsterKnight.Combat
             for (int i = 0; i < hits.Length; i++)
             {
                 Collider col = hits[i].collider;
-                if (col == null)
-                {
-                    continue;
-                }
+                if (col == null) continue;
 
                 Transform hitTransform = col.transform;
                 if (hitTransform == targetRoot || hitTransform.IsChildOf(targetRoot) ||
@@ -203,10 +177,7 @@ namespace MonsterKnight.Combat
 
         private IEnumerator PushTransformRoutine(Transform target, Vector3 flatDir, float distance, float duration)
         {
-            if (target == null)
-            {
-                yield break;
-            }
+            if (target == null) yield break;
 
             CharacterController controller = target.GetComponent<CharacterController>();
             float safeDuration = Mathf.Max(0.02f, duration);
@@ -215,14 +186,10 @@ namespace MonsterKnight.Combat
 
             while (elapsed < safeDuration)
             {
-                if (target == null)
-                {
-                    yield break;
-                }
+                if (target == null) yield break;
 
                 elapsed += Time.deltaTime;
                 float t = Mathf.Clamp01(elapsed / safeDuration);
-                // Ease-out quadratic so knockback starts punchy and settles smoothly.
                 float eased = 1f - (1f - t) * (1f - t);
                 float desired = distance * eased;
                 float deltaMove = desired - applied;
@@ -269,15 +236,8 @@ namespace MonsterKnight.Combat
 
         private void ResolveReferences()
         {
-            if (meleeAttack == null)
-            {
-                meleeAttack = GetComponent<MeleeAttack>();
-            }
-
-            if (pvpCombat == null)
-            {
-                pvpCombat = GetComponent<NetworkPvPCombat>();
-            }
+            if (meleeAttack == null) meleeAttack = GetComponent<MeleeAttack>();
+            if (pvpCombat == null) pvpCombat = GetComponent<NetworkPvPCombat>();
         }
     }
 }

@@ -1,6 +1,6 @@
+using Fusion;
 using MonsterKnight.Core;
 using MonsterKnight.Network;
-using Unity.Netcode;
 using UnityEngine;
 
 namespace MonsterKnight.Combat
@@ -14,9 +14,7 @@ namespace MonsterKnight.Combat
     }
 
     /// <summary>
-    /// Spawns hit/block/parry particle VFX (e.g., Hit Impact Effects FREE) at exact contact points.
-    /// Plays immediately for local wave targets (NPCs, TrainingDummy, Cube) and relays one-shot RPCs
-    /// for server-confirmed PvP hits, blocks, and parries. Auto-destroys instances to prevent leaks.
+    /// Spawns hit/block/parry particle VFX at exact contact points under Photon Fusion 2 (Shared Mode).
     /// </summary>
     public class CombatVfxSpawner : NetworkBehaviour
     {
@@ -24,7 +22,7 @@ namespace MonsterKnight.Combat
         [SerializeField] private MeleeAttack meleeAttack;
         [SerializeField] private NetworkPvPCombat pvpCombat;
 
-        [Header("VFX Prefabs (From Assets/Travis Game Assets/)")]
+        [Header("VFX Prefabs")]
         [SerializeField] private GameObject lightHitVfxPrefab;
         [SerializeField] private GameObject heavyHitVfxPrefab;
         [SerializeField] private GameObject blockVfxPrefab;
@@ -41,24 +39,28 @@ namespace MonsterKnight.Combat
             ResolveReferences();
         }
 
-        public override void OnNetworkSpawn()
+        public override void Spawned()
         {
             ResolveReferences();
 
-            if (IsOwner && meleeAttack != null)
+            if (Object.HasInputAuthority && meleeAttack != null)
             {
+                meleeAttack.OnHitTarget -= HandleLocalHitTarget;
                 meleeAttack.OnHitTarget += HandleLocalHitTarget;
             }
 
-            if (IsServer && pvpCombat != null)
+            if (Object.HasStateAuthority && pvpCombat != null)
             {
-                pvpCombat.OnPvPHitConfirmed += HandleServerHitConfirmed;
-                pvpCombat.OnPvPBlockConfirmed += HandleServerBlockConfirmed;
-                pvpCombat.OnPvPParryConfirmed += HandleServerParryConfirmed;
+                pvpCombat.OnPvPHitConfirmed -= HandleConfirmedHit;
+                pvpCombat.OnPvPHitConfirmed += HandleConfirmedHit;
+                pvpCombat.OnPvPBlockConfirmed -= HandleConfirmedBlock;
+                pvpCombat.OnPvPBlockConfirmed += HandleConfirmedBlock;
+                pvpCombat.OnPvPParryConfirmed -= HandleConfirmedParry;
+                pvpCombat.OnPvPParryConfirmed += HandleConfirmedParry;
             }
         }
 
-        public override void OnNetworkDespawn()
+        public override void Despawned(NetworkRunner runner, bool hasState)
         {
             if (meleeAttack != null)
             {
@@ -67,15 +69,14 @@ namespace MonsterKnight.Combat
 
             if (pvpCombat != null)
             {
-                pvpCombat.OnPvPHitConfirmed -= HandleServerHitConfirmed;
-                pvpCombat.OnPvPBlockConfirmed -= HandleServerBlockConfirmed;
-                pvpCombat.OnPvPParryConfirmed -= HandleServerParryConfirmed;
+                pvpCombat.OnPvPHitConfirmed -= HandleConfirmedHit;
+                pvpCombat.OnPvPBlockConfirmed -= HandleConfirmedBlock;
+                pvpCombat.OnPvPParryConfirmed -= HandleConfirmedParry;
             }
         }
 
         private void HandleLocalHitTarget(IDamageable target, Vector3 hitPoint)
         {
-            // Skip networked knights — PvP hits spawn via server-confirmed RPC so nothing plays twice.
             if (target is Component component && component.GetComponentInParent<NetworkKnightOwner>() != null)
             {
                 return;
@@ -85,30 +86,30 @@ namespace MonsterKnight.Combat
             SpawnLocalVfx(isHeavy ? CombatVfxType.HeavyHit : CombatVfxType.LightHit, hitPoint);
         }
 
-        private void HandleServerHitConfirmed(ulong attackerId, ulong victimId, float damage, Vector3 hitPoint)
+        private void HandleConfirmedHit(ulong attackerId, ulong victimId, float damage, Vector3 hitPoint)
         {
             if (_lastBlockedFrame == Time.frameCount)
             {
                 return;
             }
 
-            bool isHeavy = meleeAttack != null && meleeAttack.LastSwingWasHeavy;
-            SpawnVfxRpc(isHeavy ? CombatVfxType.HeavyHit : CombatVfxType.LightHit, hitPoint);
+            bool isHeavy = damage >= 25f;
+            RPC_SpawnVfx(isHeavy ? CombatVfxType.HeavyHit : CombatVfxType.LightHit, hitPoint);
         }
 
-        private void HandleServerBlockConfirmed(ulong attackerId, ulong victimId, float reducedDamage, Vector3 hitPoint)
+        private void HandleConfirmedBlock(ulong attackerId, ulong victimId, float reducedDamage, Vector3 hitPoint)
         {
             _lastBlockedFrame = Time.frameCount;
-            SpawnVfxRpc(CombatVfxType.Block, hitPoint);
+            RPC_SpawnVfx(CombatVfxType.Block, hitPoint);
         }
 
-        private void HandleServerParryConfirmed(ulong attackerId, ulong victimId, Vector3 hitPoint)
+        private void HandleConfirmedParry(ulong attackerId, ulong victimId, Vector3 hitPoint)
         {
-            SpawnVfxRpc(CombatVfxType.Parry, hitPoint);
+            RPC_SpawnVfx(CombatVfxType.Parry, hitPoint);
         }
 
-        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void SpawnVfxRpc(CombatVfxType vfxType, Vector3 hitPoint)
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_SpawnVfx(CombatVfxType vfxType, Vector3 hitPoint)
         {
             SpawnLocalVfx(vfxType, hitPoint);
         }
@@ -116,10 +117,7 @@ namespace MonsterKnight.Combat
         private void SpawnLocalVfx(CombatVfxType vfxType, Vector3 hitPoint)
         {
             GameObject prefab = GetPrefabForType(vfxType);
-            if (prefab == null)
-            {
-                return;
-            }
+            if (prefab == null) return;
 
             GameObject instance = Instantiate(prefab, hitPoint, Quaternion.identity);
             if (instance != null)
@@ -141,37 +139,16 @@ namespace MonsterKnight.Combat
 
         private void ResolveReferences()
         {
-            if (meleeAttack == null)
-            {
-                meleeAttack = GetComponent<MeleeAttack>();
-            }
-
-            if (pvpCombat == null)
-            {
-                pvpCombat = GetComponent<NetworkPvPCombat>();
-            }
+            if (meleeAttack == null) meleeAttack = GetComponent<MeleeAttack>();
+            if (pvpCombat == null) pvpCombat = GetComponent<NetworkPvPCombat>();
         }
 
         [ContextMenu("Debug: Spawn Heavy Hit VFX Ahead")]
         private void DebugSpawnHeavyHit()
         {
-            if (!Application.isPlaying)
-            {
-                return;
-            }
-
-            SpawnLocalVfx(CombatVfxType.HeavyHit, transform.position + transform.forward * 2f + Vector3.up * 0.5f);
-        }
-
-        [ContextMenu("Debug: Spawn Parry VFX Ahead")]
-        private void DebugSpawnParryVfx()
-        {
-            if (!Application.isPlaying)
-            {
-                return;
-            }
-
-            SpawnLocalVfx(CombatVfxType.Parry, transform.position + transform.forward * 2f + Vector3.up * 0.5f);
+            if (!Application.isPlaying) return;
+            Vector3 ahead = transform.position + transform.forward * 1.5f + Vector3.up * 1.2f;
+            SpawnLocalVfx(CombatVfxType.HeavyHit, ahead);
         }
     }
 }
