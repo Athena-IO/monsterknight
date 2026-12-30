@@ -120,7 +120,7 @@ namespace MonsterKnight.Player
 
         private void Update()
         {
-            if (runtimeStats == null && stats == null)
+            if ((runtimeStats == null && stats == null) || _controller == null || !_controller.enabled)
             {
                 return;
             }
@@ -182,9 +182,15 @@ namespace MonsterKnight.Player
 
             bool wasEnabled = _controller.enabled;
             _controller.enabled = false;
-            transform.SetPositionAndRotation(position, rotation);
-            _verticalVelocity = 0f;
-            _controller.enabled = wasEnabled;
+            try
+            {
+                transform.SetPositionAndRotation(position, rotation);
+                _verticalVelocity = 0f;
+            }
+            finally
+            {
+                _controller.enabled = wasEnabled;
+            }
         }
     }
 }

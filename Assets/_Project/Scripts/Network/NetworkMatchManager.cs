@@ -142,6 +142,8 @@ namespace MonsterKnight.Network
 
         /// <summary>
         /// Server-only: transitions from Lobby/MatchOver into Waves and clears previous match result.
+        /// Uses CurrentPhase NetworkVariable as the single source of truth so clients never receive
+        /// an RPC before CurrentPhase.Value updates.
         /// </summary>
         public void StartWavesPhase()
         {
@@ -153,7 +155,7 @@ namespace MonsterKnight.Network
             WinnerClientId.Value = NoWinnerClientId;
             IsDraw.Value = false;
             CurrentPhase.Value = MatchPhase.Waves;
-            BroadcastPhaseRpc(MatchPhase.Waves);
+            NotifyPhaseChangedOnce(MatchPhase.Waves);
         }
 
         /// <summary>
@@ -172,13 +174,7 @@ namespace MonsterKnight.Network
             }
 
             CurrentPhase.Value = nextPhase;
-            BroadcastPhaseRpc(nextPhase);
-        }
-
-        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        private void BroadcastPhaseRpc(MatchPhase phase)
-        {
-            NotifyPhaseChangedOnce(phase);
+            NotifyPhaseChangedOnce(nextPhase);
         }
 
         private void NotifyPhaseChangedOnce(MatchPhase phase)
@@ -207,7 +203,7 @@ namespace MonsterKnight.Network
             IsDraw.Value = isDraw;
             WinnerClientId.Value = isDraw ? NoWinnerClientId : winnerClientId;
             CurrentPhase.Value = MatchPhase.MatchOver;
-            BroadcastPhaseRpc(MatchPhase.MatchOver);
+            NotifyPhaseChangedOnce(MatchPhase.MatchOver);
         }
 
         /// <summary>
@@ -223,7 +219,7 @@ namespace MonsterKnight.Network
             IsDraw.Value = false;
             WinnerClientId.Value = NoWinnerClientId;
             CurrentPhase.Value = nextPhase;
-            BroadcastPhaseRpc(nextPhase);
+            NotifyPhaseChangedOnce(nextPhase);
         }
 
         /// <summary>

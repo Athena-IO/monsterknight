@@ -158,6 +158,11 @@ namespace MonsterKnight.Network
                 firstPersonLook.enabled = isLocalOwner;
             }
 
+            if (isLocalOwner && TryGetComponent(out CharacterController cc))
+            {
+                cc.enabled = true;
+            }
+
             if (firstPersonMotor != null)
             {
                 firstPersonMotor.enabled = isLocalOwner;

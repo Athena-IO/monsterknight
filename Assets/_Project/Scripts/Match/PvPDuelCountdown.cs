@@ -45,11 +45,14 @@ namespace MonsterKnight.Match
         private bool _wasInCountdown;
 
         private FirstPersonMotor _cachedMotor;
+        private FirstPersonLook _cachedLook;
+        private CharacterController _cachedController;
         private PlayerDash _cachedDash;
         private MeleeAttack _cachedMelee;
         private PlayerSwordSkills _cachedSkills;
         private PlayerBlockParry _cachedBlockParry;
         private NetworkObject _cachedLocalPlayer;
+        private bool _subscribedToMatch;
 
         private void Awake()
         {
@@ -59,11 +62,12 @@ namespace MonsterKnight.Match
         public override void OnNetworkSpawn()
         {
             ResolveMatchManager();
+            SecondsRemaining.OnValueChanged -= HandleSecondsChanged;
             SecondsRemaining.OnValueChanged += HandleSecondsChanged;
 
+            SubscribeMatchManager();
             if (matchManager != null)
             {
-                matchManager.OnPhaseChanged += HandlePhaseChanged;
                 HandlePhaseChanged(matchManager.CurrentPhase.Value);
             }
 
@@ -73,11 +77,7 @@ namespace MonsterKnight.Match
         public override void OnNetworkDespawn()
         {
             SecondsRemaining.OnValueChanged -= HandleSecondsChanged;
-
-            if (matchManager != null)
-            {
-                matchManager.OnPhaseChanged -= HandlePhaseChanged;
-            }
+            UnsubscribeMatchManager();
 
             StopCountdownRoutine();
             SetLocalControlsLocked(false);
@@ -93,9 +93,20 @@ namespace MonsterKnight.Match
 
         private void Update()
         {
+            if (!IsSpawned)
+            {
+                return;
+            }
+
+            if (!_subscribedToMatch || matchManager == null)
+            {
+                ResolveMatchManager();
+                SubscribeMatchManager();
+            }
+
             // Retry lock cleanly if DuelCountdown began before the local PlayerObject finished spawning
             // or if another script unexpectedly re-enabled a movement/combat component mid-countdown.
-            if (IsSpawned && IsCountingDown)
+            if (IsCountingDown)
             {
                 bool anyUnlocked = !_controlsLocked ||
                                    (_cachedMotor != null && _cachedMotor.enabled) ||
@@ -107,6 +118,11 @@ namespace MonsterKnight.Match
                 {
                     SetLocalControlsLocked(true);
                 }
+            }
+            else if (_controlsLocked)
+            {
+                // Fail-safe unlock if phase has already left DuelCountdown (prevents permanent Client P2 freeze).
+                SetLocalControlsLocked(false);
             }
         }
 
@@ -147,19 +163,22 @@ namespace MonsterKnight.Match
 
             StopCountdownRoutine();
 
-            if (_controlsLocked)
+            if (phase == MatchPhase.PvP)
             {
-                SetLocalControlsLocked(false);
-            }
-
-            if (phase == MatchPhase.PvP && _wasInCountdown)
-            {
+                // Force-unlock even if _controlsLocked was false (e.g. Safe Shop disabled combat
+                // and DuelCountdown was missed or finished early on Client P2).
+                ForceUnlockLocalControls();
                 _wasInCountdown = false;
                 EnsureLocalCursorLockedForDuel();
                 OnDuelStarted?.Invoke();
             }
-            else if (phase != MatchPhase.PvP)
+            else
             {
+                if (_controlsLocked)
+                {
+                    SetLocalControlsLocked(false);
+                }
+
                 _wasInCountdown = false;
 
                 if (IsServer && IsSpawned)
@@ -216,6 +235,25 @@ namespace MonsterKnight.Match
             }
         }
 
+        /// <summary>
+        /// Unconditionally re-enables all local movement and combat components (used entering PvP).
+        /// </summary>
+        public void ForceUnlockLocalControls()
+        {
+            if (TryCacheLocalPlayer())
+            {
+                if (_cachedController != null) _cachedController.enabled = true;
+                if (_cachedLook != null) _cachedLook.enabled = true;
+                if (_cachedMotor != null) _cachedMotor.enabled = true;
+                if (_cachedDash != null) _cachedDash.enabled = true;
+                if (_cachedMelee != null) _cachedMelee.enabled = true;
+                if (_cachedSkills != null) _cachedSkills.enabled = true;
+                if (_cachedBlockParry != null) _cachedBlockParry.enabled = true;
+            }
+
+            _controlsLocked = false;
+        }
+
         private void SetLocalControlsLocked(bool locked)
         {
             if (locked)
@@ -249,16 +287,7 @@ namespace MonsterKnight.Match
                 return;
             }
 
-            if (TryCacheLocalPlayer())
-            {
-                if (_cachedMotor != null) _cachedMotor.enabled = true;
-                if (_cachedDash != null) _cachedDash.enabled = true;
-                if (_cachedMelee != null) _cachedMelee.enabled = true;
-                if (_cachedSkills != null) _cachedSkills.enabled = true;
-                if (_cachedBlockParry != null) _cachedBlockParry.enabled = true;
-            }
-
-            _controlsLocked = false;
+            ForceUnlockLocalControls();
         }
 
         private void EnsureLocalCursorLockedForDuel()
@@ -295,6 +324,8 @@ namespace MonsterKnight.Match
             {
                 _cachedLocalPlayer = localPlayer;
                 _cachedMotor = localPlayer.GetComponent<FirstPersonMotor>();
+                _cachedLook = localPlayer.GetComponent<FirstPersonLook>();
+                _cachedController = localPlayer.GetComponent<CharacterController>();
                 _cachedDash = localPlayer.GetComponent<PlayerDash>();
                 _cachedMelee = localPlayer.GetComponent<MeleeAttack>();
                 _cachedSkills = localPlayer.GetComponent<PlayerSwordSkills>();
@@ -308,10 +339,34 @@ namespace MonsterKnight.Match
         {
             _cachedLocalPlayer = null;
             _cachedMotor = null;
+            _cachedLook = null;
+            _cachedController = null;
             _cachedDash = null;
             _cachedMelee = null;
             _cachedSkills = null;
             _cachedBlockParry = null;
+        }
+
+        private void SubscribeMatchManager()
+        {
+            if (matchManager == null)
+            {
+                return;
+            }
+
+            matchManager.OnPhaseChanged -= HandlePhaseChanged;
+            matchManager.OnPhaseChanged += HandlePhaseChanged;
+            _subscribedToMatch = true;
+        }
+
+        private void UnsubscribeMatchManager()
+        {
+            if (matchManager != null)
+            {
+                matchManager.OnPhaseChanged -= HandlePhaseChanged;
+            }
+
+            _subscribedToMatch = false;
         }
 
         private void StopCountdownRoutine()

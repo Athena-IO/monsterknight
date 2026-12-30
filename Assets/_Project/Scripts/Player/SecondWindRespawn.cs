@@ -127,6 +127,12 @@ namespace MonsterKnight.Player
         public void SetWavePhaseActive(bool active)
         {
             isWavePhaseActive = active;
+            if (!active && _respawnRoutine != null)
+            {
+                StopCoroutine(_respawnRoutine);
+                _respawnRoutine = null;
+                SetControlsEnabled(true);
+            }
         }
 
         public void SetSpawnPoint(Transform targetSpawn)

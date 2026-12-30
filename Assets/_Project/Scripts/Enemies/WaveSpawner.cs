@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using MonsterKnight.Match;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace MonsterKnight.Enemies
@@ -24,6 +26,14 @@ namespace MonsterKnight.Enemies
         [Header("Spawn Locations")]
         [Tooltip("Transforms where enemies spawn in round-robin order. Falls back to this object if empty.")]
         [SerializeField] private Transform[] spawnPoints;
+        [Tooltip("Max allowed XZ distance from the local player's arena anchor before rejecting a spawn point (prevents Client P2 spawning in Host's Arena_A!).")]
+        [Min(10f)] [SerializeField] private float maxSpawnDistanceFromArena = 45f;
+        [Tooltip("Fallback ring radius (meters) around local arena anchor when no valid local EnemySpawn_* points exist.")]
+        [Min(4f)] [SerializeField] private float fallbackRingRadius = 11f;
+        [SerializeField] private string hostArenaName = "Arena_A";
+        [SerializeField] private string clientArenaName = "Arena_B";
+        [SerializeField] private string hostPlayerSpawnName = "SpawnPoint_P1";
+        [SerializeField] private string clientPlayerSpawnName = "SpawnPoint_P2";
 
         [Header("Targeting")]
         [Tooltip("Target passed to spawned EnemyChaseAI instances (e.g. local Knight_FP or test dummy).")]
@@ -62,18 +72,27 @@ namespace MonsterKnight.Enemies
         private readonly List<EnemyUnit> _subscribedUnits = new List<EnemyUnit>();
         private readonly List<HorsemanMount> _subscribedMounts = new List<HorsemanMount>();
         private readonly List<WaveEnemyEntry> _resolvedEntries = new List<WaveEnemyEntry>();
+        private readonly List<Transform> _activeSpawnPoints = new List<Transform>();
         private Coroutine _spawnRoutine;
         private Coroutine _interWaveRoutine;
         private int _currentWaveIndex = -1;
         private bool _waveActive;
+        private Vector3 _activeArenaAnchor;
+        private bool _hasActiveArenaAnchor;
+        private bool _spawnPointsResolvedForRole;
+        private bool _resolvedAsClient;
 
         public Transform PlayerTarget => playerTarget;
         public bool IsWaveActive => _waveActive;
 
         /// <summary>
-        /// Returns the world position of the first configured spawn point (falls back to spawner transform).
+        /// Returns the world position of the first local arena spawn point.
         /// </summary>
-        public Vector3 GetFirstSpawnPosition() => GetSpawnPoint(0).position;
+        public Vector3 GetFirstSpawnPosition()
+        {
+            GetSpawnPose(0, out Vector3 pos, out _);
+            return pos;
+        }
 
         /// <summary>
         /// Finds the nearest living spawned enemy to <paramref name="origin"/>.
@@ -267,6 +286,7 @@ namespace MonsterKnight.Enemies
             }
 
             ResetSpawner();
+            ResolveLocalSpawnPoints();
             _waveActive = true;
             int waveNum = CurrentWaveNumber > 0 ? CurrentWaveNumber : 1;
             OnWaveStarted?.Invoke(waveNum, GetFirstSpawnPosition());
@@ -279,6 +299,9 @@ namespace MonsterKnight.Enemies
         public void ResetSequence()
         {
             _currentWaveIndex = -1;
+            _activeSpawnPoints.Clear();
+            _hasActiveArenaAnchor = false;
+            _spawnPointsResolvedForRole = false;
             ResetSpawner();
         }
 
@@ -412,8 +435,8 @@ namespace MonsterKnight.Enemies
                 WaveEnemyEntry entry = _resolvedEntries[e];
                 for (int i = 0; i < entry.count; i++)
                 {
-                    Transform point = GetSpawnPoint(globalSpawnIndex);
-                    GameObject enemy = Instantiate(entry.enemyPrefab, point.position, point.rotation);
+                    GetSpawnPose(globalSpawnIndex, out Vector3 spawnPos, out Quaternion spawnRot);
+                    GameObject enemy = Instantiate(entry.enemyPrefab, spawnPos, spawnRot);
                     _spawnedEnemies.Add(enemy);
                     SpawnedCount++;
                     globalSpawnIndex++;
@@ -545,18 +568,219 @@ namespace MonsterKnight.Enemies
             _subscribedMounts.Clear();
         }
 
-        private Transform GetSpawnPoint(int spawnIndex)
+        /// <summary>
+        /// Resolves wave spawn points strictly for the local peer's arena:
+        /// Host P1 -> Arena_A, Client P2 -> Arena_B (never spawns Client P2's waves 210m away in Arena_A!).
+        /// Skips blocking-wall / Safe Shop transforms and falls back to a local XZ ring if none are valid.
+        /// </summary>
+        private void ResolveLocalSpawnPoints()
         {
-            if (spawnPoints != null && spawnPoints.Length > 0)
+            _activeSpawnPoints.Clear();
+            _hasActiveArenaAnchor = false;
+
+            NetworkManager netMgr = NetworkManager.Singleton;
+            bool isNetworked = netMgr != null && netMgr.IsListening;
+            if (!isNetworked)
             {
-                Transform candidate = spawnPoints[spawnIndex % spawnPoints.Length];
-                if (candidate != null)
+                _spawnPointsResolvedForRole = false;
+                if (spawnPoints != null)
                 {
-                    return candidate;
+                    for (int i = 0; i < spawnPoints.Length; i++)
+                    {
+                        if (spawnPoints[i] != null)
+                        {
+                            _activeSpawnPoints.Add(spawnPoints[i]);
+                        }
+                    }
+                }
+                return;
+            }
+
+            bool isClient = !netMgr.IsServer;
+            _resolvedAsClient = isClient;
+            _spawnPointsResolvedForRole = true;
+
+            string targetArenaName = isClient ? clientArenaName : hostArenaName;
+            string otherArenaName = isClient ? hostArenaName : clientArenaName;
+            string targetPlayerSpawnName = isClient ? clientPlayerSpawnName : hostPlayerSpawnName;
+
+            GameObject arenaGo = !string.IsNullOrEmpty(targetArenaName) ? GameObject.Find(targetArenaName) : null;
+            ArenaSpawnRig arenaRig = arenaGo != null ? arenaGo.GetComponent<ArenaSpawnRig>() : null;
+
+            if (arenaRig != null && arenaRig.PlayerSpawn != null)
+            {
+                _activeArenaAnchor = arenaRig.PlayerSpawn.position;
+                _hasActiveArenaAnchor = true;
+            }
+            else if (arenaGo != null)
+            {
+                Transform playerSpawnTf = FindChildByTrimmedName(arenaGo.transform, targetPlayerSpawnName);
+                _activeArenaAnchor = playerSpawnTf != null ? playerSpawnTf.position : arenaGo.transform.position;
+                _hasActiveArenaAnchor = true;
+            }
+            else if (playerTarget != null)
+            {
+                _activeArenaAnchor = playerTarget.position;
+                _hasActiveArenaAnchor = true;
+            }
+
+            // On Host, keep explicitly wired valid Arena_A spawnPoints if present.
+            if (!isClient && spawnPoints != null)
+            {
+                for (int i = 0; i < spawnPoints.Length; i++)
+                {
+                    TryAddCandidateSpawn(spawnPoints[i], otherArenaName);
                 }
             }
 
-            return transform;
+            // On Client P2 (or Host fallback), read local ArenaSpawnRig enemy spawn points first.
+            if (_activeSpawnPoints.Count == 0 && arenaRig != null && arenaRig.EnemySpawnPoints != null)
+            {
+                Transform[] rigSpawns = arenaRig.EnemySpawnPoints;
+                for (int i = 0; i < rigSpawns.Length; i++)
+                {
+                    TryAddCandidateSpawn(rigSpawns[i], otherArenaName);
+                }
+            }
+
+            // Next fallback: scan clean EnemySpawn_* children inside the local arena.
+            if (_activeSpawnPoints.Count == 0 && arenaGo != null)
+            {
+                Transform[] children = arenaGo.GetComponentsInChildren<Transform>(true);
+                for (int i = 0; i < children.Length; i++)
+                {
+                    Transform child = children[i];
+                    if (child != null && child.name.Trim().StartsWith("EnemySpawn_", StringComparison.Ordinal))
+                    {
+                        TryAddCandidateSpawn(child, otherArenaName);
+                    }
+                }
+            }
+
+            Debug.Log(
+                $"[WaveSpawner] Local spawn resolve for {(isClient ? "Client P2" : "Host P1")} ({targetArenaName}): " +
+                $"anchor={(_hasActiveArenaAnchor ? _activeArenaAnchor.ToString("F1") : "None")}, " +
+                $"validSpawns={_activeSpawnPoints.Count} (fallbackRing={_activeSpawnPoints.Count == 0}).",
+                this);
+        }
+
+        private void TryAddCandidateSpawn(Transform candidate, string otherArenaName)
+        {
+            if (candidate == null || _activeSpawnPoints.Contains(candidate))
+            {
+                return;
+            }
+
+            string path = GetHierarchyPath(candidate);
+            string lower = path.ToLowerInvariant();
+            if (lower.Contains("buildtest_b") || lower.Contains("blocking wall") || lower.Contains("block doors"))
+            {
+                return;
+            }
+
+            if (!string.IsNullOrEmpty(otherArenaName) && path.Contains(otherArenaName))
+            {
+                return;
+            }
+
+            if (_hasActiveArenaAnchor && PlanarDistance(candidate.position, _activeArenaAnchor) > maxSpawnDistanceFromArena)
+            {
+                return;
+            }
+
+            _activeSpawnPoints.Add(candidate);
+        }
+
+        private void GetSpawnPose(int spawnIndex, out Vector3 position, out Quaternion rotation)
+        {
+            NetworkManager netMgr = NetworkManager.Singleton;
+            bool isNetworked = netMgr != null && netMgr.IsListening;
+            bool isClient = isNetworked && !netMgr.IsServer;
+            if (isNetworked && (!_spawnPointsResolvedForRole || _resolvedAsClient != isClient))
+            {
+                ResolveLocalSpawnPoints();
+            }
+
+            if (_activeSpawnPoints.Count > 0)
+            {
+                Transform candidate = _activeSpawnPoints[Mathf.Abs(spawnIndex) % _activeSpawnPoints.Count];
+                if (candidate != null &&
+                    (!isNetworked || !_hasActiveArenaAnchor || PlanarDistance(candidate.position, _activeArenaAnchor) <= maxSpawnDistanceFromArena))
+                {
+                    position = candidate.position;
+                    rotation = candidate.rotation;
+                    return;
+                }
+            }
+
+            if (!isNetworked && spawnPoints != null && spawnPoints.Length > 0)
+            {
+                Transform legacy = spawnPoints[Mathf.Abs(spawnIndex) % spawnPoints.Length];
+                if (legacy != null)
+                {
+                    position = legacy.position;
+                    rotation = legacy.rotation;
+                    return;
+                }
+            }
+
+            Vector3 anchor = _hasActiveArenaAnchor
+                ? _activeArenaAnchor
+                : (playerTarget != null ? playerTarget.position : transform.position);
+
+            // Safe 4-point XZ ring inside the local arena facing the player spawn anchor.
+            float angleDeg = (Mathf.Abs(spawnIndex) % 4) * 90f;
+            float angleRad = angleDeg * Mathf.Deg2Rad;
+            Vector3 offset = new Vector3(Mathf.Cos(angleRad), 0f, Mathf.Sin(angleRad)) * fallbackRingRadius;
+            position = anchor + offset;
+
+            Vector3 rayOrigin = position + Vector3.up * 3f;
+            if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, 8f, ~(1 << 6), QueryTriggerInteraction.Ignore))
+            {
+                position.y = hit.point.y + 0.05f;
+            }
+
+            Vector3 lookDir = anchor - position;
+            lookDir.y = 0f;
+            rotation = lookDir.sqrMagnitude > 0.001f ? Quaternion.LookRotation(lookDir.normalized, Vector3.up) : Quaternion.identity;
+        }
+
+        private static float PlanarDistance(Vector3 a, Vector3 b)
+        {
+            float dx = a.x - b.x;
+            float dz = a.z - b.z;
+            return Mathf.Sqrt(dx * dx + dz * dz);
+        }
+
+        private static Transform FindChildByTrimmedName(Transform root, string targetName)
+        {
+            if (root == null || string.IsNullOrEmpty(targetName))
+            {
+                return null;
+            }
+
+            Transform[] all = root.GetComponentsInChildren<Transform>(true);
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i] != null && all[i].name.Trim() == targetName)
+                {
+                    return all[i];
+                }
+            }
+
+            return null;
+        }
+
+        private static string GetHierarchyPath(Transform t)
+        {
+            string path = t.name;
+            Transform cur = t.parent;
+            while (cur != null)
+            {
+                path = cur.name + "/" + path;
+                cur = cur.parent;
+            }
+            return path;
         }
 
         private void PruneDestroyedEnemies()

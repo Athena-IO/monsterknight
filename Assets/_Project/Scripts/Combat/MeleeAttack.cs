@@ -111,6 +111,7 @@ namespace MonsterKnight.Combat
             }
 
             _bufferTimer = 0f;
+            _staggerTimer = 0f;
         }
 
         private void Update()

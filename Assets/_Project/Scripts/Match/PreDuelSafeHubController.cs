@@ -212,12 +212,12 @@ namespace MonsterKnight.Match
                 SyncedHubActive.Value = false;
                 ExitHubAllRpc(unlockCombat: false);
             }
-            else if ((nextPhase == MatchPhase.Lobby || nextPhase == MatchPhase.Waves || nextPhase == MatchPhase.MatchOver) && SyncedHubActive.Value)
+            else if ((nextPhase == MatchPhase.Lobby || nextPhase == MatchPhase.Waves || nextPhase == MatchPhase.PvP || nextPhase == MatchPhase.MatchOver) && SyncedHubActive.Value)
             {
                 _serverTimeRemainingLocal = 0f;
                 SyncedTimeRemaining.Value = 0f;
                 SyncedHubActive.Value = false;
-                ExitHubAllRpc(unlockCombat: nextPhase == MatchPhase.Waves);
+                ExitHubAllRpc(unlockCombat: nextPhase == MatchPhase.Waves || nextPhase == MatchPhase.PvP);
             }
         }
 

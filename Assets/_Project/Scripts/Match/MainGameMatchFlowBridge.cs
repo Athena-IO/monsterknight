@@ -45,6 +45,8 @@ namespace MonsterKnight.Match
         private bool _duelHudBound;
         private bool _isLeaving;
         private bool _hasSyncedPhase;
+        private bool _needsWaveRetryForLocalPlayer;
+        private bool _loggedPvPUnlockRecovery;
         private MatchPhase _lastAppliedPhase = MatchPhase.Lobby;
         private Coroutine _nextRoundRoutine;
         private GameObject _waveBannerObj;
@@ -135,13 +137,24 @@ namespace MonsterKnight.Match
                     HandleMatchPhaseChanged(netPhase);
                 }
 
-                if (netPhase == MatchPhase.Waves && waveSpawner != null && waveSpawner.PlayerTarget == null)
+                if (netPhase == MatchPhase.Waves)
                 {
                     GameObject localPlayerObj = NetworkManager.Singleton.LocalClient?.PlayerObject?.gameObject;
-                    if (localPlayerObj != null)
+                    if (_needsWaveRetryForLocalPlayer && localPlayerObj != null)
+                    {
+                        _needsWaveRetryForLocalPlayer = false;
+                        StartLocalWaveEncounter();
+                    }
+                    else if (waveSpawner != null && waveSpawner.PlayerTarget == null && localPlayerObj != null)
                     {
                         waveSpawner.SetPlayerTarget(localPlayerObj.transform);
                     }
+                }
+                else if (netPhase == MatchPhase.PvP)
+                {
+                    // Defensive fail-safe: guarantee local player (especially Client P2) is never stuck
+                    // frozen during live PvP due to a missed RPC or prior Safe Shop lock.
+                    EnsureLocalPlayerControlsUnlocked(logIfRecovered: !_loggedPvPUnlockRecovery);
                 }
             }
 
@@ -298,6 +311,8 @@ namespace MonsterKnight.Match
 
                 _duelHudBound = false;
                 _hasSyncedPhase = false;
+                _needsWaveRetryForLocalPlayer = false;
+                _loggedPvPUnlockRecovery = false;
                 _lastAppliedPhase = MatchPhase.Lobby;
                 SetScoreboardVisible(false);
 
@@ -347,6 +362,7 @@ namespace MonsterKnight.Match
 
                 case MatchPhase.Waves:
                     _duelHudBound = false;
+                    _loggedPvPUnlockRecovery = false;
                     SetRoundOverBannerVisible(false);
                     mainMenuUI?.Hide();
                     lobbyRoomUI?.Hide();
@@ -354,11 +370,14 @@ namespace MonsterKnight.Match
                     duelHudUI?.Hide();
                     waveHudUI?.Show();
                     SetLocalCursorActive(true);
+                    EnsureLocalPlayerControlsUnlocked(logIfRecovered: false);
                     StartLocalWaveEncounter();
                     break;
 
                 case MatchPhase.Shop:
                 case MatchPhase.WaitingForOpponent:
+                    _needsWaveRetryForLocalPlayer = false;
+                    _loggedPvPUnlockRecovery = false;
                     SetWaveBannerVisible(false);
                     SetRoundOverBannerVisible(false);
                     mainMenuUI?.Hide();
@@ -369,7 +388,8 @@ namespace MonsterKnight.Match
                     break;
 
                 case MatchPhase.DuelCountdown:
-                case MatchPhase.PvP:
+                    _needsWaveRetryForLocalPlayer = false;
+                    _loggedPvPUnlockRecovery = false;
                     SetWaveBannerVisible(false);
                     SetRoundOverBannerVisible(false);
                     mainMenuUI?.Hide();
@@ -379,6 +399,20 @@ namespace MonsterKnight.Match
                     duelHudUI?.Show();
                     TryBindDuelHudHealths();
                     SetLocalCursorActive(true);
+                    break;
+
+                case MatchPhase.PvP:
+                    _needsWaveRetryForLocalPlayer = false;
+                    SetWaveBannerVisible(false);
+                    SetRoundOverBannerVisible(false);
+                    mainMenuUI?.Hide();
+                    lobbyRoomUI?.Hide();
+                    winnerScreenUI?.Hide();
+                    waveHudUI?.Hide();
+                    duelHudUI?.Show();
+                    TryBindDuelHudHealths();
+                    SetLocalCursorActive(true);
+                    EnsureLocalPlayerControlsUnlocked(logIfRecovered: false);
                     break;
 
                 case MatchPhase.MatchOver:
@@ -406,6 +440,13 @@ namespace MonsterKnight.Match
                 if (localObj != null)
                 {
                     waveSpawner.SetPlayerTarget(localObj.transform);
+                    _needsWaveRetryForLocalPlayer = false;
+                }
+                else if (NetworkManager.Singleton != null && NetworkManager.Singleton.IsListening)
+                {
+                    // Wait for Client P2's PlayerObject to finish spawning so WaveSpawner resolves Arena_B around it.
+                    _needsWaveRetryForLocalPlayer = true;
+                    return;
                 }
 
                 // Best-of-3 mode always drives exact round wave slices (R1: 1-3, R2: 4-6, R3: 7-9)
@@ -416,7 +457,58 @@ namespace MonsterKnight.Match
             }
             else
             {
+                _needsWaveRetryForLocalPlayer = true;
                 Debug.LogWarning("[MainGameMatchFlowBridge] WaveSpawner not found in scene — run AUTO-SETUP Main_Game UI to spawn waves.");
+            }
+        }
+
+        private void EnsureLocalPlayerControlsUnlocked(bool logIfRecovered)
+        {
+            if (NetworkManager.Singleton == null)
+            {
+                return;
+            }
+
+            bool modalOpen = (mainMenuUI != null && mainMenuUI.IsVisible) ||
+                             (lobbyRoomUI != null && lobbyRoomUI.IsVisible) ||
+                             (winnerScreenUI != null && winnerScreenUI.IsVisible) ||
+                             (pauseMenuUI != null && pauseMenuUI.IsVisible) ||
+                             ShopkeeperNpc.IsAnyOpen;
+            if (modalOpen)
+            {
+                return;
+            }
+
+            GameObject localObj = NetworkManager.Singleton.LocalClient?.PlayerObject?.gameObject;
+            if (localObj == null)
+            {
+                return;
+            }
+
+            if (localObj.TryGetComponent(out SecondWindRespawn sw) && sw.IsRespawning)
+            {
+                return;
+            }
+
+            bool recovered = false;
+            if (localObj.TryGetComponent(out CharacterController cc) && !cc.enabled) { cc.enabled = true; recovered = true; }
+            if (localObj.TryGetComponent(out FirstPersonLook look) && !look.enabled) { look.enabled = true; recovered = true; }
+            if (localObj.TryGetComponent(out FirstPersonMotor motor) && !motor.enabled) { motor.enabled = true; recovered = true; }
+            if (localObj.TryGetComponent(out PlayerDash dash) && !dash.enabled) { dash.enabled = true; recovered = true; }
+            if (localObj.TryGetComponent(out MeleeAttack melee) && !melee.enabled) { melee.enabled = true; recovered = true; }
+            if (localObj.TryGetComponent(out PlayerSwordSkills skills) && !skills.enabled) { skills.enabled = true; recovered = true; }
+            if (localObj.TryGetComponent(out PlayerBlockParry blockParry) && !blockParry.enabled) { blockParry.enabled = true; recovered = true; }
+
+            if (localObj.TryGetComponent(out CursorController cursor) && !cursor.IsGameplayInputActive)
+            {
+                cursor.SetGameplayInputActive(true);
+                recovered = true;
+            }
+
+            if (recovered && logIfRecovered)
+            {
+                _loggedPvPUnlockRecovery = true;
+                Debug.LogWarning("[MainGameMatchFlowBridge] Fail-safe unlocked disabled local player controls during active gameplay.");
             }
         }
 

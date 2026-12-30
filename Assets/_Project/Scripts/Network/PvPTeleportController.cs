@@ -48,6 +48,7 @@ namespace MonsterKnight.Network
 
             if (matchManager != null)
             {
+                matchManager.OnPhaseChanged -= HandlePhaseChanged;
                 matchManager.OnPhaseChanged += HandlePhaseChanged;
             }
         }
@@ -169,6 +170,12 @@ namespace MonsterKnight.Network
                 else
                 {
                     playerObject.transform.SetPositionAndRotation(targetPos, targetRot);
+                }
+
+                // Guarantee CharacterController cannot remain disabled if it was off before Teleport().
+                if (playerObject.TryGetComponent(out CharacterController cc))
+                {
+                    cc.enabled = true;
                 }
 
                 if (playerObject.TryGetComponent(out FirstPersonLook look))
