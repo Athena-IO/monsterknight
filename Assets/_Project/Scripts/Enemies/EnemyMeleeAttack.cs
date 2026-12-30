@@ -220,6 +220,11 @@ namespace MonsterKnight.Enemies
         {
             Vector3 selfPos = transform.position;
             Vector3 targetPos = target.position;
+            if (Mathf.Abs(targetPos.y - selfPos.y) > 2.4f)
+            {
+                return false;
+            }
+
             selfPos.y = 0f;
             targetPos.y = 0f;
 

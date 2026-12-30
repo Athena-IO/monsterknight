@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 875d91788f6f5e14dacd8c6a9b8cd660, type: 3}
   m_Name: Card_AttackDamage
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Upgrades.UpgradeCardData
-  cardTitle: Attack Power
-  description: +5 sword damage added to every melee hit.
-  valueDisplayText: +5 Damage
+  cardTitle: Monster Attack
+  description: Fuel your blade! +5 raw Monster damage every swing.
+  valueDisplayText: +5 Monster Power
   statType: 1
   upgradeAmount: 5
   isReservedPlaceholder: 0

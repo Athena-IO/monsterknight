@@ -4,8 +4,9 @@ using UnityEngine;
 namespace MonsterKnight.Enemies
 {
     /// <summary>
-    /// Moves the enemy across the horizontal XZ plane toward a target transform
-    /// and stops cleanly at <see cref="EnemyStats.attackRange"/>.
+    /// Moves the enemy across the arena toward a target transform (routing around platform walls
+    /// and up stairs via NavMesh + physical step-up) and stops cleanly at <see cref="EnemyStats.attackRange"/>
+    /// when within vertical attack reach.
     /// </summary>
     public class EnemyChaseAI : MonoBehaviour
     {
@@ -16,9 +17,10 @@ namespace MonsterKnight.Enemies
 
         [Header("Movement Tuning")]
         [SerializeField, Min(1f)] private float turnSpeed = 12f;
+        [SerializeField, Min(0.5f)] private float maxVerticalAttackDelta = 2.2f;
 
         [Header("Ground Alignment & Wall Collision")]
-        [Tooltip("Keeps the enemy's feet flush on the arena floor even if spawned slightly above Y=0.")]
+        [Tooltip("Keeps the enemy's feet flush on the arena floor/stairs even if spawned slightly above Y=0.")]
         [SerializeField] private bool snapToGround = true;
         [SerializeField] private LayerMask groundMask = ~(1 << 6);
         [Tooltip("Blocks enemy movement through solid walls and obstacles.")]
@@ -26,7 +28,7 @@ namespace MonsterKnight.Enemies
         [SerializeField, Min(0.01f)] private float wallSkinWidth = 0.08f;
 
         private CapsuleCollider _capsuleCollider;
-        private readonly RaycastHit[] _wallCastHits = new RaycastHit[12];
+        private readonly EnemyNavigationHelper _nav = new EnemyNavigationHelper();
 
         /// <summary>
         /// Current chase target transform.
@@ -34,7 +36,7 @@ namespace MonsterKnight.Enemies
         public Transform Target => target;
 
         /// <summary>
-        /// True when the enemy is alive, has a target, and is within <see cref="EnemyStats.attackRange"/> on XZ.
+        /// True when the enemy is alive, has a target, and is within <see cref="EnemyStats.attackRange"/> on XZ and vertical reach.
         /// </summary>
         public bool IsInAttackRange { get; private set; }
 
@@ -56,6 +58,7 @@ namespace MonsterKnight.Enemies
         private void OnDisable()
         {
             IsInAttackRange = false;
+            _nav.Reset();
         }
 
         /// <summary>
@@ -67,6 +70,7 @@ namespace MonsterKnight.Enemies
             if (target == null)
             {
                 IsInAttackRange = false;
+                _nav.Reset();
             }
         }
 
@@ -80,167 +84,79 @@ namespace MonsterKnight.Enemies
 
             Vector3 currentPos = transform.position;
             Vector3 toTarget = target.position - currentPos;
+            float verticalDelta = Mathf.Abs(toTarget.y);
             toTarget.y = 0f;
 
             float sqrDist = toTarget.sqrMagnitude;
-            if (sqrDist > 0.0001f)
-            {
-                Quaternion targetRot = Quaternion.LookRotation(toTarget.normalized, Vector3.up);
-                transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, turnSpeed * Time.deltaTime);
-            }
-
             float attackRange = enemyUnit.Stats.attackRange;
-            if (sqrDist <= attackRange * attackRange)
+            bool inHorizontalRange = sqrDist <= attackRange * attackRange;
+            bool inVerticalRange = verticalDelta <= maxVerticalAttackDelta;
+
+            if (inHorizontalRange && inVerticalRange)
             {
+                if (sqrDist > 0.0001f)
+                {
+                    Quaternion targetRot = Quaternion.LookRotation(toTarget.normalized, Vector3.up);
+                    transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, turnSpeed * Time.deltaTime);
+                }
+
                 IsInAttackRange = true;
-                AlignToGround(ref currentPos);
+                if (snapToGround)
+                {
+                    _nav.AlignToGround(transform, target, ref currentPos, groundMask);
+                }
                 transform.position = currentPos;
                 return;
             }
 
-            // Step slightly inside attackRange so float32 rounding never leaves the enemy stuck just outside.
+            // Route along elevation graph (around platforms & up stairs, or drop off nearest ledge).
+            Vector3 steerDir = _nav.ComputeMoveDirection(transform, target, obstacleMask);
+            if (steerDir.sqrMagnitude > 0.0001f)
+            {
+                Quaternion targetRot = Quaternion.LookRotation(steerDir, Vector3.up);
+                transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, turnSpeed * Time.deltaTime);
+            }
+
             const float stopMargin = 0.02f;
-            float distance = Mathf.Sqrt(sqrDist);
-            float targetDistance = Mathf.Max(0f, attackRange - stopMargin);
             float speedMultiplier = statusEffects != null ? statusEffects.MoveSpeedMultiplier : 1f;
             float maxStep = enemyUnit.Stats.moveSpeed * speedMultiplier * Time.deltaTime;
-            float remainingToStop = Mathf.Max(0f, distance - targetDistance);
-            float step = Mathf.Min(maxStep, remainingToStop);
-            if (step > 0f)
+            float step = maxStep;
+
+            if (inVerticalRange)
             {
-                Vector3 moveDelta = (toTarget / distance) * step;
-                currentPos = MoveWithWallCollision(currentPos, moveDelta);
+                float distance = Mathf.Sqrt(sqrDist);
+                float targetDistance = Mathf.Max(0f, attackRange - stopMargin);
+                float remainingToStop = Mathf.Max(0f, distance - targetDistance);
+                step = Mathf.Min(maxStep, remainingToStop);
+            }
+
+            if (step > 0f && steerDir.sqrMagnitude > 0.0001f)
+            {
+                Vector3 moveDelta = steerDir * step;
+                currentPos = _nav.MoveWithObstacles(
+                    transform,
+                    target,
+                    _capsuleCollider,
+                    currentPos,
+                    moveDelta,
+                    obstacleMask,
+                    groundMask,
+                    wallSkinWidth,
+                    0.45f,
+                    2.0f);
             }
 
             Vector3 postMoveToTarget = target.position - currentPos;
+            float postVerticalDelta = Mathf.Abs(postMoveToTarget.y);
             postMoveToTarget.y = 0f;
-            IsInAttackRange = postMoveToTarget.sqrMagnitude <= attackRange * attackRange;
+            IsInAttackRange = postMoveToTarget.sqrMagnitude <= attackRange * attackRange && postVerticalDelta <= maxVerticalAttackDelta;
 
-            AlignToGround(ref currentPos);
+            if (snapToGround)
+            {
+                _nav.AlignToGround(transform, target, ref currentPos, groundMask);
+            }
+
             transform.position = currentPos;
-        }
-
-        private Vector3 MoveWithWallCollision(Vector3 startPos, Vector3 desiredDelta)
-        {
-            desiredDelta.y = 0f;
-            float dist = desiredDelta.magnitude;
-            if (dist < 0.0001f)
-            {
-                return startPos;
-            }
-
-            Vector3 dir = desiredDelta / dist;
-            if (!TryCastWall(startPos, dir, dist, out RaycastHit firstHit))
-            {
-                return startPos + desiredDelta;
-            }
-
-            float safeDist = Mathf.Max(0f, firstHit.distance - wallSkinWidth);
-            Vector3 posAfterFirst = startPos + dir * safeDist;
-            float remaining = dist - safeDist;
-            if (remaining <= 0.0001f)
-            {
-                return posAfterFirst;
-            }
-
-            Vector3 wallNormal = firstHit.normal;
-            wallNormal.y = 0f;
-            if (wallNormal.sqrMagnitude < 0.0001f)
-            {
-                return posAfterFirst;
-            }
-
-            wallNormal.Normalize();
-            Vector3 slideDelta = Vector3.ProjectOnPlane(dir * remaining, wallNormal);
-            slideDelta.y = 0f;
-            float slideDist = slideDelta.magnitude;
-            if (slideDist < 0.0001f)
-            {
-                return posAfterFirst;
-            }
-
-            Vector3 slideDir = slideDelta / slideDist;
-            if (!TryCastWall(posAfterFirst, slideDir, slideDist, out RaycastHit slideHit))
-            {
-                return posAfterFirst + slideDelta;
-            }
-
-            float safeSlide = Mathf.Max(0f, slideHit.distance - wallSkinWidth);
-            return posAfterFirst + slideDir * safeSlide;
-        }
-
-        private bool TryCastWall(Vector3 origin, Vector3 direction, float distance, out RaycastHit closestWallHit)
-        {
-            float radius = _capsuleCollider != null ? Mathf.Max(0.2f, _capsuleCollider.radius * Mathf.Max(transform.lossyScale.x, transform.lossyScale.z)) : 0.45f;
-            float height = _capsuleCollider != null ? Mathf.Max(radius * 2f + 0.2f, _capsuleCollider.height * transform.lossyScale.y) : 2.0f;
-            float bottomY = origin.y + radius + 0.25f; // Above floor/small steps so ground never blocks movement.
-            float topY = Mathf.Max(bottomY + 0.05f, origin.y + height - radius);
-
-            Vector3 p1 = new Vector3(origin.x, bottomY, origin.z);
-            Vector3 p2 = new Vector3(origin.x, topY, origin.z);
-
-            int hitCount = Physics.CapsuleCastNonAlloc(
-                p1,
-                p2,
-                radius,
-                direction,
-                _wallCastHits,
-                distance + wallSkinWidth,
-                obstacleMask,
-                QueryTriggerInteraction.Ignore);
-
-            bool found = false;
-            float bestDist = float.MaxValue;
-            closestWallHit = default;
-
-            for (int i = 0; i < hitCount; i++)
-            {
-                RaycastHit hit = _wallCastHits[i];
-                if (hit.collider == null || hit.collider.isTrigger)
-                {
-                    continue;
-                }
-
-                // Skip floor/ramps; only collide against solid wall/pillar faces.
-                if (Mathf.Abs(hit.normal.y) > 0.65f)
-                {
-                    continue;
-                }
-
-                Transform hitRoot = hit.collider.transform.root;
-                if (hitRoot == transform.root || (target != null && hitRoot == target.root))
-                {
-                    continue;
-                }
-
-                if (hit.collider.GetComponentInParent<EnemyUnit>() != null || hit.collider.GetComponentInParent<HorsemanMount>() != null)
-                {
-                    continue;
-                }
-
-                if (hit.distance < bestDist)
-                {
-                    bestDist = hit.distance;
-                    closestWallHit = hit;
-                    found = true;
-                }
-            }
-
-            return found;
-        }
-
-        private void AlignToGround(ref Vector3 position)
-        {
-            if (!snapToGround)
-            {
-                return;
-            }
-
-            Vector3 rayOrigin = position + Vector3.up * 1.5f;
-            if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, 4f, groundMask, QueryTriggerInteraction.Ignore))
-            {
-                position.y = hit.point.y;
-            }
         }
     }
 }

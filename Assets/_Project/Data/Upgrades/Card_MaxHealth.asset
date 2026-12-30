@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 875d91788f6f5e14dacd8c6a9b8cd660, type: 3}
   m_Name: Card_MaxHealth
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Upgrades.UpgradeCardData
-  cardTitle: Max Health
-  description: +25 Max HP added and heals +25 HP right away.
-  valueDisplayText: +25 Max HP
+  cardTitle: Monster Health
+  description: Unleash Monster Health! +25 Max HP & instant +25 heal.
+  valueDisplayText: +25 Monster Health
   statType: 0
   upgradeAmount: 25
   isReservedPlaceholder: 0

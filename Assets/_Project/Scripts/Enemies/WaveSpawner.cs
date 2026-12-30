@@ -302,6 +302,7 @@ namespace MonsterKnight.Enemies
 
             ResetSpawner();
             ResolveLocalSpawnPoints();
+            ArenaNavigationGraph.WarmUpAt(_hasActiveArenaAnchor ? _activeArenaAnchor : (playerTarget != null ? playerTarget.position : transform.position));
             _waveActive = true;
             int waveNum = CurrentWaveNumber > 0 ? CurrentWaveNumber : 1;
             OnWaveStarted?.Invoke(waveNum, GetFirstSpawnPosition());

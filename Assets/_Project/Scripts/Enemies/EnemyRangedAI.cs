@@ -4,8 +4,9 @@ using UnityEngine;
 namespace MonsterKnight.Enemies
 {
     /// <summary>
-    /// Ranged enemy AI that maintains 6-10m spacing, plays a clear 0.6s glowing fireball charge telegraph
-    /// toward a locked target point (fairly dodgeable via Dash), then launches Projectile_Fireball.
+    /// Ranged enemy AI that maintains 6-10m spacing, climbs stairs / navigates around platforms
+    /// via NavMesh when out of range or sightline is blocked, plays a 0.6s fireball telegraph,
+    /// then launches Projectile_Fireball.
     /// </summary>
     public class EnemyRangedAI : MonoBehaviour
     {
@@ -47,20 +48,12 @@ namespace MonsterKnight.Enemies
         private Vector3 _lockedAimPoint;
         private Light _chargeLight;
         private CapsuleCollider _capsuleCollider;
-        private readonly RaycastHit[] _wallCastHits = new RaycastHit[12];
+        private readonly EnemyNavigationHelper _nav = new EnemyNavigationHelper();
 
         private void Awake()
         {
-            if (enemyUnit == null)
-            {
-                enemyUnit = GetComponent<EnemyUnit>();
-            }
-
-            if (statusEffects == null)
-            {
-                statusEffects = GetComponent<StatusEffectReceiver>();
-            }
-
+            if (enemyUnit == null) enemyUnit = GetComponent<EnemyUnit>();
+            if (statusEffects == null) statusEffects = GetComponent<StatusEffectReceiver>();
             _capsuleCollider = GetComponent<CapsuleCollider>();
             EnsureChargeLight();
             SetChargeOrbVisible(false);
@@ -69,11 +62,16 @@ namespace MonsterKnight.Enemies
         private void OnDisable()
         {
             CancelTelegraph();
+            _nav.Reset();
         }
 
         public void SetTarget(Transform newTarget)
         {
             target = newTarget;
+            if (target == null)
+            {
+                _nav.Reset();
+            }
         }
 
         private void Update()
@@ -106,20 +104,21 @@ namespace MonsterKnight.Enemies
                 return;
             }
 
-            UpdateSpacingAndFacing();
+            bool hasLos = HasClearLineOfSight();
+            UpdateSpacingAndFacing(hasLos);
 
             Vector3 flatToTarget = target.position - transform.position;
             flatToTarget.y = 0f;
             float dist = flatToTarget.magnitude;
             float maxShootDist = ResolveMaxShootDistance();
 
-            if (_cooldownTimer <= 0f && dist <= maxShootDist + 0.25f)
+            if (_cooldownTimer <= 0f && dist <= maxShootDist + 0.25f && hasLos)
             {
                 BeginTelegraph();
             }
         }
 
-        private void UpdateSpacingAndFacing()
+        private void UpdateSpacingAndFacing(bool hasLineOfSight)
         {
             Vector3 toTarget = target.position - transform.position;
             toTarget.y = 0f;
@@ -129,35 +128,90 @@ namespace MonsterKnight.Enemies
                 return;
             }
 
-            Vector3 dir = toTarget / dist;
-            Quaternion lookRot = Quaternion.LookRotation(dir);
-            transform.rotation = Quaternion.Slerp(transform.rotation, lookRot, turnSpeed * Time.deltaTime);
-
+            Vector3 directDir = toTarget / dist;
             float baseSpeed = enemyUnit != null && enemyUnit.Stats != null ? enemyUnit.Stats.moveSpeed : fallbackMoveSpeed;
             float moveSpeed = baseSpeed * (statusEffects != null ? statusEffects.MoveSpeedMultiplier : 1f);
             float maxDist = ResolveMaxShootDistance();
-            float minDist = Mathf.Min(minPreferredDistance, maxDist - 0.5f);
+            float minDist = ResolveMinShootDistance(maxDist);
 
             Vector3 nextPos = transform.position;
-            if (dist > maxDist)
+            Vector3 faceDir = directDir;
+
+            // Advance along elevation graph (up stairs/around platforms, or drop off nearest edge) if too far OR blocked.
+            if (dist > maxDist || !hasLineOfSight)
             {
-                nextPos = MoveWithWallCollision(nextPos, dir * (moveSpeed * Time.deltaTime));
+                Vector3 navDir = _nav.ComputeMoveDirection(transform, target, obstacleMask);
+                if (navDir.sqrMagnitude > 0.001f)
+                {
+                    faceDir = navDir;
+                    nextPos = _nav.MoveWithObstacles(
+                        transform,
+                        target,
+                        _capsuleCollider,
+                        nextPos,
+                        navDir * (moveSpeed * Time.deltaTime),
+                        obstacleMask,
+                        groundMask,
+                        wallSkinWidth,
+                        0.42f,
+                        2.1f);
+                }
             }
             else if (dist < minDist)
             {
-                nextPos = MoveWithWallCollision(nextPos, -dir * (moveSpeed * retreatSpeedMultiplier * Time.deltaTime));
+                nextPos = _nav.MoveWithObstacles(
+                    transform,
+                    target,
+                    _capsuleCollider,
+                    nextPos,
+                    -directDir * (moveSpeed * retreatSpeedMultiplier * Time.deltaTime),
+                    obstacleMask,
+                    groundMask,
+                    wallSkinWidth,
+                    0.42f,
+                    2.1f);
             }
+
+            Quaternion lookRot = Quaternion.LookRotation(faceDir);
+            transform.rotation = Quaternion.Slerp(transform.rotation, lookRot, turnSpeed * Time.deltaTime);
 
             if (snapToGround)
             {
-                Vector3 rayOrigin = new Vector3(nextPos.x, nextPos.y + 1.5f, nextPos.z);
-                if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, 5f, groundMask, QueryTriggerInteraction.Ignore))
-                {
-                    nextPos.y = hit.point.y;
-                }
+                _nav.AlignToGround(transform, target, ref nextPos, groundMask);
             }
 
             transform.position = nextPos;
+        }
+
+        private bool HasClearLineOfSight()
+        {
+            if (target == null) return false;
+
+            Vector3 origin = fireMuzzle != null
+                ? fireMuzzle.position
+                : transform.position + Vector3.up * 1.35f;
+            Vector3 aimPoint = target.position + Vector3.up * targetAimHeightOffset;
+            Vector3 diff = aimPoint - origin;
+            float len = diff.magnitude;
+            if (len < 0.25f) return true;
+
+            if (Physics.Raycast(origin, diff / len, out RaycastHit hit, len, obstacleMask, QueryTriggerInteraction.Ignore))
+            {
+                Transform hitRoot = hit.collider.transform.root;
+                if (hitRoot == target.root || hitRoot == transform.root)
+                {
+                    return true;
+                }
+
+                if (hit.collider.GetComponentInParent<EnemyUnit>() != null || hit.collider.GetComponentInParent<HorsemanMount>() != null)
+                {
+                    return true;
+                }
+
+                return false;
+            }
+
+            return true;
         }
 
         private void BeginTelegraph()
@@ -206,7 +260,7 @@ namespace MonsterKnight.Enemies
                 ? fireMuzzle.position
                 : transform.position + Vector3.up * 1.35f + transform.forward * 0.7f;
 
-            Vector3 shootDir = (_lockedAimPoint - spawnPos);
+            Vector3 shootDir = _lockedAimPoint - spawnPos;
             if (shootDir.sqrMagnitude < 0.001f)
             {
                 shootDir = transform.forward;
@@ -249,8 +303,7 @@ namespace MonsterKnight.Enemies
 
         private void EnsureChargeLight()
         {
-            if (chargeOrbVisual == null)
-                return;
+            if (chargeOrbVisual == null) return;
 
             _chargeLight = chargeOrbVisual.GetComponentInChildren<Light>(true);
             if (_chargeLight == null)
@@ -286,126 +339,24 @@ namespace MonsterKnight.Enemies
             Vector3 dir = toTarget / dist;
             float baseSpeed = enemyUnit != null && enemyUnit.Stats != null ? enemyUnit.Stats.moveSpeed : fallbackMoveSpeed;
             float moveSpeed = baseSpeed * (statusEffects != null ? statusEffects.MoveSpeedMultiplier : 1f);
-            Vector3 nextPos = MoveWithWallCollision(transform.position, -dir * (moveSpeed * retreatSpeedMultiplier * Time.deltaTime));
+            Vector3 nextPos = _nav.MoveWithObstacles(
+                transform,
+                target,
+                _capsuleCollider,
+                transform.position,
+                -dir * (moveSpeed * retreatSpeedMultiplier * Time.deltaTime),
+                obstacleMask,
+                groundMask,
+                wallSkinWidth,
+                0.42f,
+                2.1f);
 
             if (snapToGround)
             {
-                Vector3 rayOrigin = new Vector3(nextPos.x, nextPos.y + 1.5f, nextPos.z);
-                if (Physics.Raycast(rayOrigin, Vector3.down, out RaycastHit hit, 5f, groundMask, QueryTriggerInteraction.Ignore))
-                {
-                    nextPos.y = hit.point.y;
-                }
+                _nav.AlignToGround(transform, target, ref nextPos, groundMask);
             }
 
             transform.position = nextPos;
-        }
-
-        private Vector3 MoveWithWallCollision(Vector3 startPos, Vector3 desiredDelta)
-        {
-            desiredDelta.y = 0f;
-            float dist = desiredDelta.magnitude;
-            if (dist < 0.0001f)
-            {
-                return startPos;
-            }
-
-            Vector3 dir = desiredDelta / dist;
-            if (!TryCastWall(startPos, dir, dist, out RaycastHit firstHit))
-            {
-                return startPos + desiredDelta;
-            }
-
-            float safeDist = Mathf.Max(0f, firstHit.distance - wallSkinWidth);
-            Vector3 posAfterFirst = startPos + dir * safeDist;
-            float remaining = dist - safeDist;
-            if (remaining <= 0.0001f)
-            {
-                return posAfterFirst;
-            }
-
-            Vector3 wallNormal = firstHit.normal;
-            wallNormal.y = 0f;
-            if (wallNormal.sqrMagnitude < 0.0001f)
-            {
-                return posAfterFirst;
-            }
-
-            wallNormal.Normalize();
-            Vector3 slideDelta = Vector3.ProjectOnPlane(dir * remaining, wallNormal);
-            slideDelta.y = 0f;
-            float slideDist = slideDelta.magnitude;
-            if (slideDist < 0.0001f)
-            {
-                return posAfterFirst;
-            }
-
-            Vector3 slideDir = slideDelta / slideDist;
-            if (!TryCastWall(posAfterFirst, slideDir, slideDist, out RaycastHit slideHit))
-            {
-                return posAfterFirst + slideDelta;
-            }
-
-            float safeSlide = Mathf.Max(0f, slideHit.distance - wallSkinWidth);
-            return posAfterFirst + slideDir * safeSlide;
-        }
-
-        private bool TryCastWall(Vector3 origin, Vector3 direction, float distance, out RaycastHit closestWallHit)
-        {
-            float radius = _capsuleCollider != null ? Mathf.Max(0.2f, _capsuleCollider.radius * Mathf.Max(transform.lossyScale.x, transform.lossyScale.z)) : 0.42f;
-            float height = _capsuleCollider != null ? Mathf.Max(radius * 2f + 0.2f, _capsuleCollider.height * transform.lossyScale.y) : 2.1f;
-            float bottomY = origin.y + radius + 0.25f;
-            float topY = Mathf.Max(bottomY + 0.05f, origin.y + height - radius);
-
-            Vector3 p1 = new Vector3(origin.x, bottomY, origin.z);
-            Vector3 p2 = new Vector3(origin.x, topY, origin.z);
-
-            int hitCount = Physics.CapsuleCastNonAlloc(
-                p1,
-                p2,
-                radius,
-                direction,
-                _wallCastHits,
-                distance + wallSkinWidth,
-                obstacleMask,
-                QueryTriggerInteraction.Ignore);
-
-            bool found = false;
-            float bestDist = float.MaxValue;
-            closestWallHit = default;
-
-            for (int i = 0; i < hitCount; i++)
-            {
-                RaycastHit hit = _wallCastHits[i];
-                if (hit.collider == null || hit.collider.isTrigger)
-                {
-                    continue;
-                }
-
-                if (Mathf.Abs(hit.normal.y) > 0.65f)
-                {
-                    continue;
-                }
-
-                Transform hitRoot = hit.collider.transform.root;
-                if (hitRoot == transform.root || (target != null && hitRoot == target.root))
-                {
-                    continue;
-                }
-
-                if (hit.collider.GetComponentInParent<EnemyUnit>() != null || hit.collider.GetComponentInParent<HorsemanMount>() != null)
-                {
-                    continue;
-                }
-
-                if (hit.distance < bestDist)
-                {
-                    bestDist = hit.distance;
-                    closestWallHit = hit;
-                    found = true;
-                }
-            }
-
-            return found;
         }
 
         private float ResolveMaxShootDistance()

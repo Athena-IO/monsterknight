@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 875d91788f6f5e14dacd8c6a9b8cd660, type: 3}
   m_Name: Card_MoveSpeed
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Upgrades.UpgradeCardData
-  cardTitle: Move Speed
-  description: +1.0 m/s movement speed across the arena.
-  valueDisplayText: +1.0 m/s
+  cardTitle: Monster Movement
+  description: Overcharged speed! +1.0 m/s Monster rush across the arena.
+  valueDisplayText: +1.0 m/s Surge
   statType: 3
   upgradeAmount: 1
   isReservedPlaceholder: 0

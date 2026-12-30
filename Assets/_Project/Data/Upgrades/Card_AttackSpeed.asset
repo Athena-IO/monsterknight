@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 875d91788f6f5e14dacd8c6a9b8cd660, type: 3}
   m_Name: Card_AttackSpeed
   m_EditorClassIdentifier: Assembly-CSharp::MonsterKnight.Upgrades.UpgradeCardData
-  cardTitle: Attack Speed
-  description: +0.30 sword swings per second for faster combos.
-  valueDisplayText: +0.30 / sec
+  cardTitle: Monster Attack Speed
+  description: Pure Monster Energy! +0.30 faster swings per second.
+  valueDisplayText: +0.30 / sec Rush
   statType: 2
   upgradeAmount: 0.3
   isReservedPlaceholder: 0
