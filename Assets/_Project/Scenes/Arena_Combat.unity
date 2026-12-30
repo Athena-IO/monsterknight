@@ -1717,6 +1717,12 @@ MonoBehaviour:
   lifestealCost: 10
   bleedCost: 10
   guardBreakerCost: 12
+  fireCanIcon: {fileID: 21300000, guid: 59afc7428c2eecc46b0c9446236462d3, type: 3}
+  slowCanIcon: {fileID: 21300000, guid: eba747dede09c2f40ad835bb4b26c6e1, type: 3}
+  lightningCanIcon: {fileID: 21300000, guid: e6566e8b14ae7d348be834710fc18854, type: 3}
+  lifestealCanIcon: {fileID: 21300000, guid: 00ce818597327c042b4a9ddc515d3198, type: 3}
+  bleedCanIcon: {fileID: 21300000, guid: 158ef2780db758c4a98b3fd3ac7f3128, type: 3}
+  guardBreakerCanIcon: {fileID: 21300000, guid: 355079b5f00b09c4d9c5e527a78501ac, type: 3}
   localSkills: {fileID: 0}
   localEnchants: {fileID: 0}
   localWallet: {fileID: 0}
